@@ -1,0 +1,6 @@
+config_version=5
+[application]
+config/name="XCE PNG check"
+config/use_custom_user_dir=false
+[rendering]
+renderer/rendering_method="gl_compatibility"

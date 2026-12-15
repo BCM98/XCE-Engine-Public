@@ -1,0 +1,45 @@
+{
+  "schema": "xce.real-human.1",
+  "license": "CC0-1.0 core MPFB geometry and adult targets; XCE original textures/outfit/motions Apache-2.0",
+  "upstream": "https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6",
+  "source_sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+  "files": {
+    "male": {
+      "file": "male.npz",
+      "sha256": "979e94842a83248572db0ffe0d8c8b72c79174f29debd7df08c120e7966d00ab",
+      "morph_sha256": "0928ed8b9f08f60afb9884cf9e9f33a939ed3a85d7f136de9ccc88a76981d6d7",
+      "triangles": 8308,
+      "bounds": [
+        [
+          -0.054999999701976776,
+          0.8339999914169312,
+          -0.06199999898672104
+        ],
+        [
+          0.054999999701976776,
+          1.003999948501587,
+          0.06400000303983688
+        ]
+      ]
+    },
+    "female": {
+      "file": "female.npz",
+      "sha256": "d8183429adef972d851ba5cc72ed3c9049caf296d9ce9aef2561c7832f593cb8",
+      "morph_sha256": "ee17da733288434e5b6fa120497f1fa6e72bf7faad5d694b0431d7275139170d",
+      "triangles": 8436,
+      "bounds": [
+        [
+          -0.050999999046325684,
+          0.8370000123977661,
+          -0.06199999898672104
+        ],
+        [
+          0.050999999046325684,
+          1.003999948501587,
+          0.06400000303983688
+        ]
+      ]
+    }
+  },
+  "scope": "adult head/neck + original XCE body, body clip retarget not inferred from photo"
+}

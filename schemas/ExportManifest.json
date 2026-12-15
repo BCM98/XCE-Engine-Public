@@ -1,0 +1,306 @@
+{
+  "$defs": {
+    "AssetManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Category",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "source",
+            "derived"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "license": {
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "License",
+          "type": "string"
+        },
+        "origin": {
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Origin",
+          "type": "string"
+        },
+        "parents": {
+          "items": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "title": "Parents",
+          "type": "array"
+        },
+        "provenance": {
+          "enum": [
+            "unknown",
+            "native",
+            "rendered",
+            "upscaled",
+            "AI-refined"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "version": {
+          "const": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "sha256",
+        "kind",
+        "license",
+        "origin",
+        "category",
+        "revision",
+        "provenance",
+        "parents"
+      ],
+      "title": "AssetManifest",
+      "type": "object"
+    },
+    "FormulaSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Conditions",
+          "type": "string"
+        },
+        "dependencies": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "formula_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Formula Id",
+          "type": "string"
+        },
+        "input_schema": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Input Schema",
+          "type": "string"
+        },
+        "limits": {
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Limits",
+          "type": "string"
+        },
+        "output_schema": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Output Schema",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "TESTED",
+            "REVIEW_REQUIRED",
+            "APPROVED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "tests": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Tests",
+          "type": "array"
+        },
+        "version": {
+          "const": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "formula_id",
+        "revision",
+        "input_schema",
+        "output_schema",
+        "dependencies",
+        "conditions",
+        "limits",
+        "tests",
+        "status"
+      ],
+      "title": "FormulaSpec",
+      "type": "object"
+    },
+    "QAReport": {
+      "additionalProperties": false,
+      "properties": {
+        "art": {
+          "enum": [
+            "ART_REVIEW_REQUIRED",
+            "ART_PASS",
+            "ART_FAIL"
+          ],
+          "title": "Art",
+          "type": "string"
+        },
+        "checks": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+              "type": "boolean"
+            }
+          },
+          "title": "Checks",
+          "type": "object"
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewer"
+        },
+        "technical": {
+          "enum": [
+            "TECH_PASS",
+            "TECH_FAIL",
+            "NOT_TESTED",
+            "BLOCKED"
+          ],
+          "title": "Technical",
+          "type": "string"
+        },
+        "version": {
+          "const": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "technical",
+        "art",
+        "checks"
+      ],
+      "title": "QAReport",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "files": {
+      "minProperties": 1,
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "title": "Files",
+      "type": "object"
+    },
+    "height": {
+      "maximum": 8192,
+      "minimum": 1,
+      "title": "Height",
+      "type": "integer"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetManifest"
+      },
+      "minItems": 1,
+      "title": "Inputs",
+      "type": "array"
+    },
+    "job": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Job",
+      "type": "string"
+    },
+    "provenance": {
+      "enum": [
+        "unknown",
+        "native",
+        "rendered",
+        "upscaled",
+        "AI-refined"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    },
+    "qa": {
+      "$ref": "#/$defs/QAReport"
+    },
+    "recipe": {
+      "$ref": "#/$defs/FormulaSpec"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "width": {
+      "maximum": 8192,
+      "minimum": 1,
+      "title": "Width",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "job",
+    "recipe",
+    "inputs",
+    "files",
+    "width",
+    "height",
+    "provenance",
+    "qa"
+  ],
+  "title": "ExportManifest",
+  "type": "object"
+}

@@ -1,0 +1,7 @@
+pillow==13.0.0
+pydantic==2.13.4
+numpy==2.3.5
+scipy==1.16.3
+opencv-contrib-python==4.13.0.92
+moderngl==5.12.0
+glcontext==3.2.0

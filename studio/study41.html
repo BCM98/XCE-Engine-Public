@@ -1,0 +1,174 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: 'self'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XCE · Studio 4.3</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#10161c;color:#dce2e8;font:15px/1.5 system-ui,sans-serif}
+header,footer,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{padding:16px 3vw;background:#17222b}
+header b{font-size:20px;color:#fff;letter-spacing:1px}header span{flex:1}small{color:#9baebc}i{font:12px monospace;color:#f5c884}
+main{display:grid;grid-template-columns:200px minmax(320px,1fr) 276px;gap:1px;background:#2d3942}
+aside,article{padding:20px;background:#141c24}button,a,select,input{font:inherit;color:inherit;accent-color:#69d5bf}
+button,a,select{border:1px solid #354752;border-radius:6px;background:#1e2b36;padding:8px 12px;text-decoration:none;cursor:pointer}
+button:hover,a:hover,button.active{border-color:#69d5bf;color:#83eed1;background:#203e3f}
+nav>*{width:100%;text-align:left}h3{color:#abc2cc;font:600 12px system-ui;letter-spacing:1.2px;text-transform:uppercase;margin:22px 0 12px}
+article{background:#10171e}#stage{height:62vh;min-height:330px;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 50% 38%,#455468,#18232d 78%);border-radius:10px}
+canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:12px 0}input[type=range]{width:100%;margin:6px 0}
+#track{flex:1;min-width:110px}output{float:right;color:#72dec6;font-variant-numeric:tabular-nums}#info{white-space:pre-line}
+#layers label{margin:4px 0}article .row{margin:12px 0}input[type=file]{max-width:100%;font-size:12px}hr{border:1px solid #25333f}
+@media(max-width:850px){main{grid-template-columns:1fr}nav>*{width:auto}#stage{height:50vh}canvas{height:48vh}aside{padding:10px 18px}}
+</style>
+<header><b>XCE &nbsp; / &nbsp; Studio 4.3</b><span>LOCAL · P41</span><i>ART_REVIEW_REQUIRED</i><label><select id="locale" aria-label="Language"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh-Hans">简体中文</option></select></label></header>
+<main><aside><h3 data-t="Nhân vật|Characters"></h3><nav id="profiles"></nav>
+<h3 data-t="Master gốc|Original master"></h3><small id="info"></small><p id="realStatus" hidden data-xce-key="ui.sourceBound"></p>
+<h3 data-t="Xuất bản gốc|Base files"></h3><nav><a download id="glb" data-t="GLB mẫu gốc|Original sample GLB"></a><a download id="qa">QA.json</a><a download id="native">PNG</a></nav>
+</aside><article><div class="row"><select aria-label="View" id="mode"></select><button id="png" data-t="Lưu khung PNG|Save frame PNG"></button><small id="angle"></small></div>
+<div id="stage"><canvas id="view"></canvas></div>
+<div class="row"><button id="play">▶</button><input id="track" aria-label="Frame" type="range" min="0" value="0"><span id="idx"></span></div>
+<label><span data-t="Thu phóng|Zoom"></span><output id="scale">100%</output><input id="zoom" type="range" min="50" max="240" value="100"></label>
+<section id="builtPanel" hidden><h3 data-t="Bản 3D vừa dựng|Last rebuilt 3D result"></h3><img id="builtImage" alt="" style="max-width:100%;max-height:260px"><div class="row"><a id="builtView" target="_blank" rel="noopener" data-t="Xem 3D và chuyển động|View live 3D and animation"></a><a id="builtGlb" download="master.glb" data-t="Tải GLB vừa dựng|Download rebuilt GLB"></a><a id="builtHandoff" download="XCE-3D-Handoff.zip" data-t="Tải gói cho Godot / Unity|Download Godot / Unity handoff"></a></div><details><summary data-t="Mã SHA-256 của gói|Package SHA-256"></summary><code id="builtHandoffSha" style="overflow-wrap:anywhere"></code></details></section></article><aside>
+<h3 data-t="Lớp trước · 2D|Front layers · 2D"></h3><div id="layers"></div>
+<h3 data-t="Thông số dựng lại|Rebuild parameters"></h3>
+<small data-t="Khung trên là ảnh dựng sẵn của mẫu gốc. Dùng Dựng bản 3D để xem kết quả mới; nếu chạy độc lập, lưu JSON rồi dựng bằng Factory.|The upper view shows stock images. Build a 3D variant to see changes; in standalone mode, save the JSON and rebuild in Factory."></small>
+<div id="edits"></div><div class="row"><button id="undo">↶</button><button id="redo">↷</button><button id="save">↓ DNA</button></div>
+<div id="buildControls" hidden><label for="hardware" data-t="Cấu hình dựng|Build profile"></label><select id="hardware"><option value="AUTO" data-t="Tự động|Auto"></option><option value="XCE_RTX3050_4GB_OPTIMIZED">RTX 3050 / 4 GB</option></select><div class="row"><button id="build3d" data-t="Dựng bản 3D|Build 3D variant"></button><button id="stop3d" disabled data-t="Dừng|Stop"></button></div><small id="buildNote" role="status"></small><p id="missingTools" hidden><a href="../#setupTools" data-t="Mở Launcher để kiểm tra công cụ|Open Launcher to check tools" data-xce-key="ui.externalCheck">Mở Launcher để kiểm tra công cụ</a></p></div><label data-t="Nạp thông số đã lưu|Load saved settings"></label><input id="load" type="file" accept=".json"><small id="msg"></small></aside></main>
+<footer><small data-t="Bản nghiên cứu. Vùng khuất được ước lượng. Lớp chỉ gồm phần nhìn thấy ở góc chính diện.|Study build. Hidden surfaces are estimates. Layers contain visible front pixels only."></small></footer>
+<!--XCE_I18N-->
+<script>
+'use strict';
+const pack=/*PACK*/null;
+const hasQA=/*QA_AVAILABLE*/true;
+const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d');
+let lang=0,name='female',item,undo=[],redo=[],edit,seq=0,clock=null;
+const tx=s=>{const [vi,en=vi]=s.split('|');return window.xcePhrase?window.xcePhrase(en,vi):(s.split('|')[lang]||vi)};
+const titles={female:'Golden Female 001',male:'Golden Male 001',creature:'Golden Creature 001',variant:'Variant 01'};
+const real={'real-female':'ui.realFemale','real-male':'ui.realMale'};let blankPreview=false;
+const choices={orbit:'Xoay|Orbit',layer:'Ghép lớp|Layers',portrait:'Chân dung|Portrait',alpha:'Alpha',normals:'Normal',depth:'Độ sâu|Depth',objects:'ID bề mặt|Object ID',parallax:'Thị sai|Parallax'};
+const ranges={wind:['Gió|Wind',0,2],arm:['Tay|Arms',.94,1.06],build:['Bề ngang|Width',.9,1.1],hair_length:['Tóc|Hair',.98,1.14]};
+function stopPlay(){clearInterval(clock);clock=null;$('play').textContent='▶'}
+function image(k){let img=new Image();img.src=item.images[k];return img.decode().then(()=>img)}
+async function paint(){
+ const ticket=++seq,m=$('mode').value,frame=+$('track').value,clip=item.clips.includes(m);
+ if(blankPreview){canvas.width=384;canvas.height=256;ctx.fillStyle='#1a252e';ctx.fillRect(0,0,384,256);ctx.fillStyle='#c8d9db';ctx.font='13px system-ui';ctx.fillText(window.xceT?.('ui.pressBuild')||'Build to preview',22,123);return}
+ let keys=[m==='orbit'?(item.meta.views[frame].beauty||item.meta.views[frame].file).slice(0,-4):m];
+ if(m==='layer')keys=[...$('layers').querySelectorAll('input:checked')].map(x=>'layer-'+x.value);
+ const imgs=await Promise.all(keys.map(image));if(ticket!==seq)return;
+ const ref=imgs[0];canvas.width=ref?ref.width/(clip?6:1):item.meta.views[0].size[0];canvas.height=ref?ref.height/(clip?4:1):item.meta.views[0].size[1];
+ for(const img of imgs){
+ if(clip)ctx.drawImage(img,(frame%6)*canvas.width,Math.floor(frame/6)*canvas.height,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+ else ctx.drawImage(img,0,0)}
+ $('angle').textContent=m==='orbit'?item.meta.views[frame].angle.toFixed(1)+'°':clip?item.meta.atlas.angle+'°':'';
+ $('idx').textContent=(frame+1)+' / '+(1+Number($('track').max));
+ canvas.dataset.frame=String(ticket)
+}
+function mode(){
+ stopPlay();let m=$('mode').value,n=m==='orbit'?item.meta.views.length:item.clips.includes(m)?24:1;
+ $('track').value=0;$('track').max=n-1;$('track').disabled=$('play').disabled=n===1;paint()
+}
+function save(url,file){let a=document.createElement('a');a.href=url;a.download=file;a.click()}
+function controls(){
+ $('edits').replaceChildren();
+ for(let [k,[title,min,max]] of Object.entries(ranges)){
+ if(name==='creature'&&k!=='wind')continue;
+ let label=document.createElement('label'),out=document.createElement('output'),slider=document.createElement('input');
+ label.textContent=tx(title);out.textContent=edit[k];Object.assign(slider,{id:k,type:'range',min,max,step:.01,value:edit[k]});
+ slider.oninput=()=>out.textContent=slider.value;
+ slider.onchange=()=>{undo.push({...edit});redo=[];edit[k]=+slider.value;controls()};
+ label.append(out,slider);$('edits').append(label)
+ }
+ $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
+}
+function select(k,reset=true){
+ name=k;blankPreview=!pack[k]&&!!real[k];item=blankPreview?{...(pack.male||Object.values(pack)[0]),edit:{...(pack.male||Object.values(pack)[0]).edit,profile:k}}:pack[k];if(reset||!edit){edit={...item.edit};undo=[];redo=[]}
+ $('realStatus').hidden=!real[k];
+ $('profiles').replaceChildren();$('layers').replaceChildren();$('mode').replaceChildren();
+ for(const id of new Set([...Object.keys(pack),...Object.keys(real)])){let b=document.createElement('button');b.id='preset-'+id;b.textContent=real[id]?(window.xceT?.(real[id])||id):titles[id];b.className=id===k?'active':'';b.onclick=()=>select(id);$('profiles').append(b)}
+ for(let m of [...Object.keys(choices),...item.clips])if(m==='orbit'||m==='layer'||item.images[m])$('mode').add(new Option(tx(choices[m]||m),m));
+ for(let key of item.meta.materials.slice(1)){
+ let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=key;c.checked=true;
+ c.onchange=()=>{$('mode').value='layer';mode()};l.append(c,' '+key);$('layers').append(l)}
+ $('info').textContent=blankPreview?'':[item.source,window.xceT?.('studio.boneCount',{count:item.bones})||item.bones+tx(' xương| bones'),item.parts+' mesh',item.meta.views.length+tx(' hướng| views')].join('\n');
+ $('glb').hidden=blankPreview;$('native').hidden=blankPreview;$('glb').href=k+'/master.glb';if(hasQA&&!blankPreview)$('qa').href=k+'/qa.json';else $('qa').hidden=true;$('native').href=k+'/native.png';$('native').textContent='PNG · '+item.meta.hero.px;
+ $('load').value='';$('msg').textContent='';controls();mode()
+}
+function translate(){const value=$('mode').value, frame=$('track').value;window.xceLocalePaint?.();document.querySelectorAll('[data-t]').forEach(x=>x.textContent=tx(x.dataset.t));select(name,false);if(value&&[...$('mode').options].some(x=>x.value===value)){$('mode').value=value;mode();$('track').value=Math.min(+frame,+$('track').max);paint()}}
+$('mode').onchange=mode;$('track').oninput=paint;
+
+$('zoom').oninput=()=>{canvas.style.height=$('zoom').value+'%';$('scale').textContent=$('zoom').value+'%'};
+$('play').onclick=()=>{if(clock)return stopPlay();$('play').textContent='Ⅱ';clock=setInterval(()=>{$('track').value=(+$('track').value+1)%(+$('track').max+1);paint()},1000*(item.meta.atlas.seconds[$('mode').value]||2.4)/($('mode').value==='orbit'?item.meta.views.length:24))};
+$('png').onclick=()=>save(canvas.toDataURL(),name+'-'+$('mode').value+'-'+$('track').value+'.png');
+$('undo').onclick=()=>{redo.push(edit);edit=undo.pop();controls()};
+$('redo').onclick=()=>{undo.push(edit);edit=redo.pop();controls()};
+$('save').onclick=()=>save('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(edit)),name+'.json');
+$('load').onchange=async()=>{try{let file=$('load').files[0];if(file.size>2048)throw Error();let obj=JSON.parse(await file.text());
+ if(obj.profile!==name||obj.color!==item.edit.color||Object.keys(obj).sort().join()!==Object.keys(item.edit).sort().join())throw Error();
+ for(const [k,[,min,max]] of Object.entries(ranges))if(!Number.isFinite(obj[k])||obj[k]<min||obj[k]>max||(name==='creature'&&k!=='wind'&&obj[k]!==1))throw Error();
+ undo.push(edit);edit=obj;redo=[];controls();$('msg').textContent='OK'}catch{$('msg').textContent=tx('Tệp không hợp lệ|Invalid file')}};
+const localStudio = window.location.protocol==='http:' &&
+ window.location.hostname==='127.0.0.1' && window.location.pathname.endsWith('/demo/Studio.html');
+let latestBuild=null, outputDir='', pending=false, buildTimer;
+async function studioCall(action,payload){
+ const headers={'X-XCE':'42'};
+ if(payload)headers['Content-Type']='application/json';
+ const res=await fetch('../'+action,{method:'POST',headers,body:payload?JSON.stringify(payload):undefined});
+ if(!res.ok)throw Error('Studio action failed');
+ return res.json()
+}
+function showBuild(state){
+ latestBuild=state;
+ const job=state?.job;
+ $('buildControls').hidden=!state?.enabled;
+ $('build3d').disabled=pending||job?.state==='building';
+ $('stop3d').disabled=pending||job?.state!=='building';
+ const notes={building:'Đang dựng. Kết quả sẽ xuất hiện ở khung riêng.|Rebuilding. The result will appear below.',stopped:'Đã dừng. Có thể dựng lại cùng thông số.|Stopped. Rebuild with the same settings to resume.',failed:'Dựng thất bại. Kiểm tra Godot, OpenGL và nhật ký ở Launcher.|Build failed. Check Godot, OpenGL and the Launcher logs.',ready:'Đã dựng. Dùng nút tải ở khung kết quả.|Ready. Use the download in the result panel.'};
+ const steps=Object.values(job?.steps||{});
+ const status=steps.length&&steps.every(s=>s==='CACHED')?'Dùng lại kết quả đã kiểm mã băm|Reused verified results':
+    steps.includes('REBUILT')?'Đã dựng lại phần cache hỏng|Rebuilt damaged cache step':notes[job?.state];
+ $('buildNote').textContent=(status?tx(status):'')+
+    (Number.isFinite(job?.elapsed_seconds)?' · '+job.elapsed_seconds.toFixed(1)+' s':'');
+ if(job?.state==='ready' && /^[a-f0-9]{64}\/$/.test(job.directory)){
+   if(outputDir!==job.directory){
+     outputDir=job.directory;
+     const path='../studio-assets/'+outputDir;
+     $('builtGlb').href=path+'master.glb?download';
+     $('builtHandoff').href=path+'XCE-3D-Handoff.zip?download';
+     $('builtImage').src=path+'preview.png';
+     $('builtView').href='preview3d.html?job='+outputDir.slice(0,-1);
+     $('builtView').hidden=!state.viewer;
+   }
+   $('builtHandoffSha').textContent=job.handoff_sha256;
+   $('builtPanel').hidden=false;
+ }else {
+   $('builtPanel').hidden=true;
+ }
+}
+async function pollStudio(){
+ try{
+   const state=await studioCall('studio-status');showBuild(state);
+   return state.enabled
+ }catch{return false}
+}
+async function runStudio(action,payload){
+ pending=true;showBuild(latestBuild);
+ try{
+   await studioCall(action,payload);await pollStudio()
+ }catch{
+   $('buildNote').textContent=tx('Không nhận được yêu cầu. Kiểm tra Launcher và thông số.|Request not accepted. Check the Launcher and settings.')
+ }finally{
+   pending=false;
+   $('build3d').disabled=latestBuild?.job?.state==='building';
+   $('stop3d').disabled=latestBuild?.job?.state!=='building'
+ }
+}
+$('build3d').onclick=async()=>{
+ const preflight=await studioCall('tools-status',{workflow:'character'}).catch(()=>null);
+ if(!preflight?.ready){$('missingTools').hidden=false;$('buildNote').textContent=window.xceT?.('ui.notAgentReady')||'Required tools are not ready.';return}
+ $('missingTools').hidden=true;
+ await runStudio('studio-build',{edit:{...edit},hardware:$('hardware').value});
+};
+$('stop3d').onclick=()=>runStudio('studio-stop');
+translate();
+if(window.xceLocaleConnect)window.xceLocaleConnect(studioCall,()=>{translate();if(localStudio)showBuild(latestBuild)});
+else $('locale').onchange=()=>{lang=$('locale').value==='vi'?0:1;translate()};
+if(localStudio)pollStudio().then(on=>{if(on)buildTimer=setInterval(pollStudio,1500)});
+window.addEventListener('pagehide',()=>clearInterval(buildTimer));
+</script></html>

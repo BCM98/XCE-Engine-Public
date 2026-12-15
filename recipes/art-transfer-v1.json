@@ -1,0 +1,8 @@
+{
+  "id": "xce.studio.art-transfer",
+  "version": "1.0.0",
+  "requires": "xce.studio.trial@1.0.0",
+  "head_xz_m": [[-0.02846,1.48588],[0.02846,1.48588],[0,1.423]],
+  "panels": 8,
+  "art": "ART_REVIEW_REQUIRED"
+}

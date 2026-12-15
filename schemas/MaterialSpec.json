@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "base_color": {
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "title": "Base Color",
+      "type": "string"
+    },
+    "material_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Material Id",
+      "type": "string"
+    },
+    "metallic": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Metallic",
+      "type": "number"
+    },
+    "roughness": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Roughness",
+      "type": "number"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "material_id",
+    "base_color",
+    "roughness",
+    "metallic"
+  ],
+  "title": "MaterialSpec",
+  "type": "object"
+}

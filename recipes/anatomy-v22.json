@@ -1,0 +1,17 @@
+{
+  "version": "2.2.0",
+  "id": "xce.anatomy.roi",
+  "models": {
+    "hand": {
+      "url": "https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full/resolve/74806d5014cdd5bd6ce94a80a0e4e93ae4cf2f9b/hand_landmarker.task",
+      "sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "license": "apache-2.0",
+      "bytes": 7819105
+    }
+  },
+  "review": "ART_REVIEW_REQUIRED",
+  "skin_radius": 20,
+  "trimap_px": 2,
+  "min_component": 4,
+  "confidence": "uncalibrated, estimates only"
+}

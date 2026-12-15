@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "face_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Face Id",
+      "type": "string"
+    },
+    "landmarks": {
+      "minProperties": 1,
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "title": "Landmarks",
+      "type": "object"
+    },
+    "texture_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Texture Sha256",
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "face_id",
+    "texture_sha256",
+    "landmarks"
+  ],
+  "title": "FaceSpec",
+  "type": "object"
+}

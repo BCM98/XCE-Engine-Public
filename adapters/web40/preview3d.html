@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XCE · Xem mô hình GLB</title>
+<style>
+body{margin:0;background:#101820;color:#e1e9ec;font:16px system-ui,sans-serif}
+main{max-width:1050px;margin:1rem auto;padding:0 1rem}
+nav{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+#stage{height:65vh;background:radial-gradient(ellipse,#445a64,#15252b);overflow:hidden}
+#stage img{width:100%;height:100%;object-fit:contain}
+a{color:#90e7d1}button,select,input{font:inherit}
+</style>
+<main>
+<h1 data-xce-key="viewer.heading">GLB vừa dựng</h1><label><select id="locale" aria-label="Ngôn ngữ giao diện"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh-Hans">简体中文</option></select></label>
+<nav>
+<label><span data-xce-key="viewer.rotate">Góc xoay</span> <input id="orbit" type="range" min="-180" max="180" value="20"></label>
+<label><span data-xce-key="viewer.clip">Chuyển động</span> <select id="animation"></select></label>
+<label><span data-xce-key="viewer.lighting">Ánh sáng</span> <select id="lighting"><option value="soft" data-xce-key="viewer.soft">Studio mềm</option><option value="inspect" data-xce-key="viewer.contrast">Tương phản</option></select></label>
+<label><span data-xce-key="viewer.framing">Khung nhìn</span> <select id="framing"><option value="full" data-xce-key="viewer.full">Toàn thân</option><option value="detail" data-xce-key="viewer.closeUp">Cận cảnh</option></select></label>
+<button id="pause" type="button" data-xce-key="viewer.pause">Dừng</button>
+<label><span data-xce-key="viewer.time">Thời điểm</span> <input id="seek" type="range" min="0" value="0" step="0.01"></label>
+<a id="download" download="master.glb" data-xce-key="viewer.download">Tải GLB</a>
+</nav>
+<div id="stage"><img alt="Ảnh dựng sẵn" data-xce-alt="viewer.fallbackImage" id="fallback"></div>
+<p id="status" role="status">Đang mở…</p>
+<small><a href="three/LICENSE" data-xce-key="viewer.license">Giấy phép Three.js</a></small>
+</main>
+<!--XCE_I18N-->
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js"}}</script>
+<script src="preview3d.js"></script>
+</html>

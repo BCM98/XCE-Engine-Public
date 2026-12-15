@@ -1,0 +1,8 @@
+{
+  "id":"xce.reference.alpha-parse",
+  "version":"1.0.0",
+  "min_foreground_pixels":256,
+  "candidates":[[181,0,0],[0,512,0],[0,512,64],[255,512,64]],
+  "score":"mean maximum non-background class probability over native alpha above 127",
+  "limits":"Native foreground alpha with clear margins only. No resampling of source colors used for baking."
+}

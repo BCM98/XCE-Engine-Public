@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "equipment_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Equipment Id",
+      "type": "string"
+    },
+    "rigs": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Rigs",
+      "type": "array"
+    },
+    "socket": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Socket",
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "equipment_id",
+    "socket",
+    "rigs"
+  ],
+  "title": "EquipmentSpec",
+  "type": "object"
+}

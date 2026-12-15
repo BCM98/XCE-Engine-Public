@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "count": {
+      "maximum": 360,
+      "minimum": 1,
+      "title": "Count",
+      "type": "integer"
+    },
+    "pivot": {
+      "default": [
+        0.5,
+        0.5
+      ],
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Pivot",
+      "type": "array"
+    },
+    "projection": {
+      "const": "orthographic",
+      "default": "orthographic",
+      "title": "Projection",
+      "type": "string"
+    },
+    "size": {
+      "maximum": 8192,
+      "minimum": 1,
+      "title": "Size",
+      "type": "integer"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "count",
+    "size"
+  ],
+  "title": "DirectionSpec",
+  "type": "object"
+}

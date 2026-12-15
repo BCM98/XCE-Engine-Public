@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "art": {
+      "enum": [
+        "ART_REVIEW_REQUIRED",
+        "ART_PASS",
+        "ART_FAIL"
+      ],
+      "title": "Art",
+      "type": "string"
+    },
+    "checks": {
+      "minProperties": 1,
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "type": "boolean"
+        }
+      },
+      "title": "Checks",
+      "type": "object"
+    },
+    "reviewer": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reviewer"
+    },
+    "technical": {
+      "enum": [
+        "TECH_PASS",
+        "TECH_FAIL",
+        "NOT_TESTED",
+        "BLOCKED"
+      ],
+      "title": "Technical",
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "technical",
+    "art",
+    "checks"
+  ],
+  "title": "QAReport",
+  "type": "object"
+}

@@ -1,0 +1,313 @@
+{
+  "$defs": {
+    "CharacterDNA": {
+      "additionalProperties": false,
+      "properties": {
+        "body_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Body Id",
+          "type": "string"
+        },
+        "costume_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Costume Id",
+          "type": "string"
+        },
+        "direction": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Direction",
+          "type": "string"
+        },
+        "equipment": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+            "type": "string"
+          },
+          "title": "Equipment",
+          "type": "array"
+        },
+        "eye_color": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Eye Color",
+          "type": "string"
+        },
+        "face_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Face Id",
+          "type": "string"
+        },
+        "hair_color": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Hair Color",
+          "type": "string"
+        },
+        "hair_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Hair Id",
+          "type": "string"
+        },
+        "lod": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Lod",
+          "type": "string"
+        },
+        "material": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Material",
+          "type": "string"
+        },
+        "motion": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Motion",
+          "type": "string"
+        },
+        "physics": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Physics",
+          "type": "string"
+        },
+        "recipe_version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Recipe Version",
+          "type": "string"
+        },
+        "rig": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Rig",
+          "type": "string"
+        },
+        "seed": {
+          "exclusiveMaximum": 9223372036854775808,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "skin_tone": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Skin Tone",
+          "type": "string"
+        },
+        "version": {
+          "const": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "body_id",
+        "face_id",
+        "hair_id",
+        "costume_id",
+        "equipment",
+        "skin_tone",
+        "hair_color",
+        "eye_color",
+        "material",
+        "rig",
+        "motion",
+        "physics",
+        "direction",
+        "lod",
+        "seed",
+        "recipe_version"
+      ],
+      "title": "CharacterDNA",
+      "type": "object"
+    },
+    "View": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "image": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Image",
+          "type": "string"
+        },
+        "layers": {
+          "additionalProperties": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "enum": [
+              "hair",
+              "skin",
+              "face",
+              "cloth",
+              "accessories",
+              "hands",
+              "unknown"
+            ]
+          },
+          "title": "Layers",
+          "type": "object"
+        },
+        "pivot": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Pivot",
+          "type": "array"
+        },
+        "provenance": {
+          "enum": [
+            "COMPOSITE",
+            "RECONSTRUCTED",
+            "ORIGINAL",
+            "NATIVE_RENDER",
+            "NATIVE_GENERATION",
+            "UPSCALED",
+            "AI_REFINED"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "registration": {
+          "enum": [
+            "REVIEW_REQUIRED",
+            "BLOCKED"
+          ],
+          "title": "Registration",
+          "type": "string"
+        },
+        "slot": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Slot",
+          "type": "string"
+        },
+        "source": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "slot",
+        "source",
+        "provenance",
+        "width",
+        "height",
+        "pivot",
+        "image",
+        "layers",
+        "registration"
+      ],
+      "title": "View",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "art": {
+      "const": "ART_REVIEW_REQUIRED",
+      "title": "Art",
+      "type": "string"
+    },
+    "camera": {
+      "const": "UNCALIBRATED",
+      "title": "Camera",
+      "type": "string"
+    },
+    "character_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Character Id",
+      "type": "string"
+    },
+    "coordinates": {
+      "const": "px-right-down-top-left-straight-sRGB",
+      "title": "Coordinates",
+      "type": "string"
+    },
+    "dna": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CharacterDNA"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "formula": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Formula",
+      "type": "string"
+    },
+    "hidden": {
+      "const": "UNKNOWN",
+      "title": "Hidden",
+      "type": "string"
+    },
+    "inputs": {
+      "maxProperties": 32,
+      "minProperties": 1,
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "title": "Inputs",
+      "type": "object"
+    },
+    "license": {
+      "const": "internal_analysis",
+      "title": "License",
+      "type": "string"
+    },
+    "revision": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Revision",
+      "type": "string"
+    },
+    "version": {
+      "const": "4.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "views": {
+      "items": {
+        "$ref": "#/$defs/View"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Views",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "character_id",
+    "inputs",
+    "license",
+    "formula",
+    "revision",
+    "coordinates",
+    "camera",
+    "hidden",
+    "art",
+    "views"
+  ],
+  "title": "Character",
+  "type": "object"
+}

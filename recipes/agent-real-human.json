@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "kind": "XCE_AI_WORKFLOW_GUIDE",
+  "id": "xce.real_human.fixture_3d.v1",
+  "description_vi": "Mẫu người 3D trưởng thành hư cấu: đầu/cổ MPFB CC0 ghép rig XCE, không nhận ảnh, không backend AI, không tạo kết nối mạng.",
+  "executable": false,
+  "availability": {
+    "static_source_confirmed": true,
+    "verify_on_installed_build": true,
+    "conditions": [
+      "Installed tool documentation recognizes profile",
+      "Factory/Godot and renderer checks succeed",
+      "Bundled local baseline pins verify",
+      "Private writable workspace outside Git"
+    ]
+  },
+  "allowed_profiles": [
+    "real-female",
+    "real-male"
+  ],
+  "allowed_locale_ids": [
+    "vi",
+    "en",
+    "zh-Hans"
+  ],
+  "plan": [
+    {
+      "operation": "preflight",
+      "actions": [
+        "Read packaged guide/capabilities",
+        "Check tool/profile presence",
+        "Check license and asset pin",
+        "Troubleshoot missing dependencies through approved product UI only"
+      ]
+    },
+    {
+      "operation": "build",
+      "interaction": "CLI argument vector only when installed build reports the command",
+      "program": "verified installed API/CLI",
+      "argv": [
+        "produce",
+        "{selected_profile}",
+        "{approved_workspace}",
+        "--delivery",
+        "3d",
+        "--count",
+        "4",
+        "--size",
+        "256"
+      ],
+      "input_schema": {
+        "selected_profile": "one_of_allowed_profiles",
+        "approved_workspace": "private_new_local_path_outside_git"
+      },
+      "receipt_fields": [
+        "profile",
+        "inventory",
+        "glb",
+        "art",
+        "master",
+        "handoff",
+        "handoff_sha256",
+        "steps",
+        "elapsed_seconds"
+      ]
+    },
+    {
+      "operation": "verify_master",
+      "interaction": "CLI argument vector only when installed build reports the command",
+      "argv": [
+        "master3d",
+        "{receipt.master}",
+        "--sha256",
+        "{receipt.inventory}"
+      ],
+      "precondition": "master is inside approved workspace; inventory is a valid SHA-256 from this build receipt; do not pass receipt.glb or receipt.handoff_sha256 here"
+    },
+    {
+      "operation": "review",
+      "actions": [
+        "Verify receipt.handoff_sha256 and its file checksums",
+        "Open and inspect actual GLB and play required clips",
+        "Keep visual approval and license permission separate from technical result",
+        "Write XCE-run-evidence.json"
+      ]
+    }
+  ],
+  "prohibitions": [
+    "never execute this JSON",
+    "no arbitrary user-provided commands",
+    "no automatic auth, payment or downloads",
+    "no publication",
+    "no replacing original or shared data",
+    "no claim of photo reconstruction",
+    "no claim of runtime success without live evidence"
+  ],
+  "status": "SOURCE_CONTRACT_ONLY"
+}

@@ -1,0 +1,76 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>XCE · 4.3 Character Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:3vw;background:#0c161d;color:#eff6f6;font:16px/1.5 system-ui,sans-serif}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #36505c;padding-bottom:16px;justify-content:space-between}header b{letter-spacing:.15em}em,small{font-style:normal;color:#9cccbd}main{display:grid;grid-template-columns:1.25fr 1fr;gap:24px}section{margin:24px 0}h1{font-size:clamp(28px,4vw,52px);line-height:1.06;letter-spacing:-.04em}h2{font-size:16px;color:#a8c2cf;margin-top:26px}button,a,select{display:inline-block;border:1px solid #375261;border-radius:7px;background:#172b36;font:inherit;color:inherit;text-decoration:none;cursor:pointer;padding:10px 14px}button:hover,a:hover{border-color:#91e5c7}#studio{background:#94e5c8;color:#10332a;font-weight:650}aside{background:#12232d;border:1px solid #233946;margin-top:24px;border-radius:16px;padding:22px}pre{font:14px/1.55 monospace;overflow:auto;max-height:54vh;white-space:pre-wrap;overflow-wrap:anywhere}#state{color:#eac287}[hidden]{display:none}@media(max-width:740px){main{display:block}}
+</style>
+<header><b>XCE · 4.3 <em>PREVIEW</em></b><nav><label><select id="locale" aria-label="Language"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh-Hans">简体中文</option></select></label><button data-job="quit" data-en="Quit">Thoát</button></nav></header>
+<main><section><small>ART_REVIEW_REQUIRED</small><h1 data-en="Character workshop">Xưởng nhân vật</h1>
+<nav><a id="studio" target="_blank" href="demo/Studio.html" data-en="Open Studio">Mở Studio</a><button data-job="open" data-en="Workspace">Thư mục làm việc</button></nav>
+<div id="factory"><h2>3D Factory · 16 <span data-en="views">góc nhìn</span></h2><nav><select id="character"><option value="creature" data-en="Creature">Sinh vật</option><option value="male" data-en="Male">Nam</option><option value="variant" data-en="Variant">Biến thể</option><option value="real-female" data-xce-key="ui.realFemale">Adult woman</option><option value="real-male" data-xce-key="ui.realMale">Adult man</option></select><select id="factoryProfile" data-xce-aria="launcher.hardware" aria-label="Hardware"><option value="AUTO" data-en="Auto">Tự động</option><option value="XCE_RTX3050_4GB_OPTIMIZED">RTX 3050 / 4 GB</option></select><button id="build" data-en="Create / Resume">Dựng / Tiếp tục</button><button data-job="stop" data-en="Stop">Dừng</button></nav><small data-en="Requires Godot 4 and OpenGL 3.3. Check logs for output paths.">Cần Godot 4 và OpenGL 3.3. Lần chạy lại chỉ tái sử dụng kết quả còn nguyên.</small><div><a id="factoryHandoff" hidden download="XCE-3D-Handoff.zip" data-en="Download Godot / Unity handoff">Tải gói cho Godot / Unity</a> <small id="factoryCache"></small></div></div>
+<h2 data-en="Local data">Dữ liệu cục bộ</h2><nav><button data-job="projects" data-en="Projects">Dự án</button><button data-job="library" data-en="Library">Thư viện</button><button data-job="models" data-en="Check AI models">Kiểm tra model AI</button><button id="importModels" data-job="imports" data-en="Import verified models">Nhập model đúng mã băm</button><button data-job="backup" data-en="Backup">Sao lưu</button><button data-job="restore" data-en="Restore a copy">Khôi phục bản sao</button></nav>
+<h2 data-en="Tools">Công cụ</h2><nav><button data-job="doctor" data-en="Hardware">Cấu hình</button><button data-job="dependencies" data-en="Dependencies">Thư viện cài đặt</button><button data-job="plugins" data-en="Adapters">Bộ tích hợp</button><button data-job="audit" data-en="Formulas">Công thức</button><button data-job="verify" data-en="Verify files">Toàn vẹn tệp</button><button data-job="logs" data-en="Logs">Nhật ký</button><a href="dashboard" target="_blank" data-en="Dashboard (VI)">Kiểm định</a><a href="guide" target="_blank" data-en="Guide">Hướng dẫn</a><a href="maintenance" target="_blank" data-en="Update and repair guide">Cách cập nhật và sửa chữa</a></nav>
+<section id="setupTools"><h2 data-xce-key="dependency.title">Kiểm tra công cụ</h2>
+<nav><select id="workflowTools" data-xce-aria="ui.externalCheck"><option value="character" data-xce-key="character.realHuman">Real Human</option><option value="factory">3D Factory</option><option value="authoring" data-xce-key="ui.authoring">Blender</option></select>
+<button id="toolsScan" data-xce-key="dependency.scan">Kiểm tra</button> <a href="ai-guide" target="_blank" rel="noopener" data-xce-key="ui.agentGuide">Hướng dẫn AI Agent</a></nav>
+<small data-xce-key="ui.dataCheck">Chỉ kiểm tra, không tải.</small><p id="toolsReady" role="status"></p><div id="toolsList"></div>
+<dialog id="toolConsent"><p data-xce-key="ui.consentDetails"></p><pre id="toolSummary"></pre><button id="installYes" data-xce-key="ui.yesInstall">Đồng ý</button> <button id="installNo" data-xce-key="dependency.decline">Để sau</button></dialog></section>
+</section>
+<aside><small id="version"></small><h2 id="state"></h2><pre id="out"></pre></aside></main>
+<!--XCE_I18N-->
+<script>
+const $=s=>document.getElementById(s);const phrase=(en,vi)=>window.xcePhrase(en,vi);
+async function call(k,payload){const headers={'X-XCE':'42'};if(payload)headers['Content-Type']='application/json';return (await fetch(k,{method:'POST',headers,body:payload?JSON.stringify(payload):undefined})).json()}
+async function execute(k,payload){const r=await call(k,payload);$('out').textContent=JSON.stringify(r,null,2);if(k==='quit'&&!r.error){clearInterval(timer);document.body.textContent=phrase('Launcher closed','Đã đóng trình khởi chạy')}}
+async function refresh(){let x=await call('status');$('version').textContent=x.version+' · '+x.modules.join(' / ');$('state').textContent=x.running?phrase('Rendering','Đang dựng'):x.exit===null?phrase('Ready','Sẵn sàng'):x.exit===0?phrase('Completed','Đã dựng xong'):phrase('Stopped · check logs','Đã dừng · xem nhật ký');$('importModels').hidden=!x.modules.includes('AI');$('factory').hidden=!x.modules.includes('FACTORY');$('studio').hidden=!x.modules.includes('STUDIO');$('build').disabled=x.running;const ready=x.factory?.state==='ready'&&/^[a-f0-9]{64}\/$/.test(x.factory.directory);$('factoryHandoff').hidden=!ready;$('factoryCache').textContent=ready?((Object.values(x.factory.steps).every(s=>s==='CACHED')?(phrase('Verified cache','Dùng lại cache đã kiểm')+' · '):'')+x.factory.elapsed_seconds.toFixed(1)+' s'):'';if(ready)$('factoryHandoff').href='studio-assets/'+x.factory.directory+'XCE-3D-Handoff.zip?download';}
+document.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>execute(b.dataset.job));$('build').onclick=async()=>{
+ const checked=await call('tools-status',{workflow:'factory'}).catch(()=>null);
+ if(!checked?.ready){toolResult=checked; if(checked) renderTools(); else $('toolsReady').textContent=window.xceT('ui.notAgentReady');$('setupTools').scrollIntoView({block:'nearest'});return;}
+ await execute('factory',{preset:$('character').value,hardware:$('factoryProfile').value})
+};
+
+let toolResult=null, offered=null;
+function renderTools(){
+ if(!toolResult)return;
+ const t=window.xceT, group=$('toolsList');group.replaceChildren();
+ $('toolsReady').textContent=t(toolResult.ready?'ui.agentReady':'ui.notAgentReady')+' '+t('ui.noExternal');
+ for(const row of Object.values(toolResult.tools)){
+  const p=document.createElement('p'), title=document.createElement('strong');
+  const tool=row.tool==='godot'?'Godot':'Blender';
+  title.textContent=tool+': '+(row.state==='present'?row.version:t('dependency.missing',{tool}));
+  p.append(title,document.createTextNode(' '));
+  if(row.path){const code=document.createElement('small');code.textContent=row.path;p.append(code)}
+  if(row.plan){
+    let btn=document.createElement('button');btn.textContent=t('ui.yesInstall');btn.onclick=()=>{
+     offered=row;$('toolSummary').textContent=tool+' '+row.pinned_version+' · '+(row.bytes/1048576).toFixed(1)+' MiB\n'+row.url+'\nSHA-256 '+row.sha256;
+     $('installNo').autofocus=true;$('toolConsent').showModal();$('installNo').focus();
+    };p.append(btn);
+  }
+  if(row.state!=='present'){
+    const link=document.createElement('a');link.rel='noopener noreferrer';link.target='_blank';
+    link.href=row.tool==='godot'?'https://godotengine.org/download/windows/':'https://www.blender.org/download/';
+    link.textContent=t('dependency.officialLink');p.append(link);
+    const note=document.createElement('small');note.textContent=t('ui.manual');p.append(note);
+  }
+  group.append(p);
+ }
+ const gl=document.createElement('small');gl.textContent='OpenGL: '+(toolResult.opengl.actual?.GL_VERSION||toolResult.opengl.state);group.append(gl)
+}
+async function scanTools(){
+ $('toolsReady').textContent=window.xceT('dependency.scanning');
+ try{toolResult=await call('tools-status',{workflow:$('workflowTools').value});renderTools()}
+ catch{$('toolsReady').textContent=window.xceT('ui.notAgentReady')}
+}
+$('toolsScan').onclick=scanTools;
+$('installNo').onclick=()=>{offered=null;$('toolConsent').close()};
+$('toolConsent').addEventListener('cancel',()=>{offered=null});
+$('installYes').onclick=async()=>{
+ const row=offered;offered=null;$('toolConsent').close();if(!row)return;
+ $('toolsReady').textContent=window.xceT('ui.waitInstall');
+ let out;
+ try{out=await call('tools-install',{tool:row.tool,plan:row.plan,consent:true})}catch{}
+ await scanTools();
+ if(!out||out.error)$('toolsReady').textContent=window.xceT('ui.installError')+' '+$('toolsReady').textContent;
+};
+xceLocaleConnect(call,()=>{renderTools();refresh()});
+
+refresh();execute('doctor');const timer=setInterval(refresh,3000);
+</script></html>

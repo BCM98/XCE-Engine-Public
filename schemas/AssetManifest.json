@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Category",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "source",
+        "derived"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "license": {
+      "maxLength": 512,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "License",
+      "type": "string"
+    },
+    "origin": {
+      "maxLength": 512,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Origin",
+      "type": "string"
+    },
+    "parents": {
+      "items": {
+        "pattern": "^[a-f0-9]{64}$",
+        "type": "string"
+      },
+      "title": "Parents",
+      "type": "array"
+    },
+    "provenance": {
+      "enum": [
+        "unknown",
+        "native",
+        "rendered",
+        "upscaled",
+        "AI-refined"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "sha256",
+    "kind",
+    "license",
+    "origin",
+    "category",
+    "revision",
+    "provenance",
+    "parents"
+  ],
+  "title": "AssetManifest",
+  "type": "object"
+}

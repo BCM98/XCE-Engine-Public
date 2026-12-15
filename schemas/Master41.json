@@ -1,0 +1,223 @@
+{
+  "$defs": {
+    "Edit": {
+      "additionalProperties": false,
+      "properties": {
+        "anatomy": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Anatomy",
+          "type": "number"
+        },
+        "arm": {
+          "default": 1,
+          "maximum": 1.06,
+          "minimum": 0.94,
+          "title": "Arm",
+          "type": "number"
+        },
+        "build": {
+          "default": 1,
+          "maximum": 1.1,
+          "minimum": 0.9,
+          "title": "Build",
+          "type": "number"
+        },
+        "color": {
+          "default": "",
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "title": "Color",
+          "type": "string"
+        },
+        "hair_length": {
+          "default": 1,
+          "maximum": 1.14,
+          "minimum": 0.98,
+          "title": "Hair Length",
+          "type": "number"
+        },
+        "motion_from": {
+          "anyOf": [
+            {
+              "enum": [
+                "male",
+                "variant"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Motion From"
+        },
+        "profile": {
+          "enum": [
+            "female",
+            "male",
+            "variant",
+            "creature"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "wind": {
+          "default": 1,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Wind",
+          "type": "number"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "title": "Edit",
+      "type": "object"
+    },
+    "Plan": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "default": 32,
+          "maximum": 360,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "hero": {
+          "default": 0,
+          "enum": [
+            0,
+            2048,
+            4096,
+            8192
+          ],
+          "title": "Hero",
+          "type": "integer"
+        },
+        "ram_mb": {
+          "default": 4096,
+          "maximum": 32768,
+          "minimum": 1024,
+          "title": "Ram Mb",
+          "type": "integer"
+        },
+        "size": {
+          "default": 512,
+          "maximum": 2048,
+          "minimum": 128,
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "title": "Plan",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "art": {
+      "const": "ART_REVIEW_REQUIRED",
+      "title": "Art",
+      "type": "string"
+    },
+    "character_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Character Id",
+      "type": "string"
+    },
+    "dna": {
+      "additionalProperties": true,
+      "title": "Dna",
+      "type": "object"
+    },
+    "formula": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Formula",
+      "type": "string"
+    },
+    "geometry": {
+      "additionalProperties": true,
+      "title": "Geometry",
+      "type": "object"
+    },
+    "glb": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Glb",
+      "type": "string"
+    },
+    "key": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Key",
+      "type": "string"
+    },
+    "motion": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+        "type": "string"
+      },
+      "title": "Motion",
+      "type": "array"
+    },
+    "parameters": {
+      "$ref": "#/$defs/Edit"
+    },
+    "physics": {
+      "additionalProperties": true,
+      "title": "Physics",
+      "type": "object"
+    },
+    "plan": {
+      "$ref": "#/$defs/Plan"
+    },
+    "render": {
+      "additionalProperties": true,
+      "title": "Render",
+      "type": "object"
+    },
+    "skeleton": {
+      "additionalProperties": true,
+      "title": "Skeleton",
+      "type": "object"
+    },
+    "sockets": {
+      "additionalProperties": true,
+      "title": "Sockets",
+      "type": "object"
+    },
+    "source": {
+      "additionalProperties": true,
+      "title": "Source",
+      "type": "object"
+    },
+    "version": {
+      "const": "4.1-study.1",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "character_id",
+    "formula",
+    "key",
+    "source",
+    "parameters",
+    "dna",
+    "plan",
+    "geometry",
+    "skeleton",
+    "sockets",
+    "physics",
+    "motion",
+    "render",
+    "glb",
+    "art"
+  ],
+  "title": "Master",
+  "type": "object"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "xce.visible-support",
+  "version": "3.0.0-dev.3",
+  "entry": "visible32.refine",
+  "input": "Native RGBA and same-size visible semantic masks from precision22",
+  "output": "L alpha, exclusive ids in segment.CLASSES order, review mask, observed RGBA",
+  "max_pixels": 8000000,
+  "side_agreement_p90": 14,
+  "side_noise_p90": 7,
+  "minimum_clear_fraction": 0.9,
+  "max_gap_px": 12,
+  "fallback": "native alpha or semantic matte with REVIEW_REQUIRED",
+  "dependencies": ["requirements.lock", "requirements-transfer.txt", "recipes/precision-library-v22.json"],
+  "license": "XCE Apache-2.0, OpenCV Apache-2.0, existing model review in research/V22_LICENSE_AUDIT.json",
+  "benchmark": "reports/V32_LIGHT.json",
+  "tests": ["tests/regression/test_visible32.py"],
+  "hidden": "UNKNOWN",
+  "art": "ART_REVIEW_REQUIRED",
+  "production": false
+}

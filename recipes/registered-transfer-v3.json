@@ -1,0 +1,18 @@
+{
+  "id": "xce.visible-pairs",
+  "version": "3.0.0-dev.2",
+  "art": "ART_REVIEW_REQUIRED",
+  "scope": "One subject, matching pose and lighting, visible pixels only",
+  "minimum_correlation": 0.86,
+  "minimum_unanchored_correlation": 0.93,
+  "minimum_margin": 0.02,
+  "landmark_error_fraction": 0.08,
+  "scale_samples": 36,
+  "max_work_pixels": 8000000,
+  "max_display_scale": 4,
+  "max_panels": 16,
+  "matte": "PyMatting closed form, trimap from segmentation or native alpha",
+  "relative_depth": {"hair": 0.2, "cloth": 0.5, "skin": 0.6, "face": 0.7, "hands": 0.8, "accessories": 0.9, "unknown": 0.4},
+  "camera": "uncalibrated",
+  "hidden_surface": "UNKNOWN"
+}

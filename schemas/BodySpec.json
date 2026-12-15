@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "body_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Body Id",
+      "type": "string"
+    },
+    "height_cm": {
+      "exclusiveMinimum": 0,
+      "maximum": 400,
+      "title": "Height Cm",
+      "type": "number"
+    },
+    "pose": {
+      "enum": [
+        "A",
+        "T",
+        "rest"
+      ],
+      "title": "Pose",
+      "type": "string"
+    },
+    "rig_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Rig Id",
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "body_id",
+    "pose",
+    "height_cm",
+    "rig_id"
+  ],
+  "title": "BodySpec",
+  "type": "object"
+}

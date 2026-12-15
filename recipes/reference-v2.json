@@ -1,0 +1,14 @@
+{
+ "id":"xce.reference.visible", "version":"2.0.0",
+ "classes":["background","hair","body","face","cloth","other"],
+ "min_eye_span_px":40, "analysis_limit":1024, "min_face_support":0.55,
+ "min_part_probability":0.60, "max_nose_offset":0.40,
+ "indices":[468,473,1,13,152],
+ "models":{
+    "mpface":{"url":"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task","sha256":"64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff","license":"Apache-2.0"},
+    "mpseg":{"url":"https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite","sha256":"c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0","license":"Apache-2.0"}
+ },
+ "input":"One licensed sRGB-compatible portrait or frontal character. No invented back view.",
+ "output":"Visible semantic candidates, partial color samples, landmarks and review receipt",
+ "art":"ART_REVIEW_REQUIRED"
+}

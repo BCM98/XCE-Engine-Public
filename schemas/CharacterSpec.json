@@ -1,0 +1,208 @@
+{
+  "$defs": {
+    "CharacterDNA": {
+      "additionalProperties": false,
+      "properties": {
+        "body_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Body Id",
+          "type": "string"
+        },
+        "costume_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Costume Id",
+          "type": "string"
+        },
+        "direction": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Direction",
+          "type": "string"
+        },
+        "equipment": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+            "type": "string"
+          },
+          "title": "Equipment",
+          "type": "array"
+        },
+        "eye_color": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Eye Color",
+          "type": "string"
+        },
+        "face_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Face Id",
+          "type": "string"
+        },
+        "hair_color": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Hair Color",
+          "type": "string"
+        },
+        "hair_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Hair Id",
+          "type": "string"
+        },
+        "lod": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Lod",
+          "type": "string"
+        },
+        "material": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Material",
+          "type": "string"
+        },
+        "motion": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Motion",
+          "type": "string"
+        },
+        "physics": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Physics",
+          "type": "string"
+        },
+        "recipe_version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Recipe Version",
+          "type": "string"
+        },
+        "rig": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "title": "Rig",
+          "type": "string"
+        },
+        "seed": {
+          "exclusiveMaximum": 9223372036854775808,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "skin_tone": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Skin Tone",
+          "type": "string"
+        },
+        "version": {
+          "const": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "body_id",
+        "face_id",
+        "hair_id",
+        "costume_id",
+        "equipment",
+        "skin_tone",
+        "hair_color",
+        "eye_color",
+        "material",
+        "rig",
+        "motion",
+        "physics",
+        "direction",
+        "lod",
+        "seed",
+        "recipe_version"
+      ],
+      "title": "CharacterDNA",
+      "type": "object"
+    },
+    "DirectionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 360,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "pivot": {
+          "default": [
+            0.5,
+            0.5
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Pivot",
+          "type": "array"
+        },
+        "projection": {
+          "const": "orthographic",
+          "default": "orthographic",
+          "title": "Projection",
+          "type": "string"
+        },
+        "size": {
+          "maximum": 8192,
+          "minimum": 1,
+          "title": "Size",
+          "type": "integer"
+        },
+        "version": {
+          "const": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "count",
+        "size"
+      ],
+      "title": "DirectionSpec",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "character_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Character Id",
+      "type": "string"
+    },
+    "description": {
+      "maxLength": 512,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Description",
+      "type": "string"
+    },
+    "directions": {
+      "$ref": "#/$defs/DirectionSpec"
+    },
+    "dna": {
+      "$ref": "#/$defs/CharacterDNA"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "character_id",
+    "dna",
+    "directions",
+    "description"
+  ],
+  "title": "CharacterSpec",
+  "type": "object"
+}

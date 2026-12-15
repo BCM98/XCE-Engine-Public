@@ -1,0 +1,54 @@
+{
+  "id": "xce.segmentation.visible",
+  "version": "2.1.0",
+  "art": "ART_REVIEW_REQUIRED",
+  "routes": {
+    "geometry": "xce.studio.resolved",
+    "reference": "xce.reference.pose-hair",
+    "samples": "xce.lotus.msaa4"
+  },
+  "dependencies": [
+    "requirements.lock",
+    "requirements-transfer.txt"
+  ],
+  "models": {
+    "pose": {
+      "url": "https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite/resolve/105f65fd3484e46a25fe517a3722932d4392083c/pose_landmarker_lite.task",
+      "sha256": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+      "bytes": 5777746,
+      "license": "apache-2.0"
+    },
+    "hair": {
+      "url": "https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Hair/resolve/636ae705ff62db7fcdb8af27b19abb8ffc168f34/hair_segmenter.tflite",
+      "sha256": "2628cf3ce5f695f604cbea2841e00befcaa3624bf80caf3664bef2656d59bf84",
+      "bytes": 781618,
+      "license": "apache-2.0"
+    },
+    "mpface": {
+      "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+      "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+      "license": "Apache-2.0"
+    },
+    "mpseg": {
+      "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+      "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
+      "license": "Apache-2.0"
+    }
+  },
+  "analysis_limit": 1024,
+  "hair_weight": 0.65,
+  "guide_radius": 4,
+  "guide_eps": 90,
+  "review_below": 0.6,
+  "target_iou": 0.9,
+  "fusion": "equal mean of alpha-parse-v1 candidates 2 and 3 if eligible, otherwise control",
+  "licenses": {
+    "MediaPipe": "Apache-2.0",
+    "OpenCV": "Apache-2.0",
+    "NumPy": "BSD-3-Clause",
+    "ModernGL": "MIT",
+    "Pillow": "MIT-CMU",
+    "Blender": "GPL-3.0-or-later",
+    "MPFB data": "CC0-1.0"
+  }
+}

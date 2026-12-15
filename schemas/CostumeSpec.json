@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "body_ids": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Body Ids",
+      "type": "array"
+    },
+    "costume_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Costume Id",
+      "type": "string"
+    },
+    "layers": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Layers",
+      "type": "array"
+    },
+    "mask": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Mask",
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "costume_id",
+    "body_ids",
+    "layers",
+    "mask"
+  ],
+  "title": "CostumeSpec",
+  "type": "object"
+}

@@ -1,0 +1,20 @@
+{
+ "id": "xce.reference.sheets",
+ "version": "3.0.0-dev.1",
+ "max_panels": 16,
+ "max_sheet_bytes": 50331648,
+ "min_panel_width": 64,
+ "min_height": 96,
+ "separator_min_gray": 234,
+ "separator_max_chroma": 21,
+ "separator_row_fraction": 0.83,
+ "separator_contrast": 9,
+ "separator_max_width_fraction": 0.035,
+ "min_width_ratio": 0.65,
+ "max_width_ratio": 1.45,
+ "review": "ART_REVIEW_REQUIRED",
+ "calibration": "UNKNOWN",
+ "automatic_fusion": false,
+ "training": false,
+ "publishing": false
+}

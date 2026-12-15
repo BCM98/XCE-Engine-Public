@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "formula_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Formula Id",
+      "type": "string"
+    },
+    "key": {
+      "anyOf": [
+        {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Key"
+    },
+    "mask": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mask"
+    },
+    "profile": {
+      "default": "CLOUD_CPU",
+      "enum": [
+        "CLOUD_CPU",
+        "LOCAL_LOW_VRAM"
+      ],
+      "title": "Profile",
+      "type": "string"
+    },
+    "revision": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Revision",
+      "type": "string"
+    },
+    "scale": {
+      "default": 1,
+      "enum": [
+        1,
+        2,
+        4
+      ],
+      "title": "Scale",
+      "type": "integer"
+    },
+    "source": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source",
+      "type": "string"
+    },
+    "tile": {
+      "default": 512,
+      "maximum": 2048,
+      "minimum": 32,
+      "title": "Tile",
+      "type": "integer"
+    },
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "source",
+    "formula_id",
+    "revision"
+  ],
+  "title": "JobSpec",
+  "type": "object"
+}
