@@ -6,6 +6,14 @@
 
 **简体中文：** 本地生成虚构成年人物预设，导出带骨骼和四种动作的 GLB，并在 Three.js 中查看。这是源代码预览，不是 Windows 安装包，也不能从照片重建人物。
 
+## Tải XCE · Download
+
+| Phiên bản | Tệp tải |
+| --- | --- |
+| XCE 4.3 Source Preview | [Tải ZIP mã nguồn](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/a4c0a65439cac0df32115dc62e6df2c6c8f0fa3f) |
+
+Đây là mã nguồn, không phải bộ cài. Bộ cài thử Windows/macOS chưa được phát hành công khai. Để tự dựng Studio, hãy clone repo thay vì dùng file ZIP.
+
 ## Run from source
 
 Requirements: Python 3.12, Godot 4.7.2, a Linux OpenGL 3.3/EGL-compatible session (software is sufficient for validation), and the normal build tools for an editable Python install. Install dependencies in your own virtual environment; the code does not download them.
