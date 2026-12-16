@@ -1,4 +1,4 @@
-# XCE 4.3.0-preview.3 · build from the public source
+# XCE 4.3.0-preview.4 · build from the public source
 
 These are unsigned preview packaging tools. They do not publish, sign, enable upgrades or grant access to external accounts. Do not disable OS protections.
 
@@ -35,3 +35,25 @@ For Windows x64 use a Linux x86-64 builder, the Python.org 3.12.10 x64 embeddabl
     python3.12 -B distribution/public43/windows/build.py --app OUT/Windows-x64 --source . --commit COMMIT --app-pin SHA256_OF_APP_MANIFEST --deps WHEELS --inputs WIN_INPUTS --icons distribution/public43/icons --output FRESH_DIR
 
 For Intel and Apple Silicon see [macOS packaging](macos/README.md). Keep each platform's SHA-256 inventory and test record alongside the candidate. A dry run on the builder does not replace native testing.
+
+## Default browser startup
+
+Use the installed XCE shortcut on Windows or XCE.app on macOS. The launcher
+waits for its private loopback site, then asks the OS to open the default
+browser once. If the page cannot confirm startup, it offers to copy the
+private address locally. Never share or log a launch address. No browser
+preference, registry association or system protection is changed.
+
+For an unattended CLI session set XCE_NO_BROWSER=1 explicitly. Only in this
+mode does the launcher return its local address over stdout. Pipe it to a
+trusted local process, not a build log. Scripted HTTP tests do not establish
+that clicking an OS shortcut works. XCE_BROWSER_QA is an optional isolated
+test nonce (32 lowercase hex characters). Only this opt-in creates a
+per-process event receipt named .xce-browser-NONCE.json in the user's home,
+with sanitized JSON Lines; it never contains the address or token.
+
+The Windows and macOS packages use native URL associations. Linux source
+runs use xdg-open and may expose the loopback URL to the local process list.
+Run the offline launcher regression suite with:
+
+    python3.12 -I -B distribution/public43/test_browser43.py

@@ -4,15 +4,15 @@ Unicode true
 !include "LogicLib.nsh"
 !include "x64.nsh"
 !include "media.nsh"
-!define PRODUCT "XCE Public 4.3.0-preview.3"
-!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\XCE-Public-4.3-p3"
-!define SLOT "XCE-Public-4.3-p3"
+!define PRODUCT "XCE Public 4.3.0-preview.4"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\XCE-Public-4.3-p4"
+!define SLOT "XCE-Public-4.3-p4"
 !define MUI_ICON "setup.ico"
 !define MUI_UNICON "media/xce.ico"
 !define MUI_ABORTWARNING
 !define MUI_LANGDLL_ALLLANGUAGES
 Name "${PRODUCT}"
-OutFile "XCE-4.3.0-preview.3-Windows-x64-Unsigned-Setup.exe"
+OutFile "XCE-4.3.0-preview.4-Windows-x64-Unsigned-Setup.exe"
 InstallDir "$LOCALAPPDATA\${SLOT}"
 RequestExecutionLevel user
 ManifestSupportedOS all
@@ -22,9 +22,9 @@ SetDateSave off
 CRCCheck force
 ShowInstDetails show
 ShowUninstDetails show
-VIProductVersion 4.3.0.3
-VIAddVersionKey /LANG=1033 "FileVersion" "4.3.0.3"
-VIAddVersionKey /LANG=1033 "ProductVersion" "4.3.0-preview.3"
+VIProductVersion 4.3.0.4
+VIAddVersionKey /LANG=1033 "FileVersion" "4.3.0.4"
+VIAddVersionKey /LANG=1033 "ProductVersion" "4.3.0-preview.4"
 VIAddVersionKey /LANG=1033 "ProductName" "XCE Public"
 VIAddVersionKey /LANG=1033 "FileDescription" "XCE public unsigned manual preview"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "XCE Contributors"
@@ -102,7 +102,7 @@ Section "XCE" MainSection
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayName" "${PRODUCT} (Unsigned)"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\app\xce.ico,0"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "4.3.0-preview.3"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "4.3.0-preview.4"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegStr HKCU "${KEY}" "UILanguage" "$LANGUAGE"

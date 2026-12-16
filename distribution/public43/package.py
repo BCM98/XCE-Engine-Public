@@ -5,7 +5,7 @@ import sys, shutil, base64, json, argparse, hashlib, re
 from pathlib import Path
 from factory import unpack,digest
 HERE=Path(__file__).resolve().parent
-VERSION="4.3.0-preview.3"
+VERSION="4.3.0-preview.4"
 def edit(f, a, b):
     data=f.read_text(encoding="utf-8")
     if data.count(a)!=1: raise ValueError((f,a))
@@ -100,9 +100,9 @@ xceLocaleConnect(call,""")
         shutil.copy2(app/f,config/f)
     for f in ("start.py","launcher42.py","tools43.py","distribution/updates43.py","src/xce/cli.py","scripts/flow_g02.py"):
         path=app/f
-        path.write_text("# Modified for XCE public package 4.3.0-preview.3: optional isolated Factory, no private distribution.\n"+path.read_text(encoding="utf-8"),encoding="utf-8")
+        path.write_text("# Modified for XCE public package 4.3.0-preview.4: optional isolated Factory, no private distribution.\n"+path.read_text(encoding="utf-8"),encoding="utf-8")
         if "/" not in f:shutil.copy2(path,config/f)
-    (app/"BINARY-NOTICES.md").write_text("""# XCE 4.3.0-preview.3 · unsigned public test build
+    (app/"BINARY-NOTICES.md").write_text("""# XCE 4.3.0-preview.4 · unsigned public test build
 
 This is not a signed or stable release. Keep operating system protections enabled. If blocked, wait for a signed build. Back up user data. No automatic upgrades. No third-party account login.
 Open Studio to inspect four generated examples. To build new models, review the five optional Factory packages, accept their installation only if desired and restart. Check Godot 4.7.2 and OpenGL 3.3 separately.

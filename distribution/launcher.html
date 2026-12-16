@@ -120,5 +120,25 @@ $('updateDownload').onclick=()=>updateAction('download',{token:updateInfo.token,
 $('updateReveal').onclick=()=>updateAction('reveal',{token:updateInfo.token,consent:true});
 xceLocaleConnect(call,()=>{renderTools();refresh()});
 
-refresh();execute('doctor');const timer=setInterval(refresh,3000);
+// Confirm a visible UI only after the first successful authenticated status.
+let acknowledged=false, sending=false, initialized=false;
+async function acknowledgeBrowser(){
+ if (acknowledged || sending || !initialized || document.visibilityState!=='visible') return;
+ if (!$('version').textContent || !$('state').textContent) return;
+ sending=true;
+ try{
+   const r=await call('browser-ready',{
+    titleOK:document.title==='XCE · 4.3 Character Preview',
+    visible:document.visibilityState==='visible',
+    webdriver:navigator.webdriver===true
+   });
+   acknowledged=!r.error;
+ }catch{}finally{sending=false}
+}
+function activeFrame(){if(!acknowledged)requestAnimationFrame(acknowledgeBrowser)}
+async function updateUI(){
+ try{await refresh();initialized=true;activeFrame()}catch{}
+}
+document.addEventListener('visibilitychange',activeFrame);
+updateUI();execute('doctor');const timer=setInterval(updateUI,3000);
 </script></html>

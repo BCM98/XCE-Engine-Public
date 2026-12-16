@@ -13,8 +13,8 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1]
-# Canonical public 4.3 app file list as of bfc809ac; changes require review.
-INPUT_PIN = "be7f1de789fffd4cb58b2d79617775e03271e313864e38e43c4cdae2486a8de8"
+# Public 4.3 application inputs excluding these packaging recipes; refresh after source review.
+INPUT_PIN = "ab106dc5fca99baedff31227fe79361b79db756c134480491e35f4b12c2f596f"
 PLATFORMS = ("Windows-x64", "macOS-arm64", "macOS-x64")
 
 

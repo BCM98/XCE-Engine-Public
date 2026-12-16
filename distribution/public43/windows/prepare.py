@@ -7,7 +7,7 @@ from pathlib import Path
 from manage import check, safe, verify
 from distribution.win_verify import standard_token
 
-SLOT = 'XCE-Public-4.3-p3'
+SLOT = 'XCE-Public-4.3-p4'
 
 
 def install(media, pin, location, commit):

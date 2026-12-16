@@ -8,7 +8,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -16,6 +15,7 @@ from manage import files, safe, save, sha
 from studio_jobs42 import ASSETS, PROFILES, REAL, StudioJob, settings
 from tools43 import Tools
 from distribution.updates43 import Updates
+from distribution.browser43 import BrowserLaunch
 
 
 def snapshot(source, dest, expected=None):
@@ -247,6 +247,7 @@ def _serve(root, info):
                 allowed[p.relative_to(root).as_posix()] = p.relative_to(root).as_posix()
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 5  # Do not let an idle browser preconnect stall the single dispatcher.
         def log_message(self, *args):
             pass
 
@@ -279,6 +280,8 @@ def _serve(root, info):
             if self.headers.get("Host") != host or not self.path.startswith(token):
                 return self.send_error(404)
             route, _, query = self.path[len(token) :].partition("?")
+            if route == "browser-ping":
+                return self.respond(b"{}")
             if route.startswith("studio-assets/"):
                 job_id, _, asset = route.removeprefix("studio-assets/").partition("/")
                 job = next((j for j in (ws.studio, ws.factory) if j and j.id == job_id), None)
@@ -318,6 +321,8 @@ def _serve(root, info):
                 }.get(file.suffix, "application/json"),
                 viewer=name == "demo/preview3d.html",
             )
+            if name == "launcher.html":
+                browser.document(self.headers.get("User-Agent", ""))
 
         def do_POST(self):
             if (
@@ -336,7 +341,7 @@ def _serve(root, info):
                     return self.respond(b"{}")
                 payload = None
                 if action in {"studio-build", "factory", "locale-set", "tools-status", "tools-install",
-                              "updates-auto", "updates-on-quit", "updates-check", "updates-download", "updates-reveal"}:
+                              "updates-auto", "updates-on-quit", "updates-check", "updates-download", "updates-reveal", "browser-ready"}:
                     length = int(self.headers.get("Content-Length", "0"))
                     if (
                         self.headers.get_content_type() != "application/json"
@@ -345,6 +350,9 @@ def _serve(root, info):
                         return self.send_error(400)
                     self.connection.settimeout(5)
                     payload = json.loads(self.rfile.read(length))
+                if action == "browser-ready":
+                    browser.ready(payload, self.headers.get("User-Agent", ""))
+                    return self.respond(b"{}")
                 self.respond(json.dumps(ws.action(action, payload)).encode())
             except (
                 ValueError,
@@ -361,9 +369,13 @@ def _serve(root, info):
         server.timeout = 1
         host = f"127.0.0.1:{server.server_port}"
         url = "http://" + host + token
-        print(url, flush=True)
-        if not os.environ.get("XCE_NO_BROWSER"):
-            webbrowser.open(url)
-        while not server.done:
-            server.handle_request()
+        browser = BrowserLaunch(url)
+        browser.start()
+        try:
+            while not server.done and not browser.failed.is_set():
+                server.handle_request()
+            if browser.failed.is_set():
+                server.exit_code = 1
+        finally:
+            browser.close()
         raise SystemExit(server.exit_code)

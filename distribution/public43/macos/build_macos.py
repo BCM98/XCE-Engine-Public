@@ -25,7 +25,7 @@ LAUNCHER = {
     "arm64": "1889a026909be895072004d8c2e98b5bdd96a80aea29214bf5fe86493f9661e3",
     "x64": "699bb0db8618cadd28b7b99e7b8a8b61f8ea7e4a1dada9742618885520a87ce9",
 }
-VER = "4.3.0-preview.3"
+VER = "4.3.0-preview.4"
 ICON = "9fa5c3e30aef5df1e4586964772d28d537238c6abefa9fd9253462ba52f3faa4"
 PINS = {
     "arm64": (
@@ -249,7 +249,7 @@ def plan_runtime(arch, args):
             "CFBundleIconFile": "XCE.icns",
             "CFBundleName": "XCE",
             "CFBundleDisplayName": "XCE Preview",
-            "CFBundleVersion": "4303",
+            "CFBundleVersion": "4304",
             "CFBundleShortVersionString": "4.3.0",
             "CFBundleIdentifier": "io.github.bcm98.xce.preview",
             "CFBundlePackageType": "APPL",
@@ -395,7 +395,7 @@ PIP = {
     "arm64": "bae69f0b965e1a602495dba0a76a37007a16adb904cc08664a6326cf52f9d753",
     "x64": "27cdd8a10ffd46add0064be26f9068229aaa7c2138c35654d306495a495bf9ba",
 }
-HELP = """XCE 4.3.0-preview.3 · macOS 14+ · {arch} · preview only
+HELP = """XCE 4.3.0-preview.4 · macOS 14+ · {arch} · preview only
 
 TIẾNG VIỆT
 Đây là bản thử chưa ký Developer ID và chưa được Apple công chứng. Nếu macOS chặn mở,
