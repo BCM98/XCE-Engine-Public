@@ -1,0 +1,154 @@
+name: XCE preview.4 • Browser QA 1 only (unverified installers)
+on:
+  push:
+    branches: [qa/xce-preview4-browser]
+    paths: [.github/workflows/xce-preview4-browser.yml]
+permissions:
+  contents: read
+concurrency:
+  group: xce-preview4-browser-once
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: >-
+      github.repository == 'BCM98/XCE-Engine-Public' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/qa/xce-preview4-browser' &&
+      github.event.before == 'e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06' &&
+      github.run_attempt == 1
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout fixed public packaging source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06
+          path: source
+          persist-credentials: false
+      - name: Checkout isolated QA recipe
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: quality
+          persist-credentials: false
+      - name: Reuse the four public study fixtures from a fixed previous QA commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b87c10a36045aebc2fed6008b8db48f93126f45a
+          path: studies
+          persist-credentials: false
+          sparse-checkout: .ci/xce-preview3/fixtures
+      - name: Set up CPython for the isolated build
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Reproduce all three SHA-256 values before any artifact transfer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C quality rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C source rev-parse HEAD)" = 'e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06'
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = 'c319d567ab6c1d2b57cbb2c7dc6bba88994c4422'
+          test "$(git -C studies rev-parse HEAD)" = 'b87c10a36045aebc2fed6008b8db48f93126f45a'
+          cp -R studies/.ci/xce-preview3/fixtures quality/.ci/xce-preview4/fixtures
+          python -I -B -m pip --isolated install --no-cache-dir --no-input --disable-pip-version-check \
+            --only-binary=:all: --require-hashes --no-deps --no-compile \
+            --index-url https://pypi.org/simple --target "$RUNNER_TEMP/core" -r source/requirements.lock
+          PYTHONPATH="$RUNNER_TEMP/core" python -I -B quality/.ci/xce-preview4/build-linux.py source "$RUNNER_TEMP/candidate"
+      - name: Transfer QA-only candidates (unsigned, unverified, one day)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: QA-UNVERIFIED-XCE-4.3.0-preview.4-UNSIGNED
+          path: ${{ runner.temp }}/candidate/qa-only/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+  windows:
+    needs: rebuild
+    if: github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 22
+    steps:
+      - name: Checkout QA scripts only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .ci/xce-preview4
+      - name: Receive candidates from this run only
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: QA-UNVERIFIED-XCE-4.3.0-preview.4-UNSIGNED
+          path: ${{ runner.temp }}/candidates
+      - name: One standard user • install, real shortcut, GUI evidence and cleanup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Join-Path $env:RUNNER_TEMP 'candidates/XCE-4.3.0-preview.4-Windows-x64-Unsigned-Setup.exe'
+          if ((Get-Item -LiteralPath $file).Length -ne 30885734) { throw 'Unexpected setup length' }
+          $params = @{
+            Installer = $file
+            InstallerSHA256 = '222ac855f2a10330a32df0ec530ad3d0e4e053b7222535bf7e20600c2e94fed3'
+            ManifestSHA256 = '3a06c535322f17b2e8bb8d4bbe4ad0f91154b96b021b5029b9b88908530a916e'
+            Commit = 'e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06'
+            ExpectedFiles = 468
+          }
+          $evidence = @(& ./.ci/xce-preview4/run-windows2022-one-profile.ps1 @params 6>&1 | ForEach-Object { $_.ToString() })
+          $evidence | ForEach-Object { Write-Host $_ }
+          if ('XCE_QA4_GUI=PASS SHELL=NOT_RUN ATTEMPTS=1' -cnotin $evidence) {
+            throw 'No interactive browser PASS. Read the separate native lifecycle and shortcut results above.'
+          }
+  macos:
+    needs: rebuild
+    if: github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout QA scripts only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .ci/xce-preview4
+      - name: Set up CPython for inventory validation
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Receive candidates from this run only
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: QA-UNVERIFIED-XCE-4.3.0-preview.4-UNSIGNED
+          path: ${{ runner.temp }}/candidates
+      - name: Verify ZIP, CLI, locale and opt-out contract once (not default browser)
+        shell: bash
+        env:
+          CPU: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          python -I -B .ci/xce-preview4/qa_macos.py "$RUNNER_TEMP/candidates/XCE-4.3.0-preview.4-macOS-$CPU-Unsigned.zip" "$CPU"
+      - name: One real app launch • require interactive default browser window and ready UI
+        shell: bash
+        env:
+          CPU: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          test "${{ runner.environment }}" = github-hosted
+          if [ "$(stat -f %u /dev/console)" != "$(id -u)" ]; then
+            echo 'NOT_RUN: no matching Aqua console user'; exit 3
+          fi
+          case "$CPU" in
+            arm64) bytes=42352098; sha=75541ec2a246b0ac98e73f7608e76641aeb1562253b47e4b7f631fe26b2c23de ;;
+            x64) bytes=42771438; sha=0cda87ca3948910c1b0415fcec086fb566246f3d903163cc746aea09ac6900e0 ;;
+            *) exit 1 ;;
+          esac
+          python -I -B .ci/xce-preview4/qa_interactive_macos.py \
+            --product XCE --arch "$CPU" --archive "$RUNNER_TEMP/candidates/XCE-4.3.0-preview.4-macOS-$CPU-Unsigned.zip" \
+            --bytes "$bytes" --sha256 "$sha" --disposable-gui-session --rounds-authorized 2
