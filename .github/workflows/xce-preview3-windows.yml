@@ -1,0 +1,49 @@
+name: XCE preview.3 • Windows native QA (no upload)
+on:
+  push:
+    branches: [qa/xce-preview3-native]
+    paths: [.github/workflows/xce-preview3-windows.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: >-
+      github.repository == 'BCM98/XCE-Engine-Public' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/qa/xce-preview3-native' &&
+      github.event.before == 'b87c10a36045aebc2fed6008b8db48f93126f45a' &&
+      github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Checkout QA scripts only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .ci/xce-preview3
+      - name: Receive the one verified Linux build from the pinned XCE run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          repository: BCM98/XCE-Engine-Public
+          run-id: '49736642895'
+          artifact-ids: '16970127199'
+          merge-multiple: true
+          digest-mismatch: error
+          path: ${{ runner.temp }}/candidates
+      - name: Check identity, setup and removal as two standard users
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Join-Path $env:RUNNER_TEMP 'candidates/XCE-4.3.0-preview.3-Windows-x64-Unsigned-Setup.exe'
+          if ((Get-Item -LiteralPath $file).Length -ne 30886000) { throw 'Unexpected setup length' }
+          $params = @{
+            Installer = $file
+            InstallerSHA256 = '6861bea04458e58a3894a80483f000347d785d52810c4a0775974ba398adefd6'
+            ManifestSHA256 = 'c9686418b43b0fec96532c6c5f62951bdc07d6d38d3e8dc12267d072aa083e7e'
+            Commit = '7e8036b4f9a573f8f9e896c75cf7a11d30f4141d'
+            ExpectedFiles = 467
+          }
+          & ./.ci/xce-preview3/run-windows2022-two-profiles.ps1 @params

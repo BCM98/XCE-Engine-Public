@@ -27,10 +27,10 @@ function IsReparse([IO.FileSystemInfo] $Item) {
 
 function NormalRoot([string] $Path) {
     $here = Get-Item -LiteralPath $Path -Force
-    Require $here.PSIsContainer 'Invalid base directory'
+    Require ($here -is [IO.DirectoryInfo]) 'Invalid base directory'
     $start = $here.FullName
     while ($null -ne $here) {
-        Require (-not (IsReparse $here)) 'Linked test directory'
+        Require ($here -is [IO.DirectoryInfo] -and -not (IsReparse $here)) 'Linked or invalid test directory'
         $here = $here.Parent
     }
     return $start
@@ -40,7 +40,7 @@ function Invoke-Local([string] $Exe, [string[]] $Arguments,
                        [int] $DeadlineSec = 120, [int[]] $ExpectedExit = @(0),
                        [bool] $Capture = $false, [string] $Stage = 'process') {
     $item = Get-Item -LiteralPath $Exe -Force
-    Require (-not $item.PSIsContainer -and -not (IsReparse $item)) 'Invalid executable'
+    Require ($item -is [IO.FileInfo] -and -not (IsReparse $item)) 'Invalid executable'
     $null = NormalRoot $item.DirectoryName
     $info = [Diagnostics.ProcessStartInfo]::new()
     $info.FileName = $item.FullName
@@ -95,6 +95,8 @@ function Check-Paths($Before) {
 function Verify-Install([string] $AppDirectory) {
     $app = NormalRoot $AppDirectory
     $manifestPath = Join-Path $app 'manifest.json'
+    $manifestFile = Get-Item -LiteralPath $manifestPath -Force
+    Require ($manifestFile -is [IO.FileInfo] -and -not (IsReparse $manifestFile)) 'Linked or invalid manifest'
     Require ((Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash -ieq $ManifestSHA256) 'Manifest pin mismatch'
     $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
     Require ($manifest.commit -ceq $Commit.ToLowerInvariant() -and
@@ -104,9 +106,11 @@ function Verify-Install([string] $AppDirectory) {
         (@($manifest.optional) -join '|') -ceq 'FACTORY') 'Unexpected bundled module'
     Require ($manifest.files.Count -eq $ExpectedFiles) 'Unexpected inventory size'
     $records = @(Get-ChildItem -LiteralPath $app -Recurse -Force)
+    $unsupported = @($records | Where-Object { $_ -isnot [IO.FileInfo] -and $_ -isnot [IO.DirectoryInfo] })
+    Require ($unsupported.Count -eq 0) 'Unexpected filesystem entry'
     $badLink = @($records | Where-Object { IsReparse $_ })
     Require ($badLink.Count -eq 0) 'Reparse point detected inside media'
-    $files = @($records | Where-Object { -not $_.PSIsContainer })
+    $files = @($records | Where-Object { $_ -is [IO.FileInfo] })
     Require ($files.Count -eq ($ExpectedFiles + 1)) 'Unexpected files in media'
     foreach ($file in $files) {
         $relative = [IO.Path]::GetRelativePath($app, $file.FullName).Replace('\','/')
@@ -140,7 +144,7 @@ foreach ($unused in (@($InstallBase, $Registry, $Workspace) + $Links)) {
     Require (-not (Test-Path -LiteralPath $unused)) 'Use a fresh user profile; existing XCE path'
 }
 $Candidate = Get-Item -LiteralPath $Installer -Force
-Require (-not $Candidate.PSIsContainer -and -not (IsReparse $Candidate)) 'Invalid test asset'
+Require ($Candidate -is [IO.FileInfo] -and -not (IsReparse $Candidate)) 'Invalid test asset'
 $null = NormalRoot $Candidate.DirectoryName
 Require ((Get-FileHash -LiteralPath $Candidate.FullName -Algorithm SHA256).Hash -ieq $InstallerSHA256) 'Installer pin mismatch'
 $BeforePaths = Snapshot-Paths
@@ -163,7 +167,7 @@ $Start = Join-Path $App 'start.py'
 $Shell = New-Object -ComObject WScript.Shell
 foreach ($link in $Links) {
     $file = Get-Item -LiteralPath $link -Force
-    Require (-not (IsReparse $file)) 'Linked shortcut'
+    Require ($file -is [IO.FileInfo] -and -not (IsReparse $file)) 'Linked or invalid shortcut'
     $shortcut = $Shell.CreateShortcut($link)
     Require ($shortcut.TargetPath -ieq $Python -and
         $shortcut.Arguments -ieq ('-I -B -X utf8 "' + $Start + '" launcher') -and

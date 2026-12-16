@@ -20,13 +20,13 @@ function Require([bool] $Ok, [string] $Reason) { if (-not $Ok) { throw $Reason }
 function Assert-NoLinks([string] $Path) {
     $item = Get-Item -LiteralPath $Path -Force
     while ($null -ne $item) {
-        Require ($item.PSIsContainer -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) 'Unsafe fixture path'
+        Require ($item -is [IO.DirectoryInfo] -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) 'Unsafe fixture path'
         $item = $item.Parent
     }
 }
 function Check-Pin([string] $Path, [string] $Pin) {
     $file = Get-Item -LiteralPath $Path -Force
-    Require (-not $file.PSIsContainer -and -not ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) 'Invalid QA input'
+    Require ($file -is [IO.FileInfo] -and -not ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) 'Invalid QA input'
     Assert-NoLinks $file.DirectoryName
     Require ((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ieq $Pin) 'QA input SHA-256 mismatch'
 }
@@ -42,7 +42,7 @@ Require (([Security.Principal.WindowsPrincipal]::new($who)).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)) 'Missing existing QA account-management access'
 Require ((Get-CimInstance -ClassName Win32_Service -Filter "Name='seclogon'").StartMode -ne 'Disabled') 'Secondary Logon disabled; no changes made'
 
-$testsSHA = 'e6eda792ed44f23f190412e9fbcfbb99d25d300057e4fe7015129cee5386c197'
+$testsSHA = '0ce2acfac656ffe4a9581200266c78e75e22d689bd09e63eb87be051c18aae78'
 $test = Join-Path $PSScriptRoot 'test-preview-installer.ps1'
 $inputPath = (Get-Item -LiteralPath $Installer -Force).FullName
 Check-Pin $inputPath $InstallerSHA256
@@ -112,7 +112,7 @@ function Invoke-Worker([string] $Name, [Security.SecureString] $Password,
         $rc = $proc.ExitCode
         Require $ot.Wait(3000) "Profile $Index lost output"
         Require $et.Wait(3000) "Profile $Index lost error stream"
-        $lines = @($ot.GetAwaiter().GetResult() -split '\r?\n')
+        $lines = @(($ot.GetAwaiter().GetResult() -replace '\x1b\[[0-?]*[ -/]*[@-~]','') -split '\r?\n' | ForEach-Object { $_.Trim() })
         if ($rc -ne 0) {
             $errors = $et.GetAwaiter().GetResult() -replace '\x1b\[[0-?]*[ -/]*[@-~]',''
             # Report only fixed reviewed fixture errors. Never forward arbitrary output.
@@ -173,6 +173,7 @@ $passLines = @(
  'PASS: per-user install, inventory, Start/Desktop shortcuts, registration, dependencies, doctor and audit',
  'PASS: uninstall removed managed contents, retained fixture data and preserved PATH'
 )
+Write-Host 'QA controller preflight and local source/hash checks passed'
 $stageFiles = @('preview.exe','test-preview-installer.ps1','run-profile.ps1')
 $staged,$copiedTest,$driver = $stageFiles | ForEach-Object { Join-Path $qa $_ }
 $created = $false
@@ -217,6 +218,7 @@ try {
                 Set-Acl -LiteralPath $qa -AclObject $acl
                 Check-Pin $staged $InstallerSHA256
                 Check-Pin $copiedTest $testsSHA
+                Write-Host "QA launching isolated standard-user profile $i"
                 Invoke-Worker $name $pwd $sid $i
             } finally {
                 $pwd.Dispose()
