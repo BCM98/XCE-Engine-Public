@@ -8,19 +8,22 @@
 
 ## Tải XCE · Download
 
-**4.3.0-preview.4** · [Thông tin phát hành và SHA-256](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.4)
+**Bản thử công khai:** [Windows preview.5 và SHA-256](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.5) · [macOS preview.4 và SHA-256](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.4)
 
-| Nền tảng | Bộ cài |
-| --- | --- |
-| macOS 14+ · Apple Silicon | [Tải XCE cho Mac dùng chip Apple](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.4/XCE-4.3.0-preview.4-macOS-arm64-Unsigned.zip) |
-| macOS 14+ · Intel | [Tải XCE cho Mac dùng chip Intel](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.4/XCE-4.3.0-preview.4-macOS-x64-Unsigned.zip) |
-| Windows x64 | Chưa có bộ cài công khai. |
+| Nền tảng | Phiên bản | Bộ cài |
+| --- | --- | --- |
+| Windows x64 | 4.3.0-preview.5 | [Tải XCE Setup cho Windows x64](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.5/XCE-4.3.0-preview.5-Windows-x64-Unsigned-Setup.exe) |
+| macOS 14+ · Apple Silicon | 4.3.0-preview.4 | [Tải XCE cho Mac dùng chip Apple](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.4/XCE-4.3.0-preview.4-macOS-arm64-Unsigned.zip) |
+| macOS 14+ · Intel | 4.3.0-preview.4 | [Tải XCE cho Mac dùng chip Intel](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.4/XCE-4.3.0-preview.4-macOS-x64-Unsigned.zip) |
 
-**Bản thử chưa ký số, chưa được Apple công chứng và chưa bật tự cập nhật.** Nếu macOS chặn ứng dụng, hãy chờ bản có chữ ký, không tắt tính năng bảo vệ hệ thống.
+**Các bộ cài chưa ký số và không hỗ trợ tự cập nhật. Bản Windows chưa có kết quả kiểm thử trên Windows cloud; bản Mac chưa được Apple công chứng.** Nếu hệ điều hành chặn ứng dụng, hãy chờ bản có chữ ký, không tắt tính năng bảo vệ hệ thống.
 
-Giải nén, kéo `XCE.app` vào thư mục Applications và mở ứng dụng. XCE tự mở trình duyệt mặc định trên cùng máy. Bốn mẫu 3D có sẵn để xem ngoại tuyến. Để tạo nhân vật mới, Factory cần Godot 4.7.2, OpenGL 3.3 và các thư viện tùy chọn được tải sau khi bạn đồng ý.
+- **Windows:** Cài riêng [Python 3.12.10 x64 chính thức](https://www.python.org/downloads/release/python-31210/) ở đường dẫn mặc định của Python.org. XCE cũng chấp nhận bản ổn định mới hơn trong nhánh 3.12 x64 có cùng bố cục cài đặt. Bộ cài XCE không kèm và không tự cài Python. Sau khi bạn đồng ý, bộ cài tải sáu thư viện nền từ các URL PyPI đã ghim và đối chiếu SHA-256. Khi cài xong, mở XCE từ Start Menu để gọi trình duyệt mặc định.
+- **macOS:** Giải nén, kéo `XCE.app` vào thư mục Applications rồi mở ứng dụng để XCE tự mở trình duyệt mặc định.
 
-[Tải ZIP mã nguồn của bản thử](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06) · [Hướng dẫn đóng gói](distribution/public43/README.md). Mã nguồn không phải bộ cài. Để tự dựng Studio, hãy clone repo.
+Bốn mẫu 3D có sẵn để xem ngoại tuyến sau khi cài đặt. Để tạo nhân vật mới, Factory cần Godot 4.7.2, OpenGL 3.3 và các thư viện tùy chọn được tải sau khi bạn đồng ý.
+
+[Mã nguồn Windows preview.5](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/193891c965b8c0b15339ca8c2eaac9d24bbb8fcf) · [Mã nguồn macOS preview.4](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06) · [Hướng dẫn đóng gói](distribution/public43/README.md). Mã nguồn không phải bộ cài. Để tự dựng Studio, hãy clone repo.
 
 ## Run from source
 
@@ -47,9 +50,11 @@ Launcher opens the default browser on the same device. For a non-interactive ses
 
 ## Known limits and rights
 
-The unsigned macOS 14+ packages opened Safari and loaded the Launcher on [Apple Silicon](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49740959316/job/153229907374) and [Intel](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49740959316/job/153229907401). The [Windows x64 check](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49741956149/job/153232506694) verified standard-user install (468 files), shortcut launch of the XCE process, and uninstall. The workflow did not pass: a visible default-browser tab was **NOT RUN**. No Windows installer is published with this preview. These checks do not certify Gatekeeper acceptance, rendering quality or Unity compatibility. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.
+The unsigned macOS 14+ packages opened Safari and loaded the Launcher on [Apple Silicon](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49740959316/job/153229907374) and [Intel](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49740959316/job/153229907401). Independent native Windows cloud testing of the exact **Windows preview.5** installer, including visible browser launch, was **NOT RUN**. The macOS evidence applies only to preview.4. These checks do not certify SmartScreen or Gatekeeper acceptance, rendering quality or Unity compatibility. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.
 
 ## XCE updates · Cập nhật XCE · XCE 更新
+
+**Các bản thử ở trên không tự cập nhật.** Những tùy chọn dưới đây chỉ áp dụng cho bản có cấu hình và chữ ký của nhà phát hành.
 
 **Windows x64 Launcher:** once a trusted bootstrap with the publisher's public key is available,
 choose **Check now** or opt in to automatic checks and verified downloads every 24 hours while
