@@ -1,0 +1,85 @@
+{
+  "target": "Windows-x64",
+  "python": "3.12",
+  "wheels": [
+    {
+      "file": "annotated_types-0.8.0-py3-none-any.whl",
+      "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+      "bytes": 13427,
+      "url": "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "pillow-13.0.0-cp312-cp312-win_amd64.whl",
+      "sha256": "ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b",
+      "bytes": 7272166,
+      "url": "https://files.pythonhosted.org/packages/ff/cd/73a79ecdc822076002eb24b5e1e4a530b0bb5310fcb6d239abbec877110b/pillow-13.0.0-cp312-cp312-win_amd64.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "pydantic-2.13.4-py3-none-any.whl",
+      "sha256": "45a282cde31d808236fd7ea9d919b128653c8b38b393d1c4ab335c62924d9aba",
+      "bytes": 472262,
+      "url": "https://files.pythonhosted.org/packages/fd/7b/122376b1fd3c62c1ed9dc80c931ace4844b3c55407b6fb2d199377c9736f/pydantic-2.13.4-py3-none-any.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "pydantic_core-2.46.4-cp312-cp312-win_amd64.whl",
+      "sha256": "e9c26f834c65f5752f3f06cb08cb86a913ceb7274d0db6e267808a708b46bc89",
+      "bytes": 2072919,
+      "url": "https://files.pythonhosted.org/packages/40/8c/985c1d41ea1107c2534abd9870e4ed5c8e7669b5c308297835c001e7a1c4/pydantic_core-2.46.4-cp312-cp312-win_amd64.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "typing_extensions-4.16.0-py3-none-any.whl",
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "bytes": 45571,
+      "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "typing_inspection-0.4.5-py3-none-any.whl",
+      "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+      "bytes": 14874,
+      "url": "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "numpy-2.3.5-cp312-cp312-win_amd64.whl",
+      "sha256": "86945f2ee6d10cdfd67bcb4069c1662dd711f7e2a4343db5cecec06b87cf31aa",
+      "bytes": 12782922,
+      "url": "https://files.pythonhosted.org/packages/2d/57/8aeaf160312f7f489dea47ab61e430b5cb051f59a98ae68b7133ce8fa06a/numpy-2.3.5-cp312-cp312-win_amd64.whl",
+      "profile": "3D FACTORY"
+    },
+    {
+      "file": "scipy-1.16.3-cp312-cp312-win_amd64.whl",
+      "sha256": "56edc65510d1331dae01ef9b658d428e33ed48b4f77b1d51caf479a0253f96dc",
+      "bytes": 38555926,
+      "url": "https://files.pythonhosted.org/packages/c2/7f/acbd28c97e990b421af7d6d6cd416358c9c293fc958b8529e0bd5d2a2a19/scipy-1.16.3-cp312-cp312-win_amd64.whl",
+      "profile": "3D FACTORY"
+    },
+    {
+      "file": "opencv_contrib_python-4.13.0.92-cp37-abi3-win_amd64.whl",
+      "sha256": "cb694dcf76bb2c8d7fa573fc1a99339e8b6640194d7778381e74cc3445369e45",
+      "bytes": 46486178,
+      "url": "https://files.pythonhosted.org/packages/d9/98/a03f69ff6fb86a67d584ecc990d85a95e6930b96e3f39ad1f8e019cb8ada/opencv_contrib_python-4.13.0.92-cp37-abi3-win_amd64.whl",
+      "profile": "3D FACTORY"
+    },
+    {
+      "file": "moderngl-5.12.0-cp312-cp312-win_amd64.whl",
+      "sha256": "8698a59ad03539a2982125b7998efc1c107ba31d5d03437b6fcd72cb2c226922",
+      "bytes": 108525,
+      "url": "https://files.pythonhosted.org/packages/56/85/35498b1821cf31c731b1882168db8924207ff3c06d8f0da53e1cc373a89d/moderngl-5.12.0-cp312-cp312-win_amd64.whl",
+      "profile": "3D FACTORY"
+    },
+    {
+      "file": "glcontext-3.2.0-cp312-cp312-win_amd64.whl",
+      "sha256": "2774c27a2cc2efd70c5ddbf2c447fec5b9da1b84db94da057abf421c3249f15a",
+      "bytes": 12684,
+      "url": "https://files.pythonhosted.org/packages/dc/56/462a2be56942a0842141c1cb73b51d1248022b4055915de09fa9c3687858/glcontext-3.2.0-cp312-cp312-win_amd64.whl",
+      "profile": "3D FACTORY"
+    }
+  ],
+  "factory_files": 2596,
+  "factory_pin": "4119ef9070155427f8ec9087e36e390eaa3baff120735df79e471348799ace3f"
+}

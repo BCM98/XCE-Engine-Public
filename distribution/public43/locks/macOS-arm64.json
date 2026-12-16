@@ -1,0 +1,85 @@
+{
+  "target": "macOS-arm64",
+  "python": "3.12",
+  "wheels": [
+    {
+      "file": "annotated_types-0.8.0-py3-none-any.whl",
+      "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+      "bytes": 13427,
+      "url": "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "pillow-13.0.0-cp312-cp312-macosx_11_0_arm64.whl",
+      "sha256": "fc481f742ccda20e9ed760b8f978dff50f2a4e9bc253ac167fb0a05b0783ef52",
+      "bytes": 4852329,
+      "url": "https://files.pythonhosted.org/packages/39/4b/f2ed53d83aa44ac19599ac0a54897f867fafb95f406980d1e24083f8cbe3/pillow-13.0.0-cp312-cp312-macosx_11_0_arm64.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "pydantic-2.13.4-py3-none-any.whl",
+      "sha256": "45a282cde31d808236fd7ea9d919b128653c8b38b393d1c4ab335c62924d9aba",
+      "bytes": 472262,
+      "url": "https://files.pythonhosted.org/packages/fd/7b/122376b1fd3c62c1ed9dc80c931ace4844b3c55407b6fb2d199377c9736f/pydantic-2.13.4-py3-none-any.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "pydantic_core-2.46.4-cp312-cp312-macosx_11_0_arm64.whl",
+      "sha256": "962ccbab7b642487b1d8b7df90ef677e03134cf1fd8880bf698649b22a69371f",
+      "bytes": 1951724,
+      "url": "https://files.pythonhosted.org/packages/19/95/6195171e385007300f0f5574592e467c568becce2d937a0b6804f218bc49/pydantic_core-2.46.4-cp312-cp312-macosx_11_0_arm64.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "typing_extensions-4.16.0-py3-none-any.whl",
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "bytes": 45571,
+      "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "typing_inspection-0.4.5-py3-none-any.whl",
+      "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+      "bytes": 14874,
+      "url": "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl",
+      "profile": "CORE"
+    },
+    {
+      "file": "numpy-2.3.5-cp312-cp312-macosx_14_0_arm64.whl",
+      "sha256": "612a95a17655e213502f60cfb9bf9408efdc9eb1d5f50535cc6eb365d11b42b5",
+      "bytes": 5088378,
+      "url": "https://files.pythonhosted.org/packages/5b/e1/1ee06e70eb2136797abe847d386e7c0e830b67ad1d43f364dd04fa50d338/numpy-2.3.5-cp312-cp312-macosx_14_0_arm64.whl",
+      "profile": "3D FACTORY"
+    },
+    {
+      "file": "scipy-1.16.3-cp312-cp312-macosx_14_0_arm64.whl",
+      "sha256": "2b71d93c8a9936046866acebc915e2af2e292b883ed6e2cbe5c34beb094b82d9",
+      "bytes": 20889814,
+      "url": "https://files.pythonhosted.org/packages/96/5e/36bf3f0ac298187d1ceadde9051177d6a4fe4d507e8f59067dc9dd39e650/scipy-1.16.3-cp312-cp312-macosx_14_0_arm64.whl",
+      "profile": "3D FACTORY"
+    },
+    {
+      "file": "opencv_contrib_python-4.13.0.92-cp37-abi3-macosx_13_0_arm64.whl",
+      "sha256": "53c8ab81376210dda5836307eb6bda7266f39a3820a9a070c7131510ba815fe1",
+      "bytes": 52041546,
+      "url": "https://files.pythonhosted.org/packages/7e/4c/a45c96b9fe90b2c48ee604f5176eb7deb46ce7c2e87c8d819d2945dbcab6/opencv_contrib_python-4.13.0.92-cp37-abi3-macosx_13_0_arm64.whl",
+      "profile": "3D FACTORY"
+    },
+    {
+      "file": "moderngl-5.12.0-cp312-cp312-macosx_11_0_arm64.whl",
+      "sha256": "c5c2a5fe06c7021183d9274df798f25516409c8d55898c324dae8a0b2de10144",
+      "bytes": 109377,
+      "url": "https://files.pythonhosted.org/packages/84/b2/7229a89a40d33a95119a7c64c7ee36a6a6e376c57c39fb577ea513602f37/moderngl-5.12.0-cp312-cp312-macosx_11_0_arm64.whl",
+      "profile": "3D FACTORY"
+    },
+    {
+      "file": "glcontext-3.2.0-cp312-cp312-macosx_11_0_arm64.whl",
+      "sha256": "c7ff2bba0086743a029407288b1247f4591c2683c8d069cb3713205bd43bc282",
+      "bytes": 9936,
+      "url": "https://files.pythonhosted.org/packages/c2/e2/c36c05325784906bfa0aba2282a189a56008d6a805a1809cc189dc35f930/glcontext-3.2.0-cp312-cp312-macosx_11_0_arm64.whl",
+      "profile": "3D FACTORY"
+    }
+  ],
+  "factory_files": 2552,
+  "factory_pin": "912af955a8bb1eabfe9137ec3fa3aaa2dd04ea1fdfdb645f1d00f46f00424896"
+}
