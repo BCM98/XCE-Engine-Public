@@ -1,18 +1,26 @@
-# XCE 4.3 · Character Source Preview
+# XCE 4.3 · Character Preview
 
-**English:** A local character-production tool for two fictional adult Real Human presets. Create a rigged GLB and four animation clips, verify the handoff, and inspect the result in a local Three.js viewer. This is a source preview, not photo-to-3D, not a public Windows installer and not photorealism.
+**Tiếng Việt:** Tạo nhân vật 3D từ hai mẫu nam và nữ trưởng thành dựng sẵn, xuất GLB có xương và bốn chuyển động, rồi kiểm tra trong trình xem Three.js. XCE không dựng nhân vật từ ảnh.
 
-**Tiếng Việt:** Tạo mẫu nhân vật 3D nam/nữ trưởng thành, có xương và bốn chuyển động. Dựng GLB, kiểm gói bàn giao và xem trong Three.js. Đây là bản thử từ mã nguồn, không phải bộ cài Windows công khai hay công cụ dựng người từ ảnh.
+**English:** Create a rigged GLB with four animation clips from two fictional adult presets and review it locally in Three.js. This preview does not reconstruct people from photos.
 
-**简体中文：** 本地生成虚构成年人物预设，导出带骨骼和四种动作的 GLB，并在 Three.js 中查看。这是源代码预览，不是 Windows 安装包，也不能从照片重建人物。
+**简体中文：** 使用两个虚构的成年人物预设，导出带骨骼和四种动作的 GLB，并在本地 Three.js 查看器中预览。不支持从照片重建人物。
 
 ## Tải XCE · Download
 
-| Phiên bản | Tệp tải |
-| --- | --- |
-| XCE 4.3 Source Preview | [Tải ZIP mã nguồn](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/a4c0a65439cac0df32115dc62e6df2c6c8f0fa3f) |
+**4.3.0-preview.4** · [Thông tin phát hành và SHA-256](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.4)
 
-Đây là mã nguồn, không phải bộ cài. Bộ cài thử Windows/macOS chưa được phát hành công khai. Để tự dựng Studio, hãy clone repo thay vì dùng file ZIP.
+| Nền tảng | Bộ cài |
+| --- | --- |
+| macOS 14+ · Apple Silicon | [Tải XCE cho Mac dùng chip Apple](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.4/XCE-4.3.0-preview.4-macOS-arm64-Unsigned.zip) |
+| macOS 14+ · Intel | [Tải XCE cho Mac dùng chip Intel](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.4/XCE-4.3.0-preview.4-macOS-x64-Unsigned.zip) |
+| Windows x64 | Chưa có bộ cài công khai. |
+
+**Bản thử chưa ký số, chưa được Apple công chứng và chưa bật tự cập nhật.** Nếu macOS chặn ứng dụng, hãy chờ bản có chữ ký, không tắt tính năng bảo vệ hệ thống.
+
+Giải nén, kéo `XCE.app` vào thư mục Applications và mở ứng dụng. XCE tự mở trình duyệt mặc định trên cùng máy. Bốn mẫu 3D có sẵn để xem ngoại tuyến. Để tạo nhân vật mới, Factory cần Godot 4.7.2, OpenGL 3.3 và các thư viện tùy chọn được tải sau khi bạn đồng ý.
+
+[Tải ZIP mã nguồn của bản thử](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06) · [Hướng dẫn đóng gói](distribution/public43/README.md). Mã nguồn không phải bộ cài. Để tự dựng Studio, hãy clone repo.
 
 ## Run from source
 
@@ -35,11 +43,11 @@ Make a local copy of the Three.js r187 runtime. Its npm integrity is in **adapte
     python distribution/build43_public.py /path/to/samples /path/to/three /path/to/new-local-app
     python /path/to/new-local-app/start.py launcher
 
-Use the URL printed by Launcher on that same device. Never share the local session address or expose the service remotely. Launcher, Studio and the live GLB viewer provide Vietnamese, English and Simplified Chinese. Godot, Python and Three.js are not bundled here; Node.js is not needed at runtime. No Blender or account/model is needed for Real Human. If the Windows tool setup is used in compatible source environments, the user must explicitly consent before any download; that path has not been run natively.
+Launcher opens the default browser on the same device. For a non-interactive session, set `XCE_NO_BROWSER=1` to receive the private local address on stdout instead. Never share or log that address. Launcher, Studio and the GLB viewer support Vietnamese, English and Simplified Chinese. The source checkout does not bundle Godot, Python or Three.js. Node.js, Blender and an AI account are not required at runtime for these presets.
 
 ## Known limits and rights
 
-Cloud Linux/generic graphics only for current runtime evidence; native Windows, RTX, Unity import, packaging and code signing are **NOT RUN** for this source preview. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.
+The unsigned macOS 14+ packages opened Safari and loaded the Launcher on [Apple Silicon](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49740959316/job/153229907374) and [Intel](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49740959316/job/153229907401). The [Windows x64 check](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49741956149/job/153232506694) verified standard-user install (468 files), shortcut launch of the XCE process, and uninstall. The workflow did not pass: a visible default-browser tab was **NOT RUN**. No Windows installer is published with this preview. These checks do not certify Gatekeeper acceptance, rendering quality or Unity compatibility. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.
 
 ## XCE updates · Cập nhật XCE · XCE 更新
 

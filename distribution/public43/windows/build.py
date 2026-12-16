@@ -16,7 +16,7 @@ PINS={
     'nsis-common_3.11-1_all.deb':'103a3284c1a5356efa0aba90fdfc391c3cde8e7df8726377cef0f98471584047',
     'xce.ico':'103d23751954131fd554d0b2d20024d45801160e1cd65eb4fbf18f48247f0494',
     'xce-setup.ico':'e175ab3923a9c2a14a4b8e234fe33b6baa99f46271b91973fbc9ee11b62566b4',
-    'public-tree.json':'2c820d867adc4d2b146e395ffa73c424cc27f10e35bbc38a288bb45c312fb33c',
+    'public-tree.json':'8d6421eca0d0a751c601f81bf1bbb44ec30315110d9849e7e7e6454960585d27',
     'Windows-x64.json':'c551310343a5bb5599101a77260d53f6e289f440927732d0ed904381c370c821',
 }
 def require(test, msg):
