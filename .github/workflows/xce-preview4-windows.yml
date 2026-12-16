@@ -1,0 +1,76 @@
+name: XCE preview.4 • Final Windows QA (pinned asset only)
+on:
+  push:
+    branches: [qa/xce-preview4-browser]
+    paths: [.github/workflows/xce-preview4-windows.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: >-
+      github.repository == 'BCM98/XCE-Engine-Public' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/qa/xce-preview4-browser' &&
+      github.event.before == '4747922262efb71ea696671c9270defb784ab36d' &&
+      github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 22
+    steps:
+      - name: Checkout QA scripts with exact LF byte representation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .ci/xce-preview4
+      - name: Receive the existing one-day artifact from the approved first round
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          repository: BCM98/XCE-Engine-Public
+          run-id: '49740959316'
+          artifact-ids: '16971694499'
+          merge-multiple: true
+          digest-mismatch: error
+          path: ${{ runner.temp }}/candidates
+      - name: Enforce installer and fixture pins independently
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:RUNNER_TEMP 'candidates/XCE-4.3.0-preview.4-Windows-x64-Unsigned-Setup.exe'
+          if ((Get-Item -LiteralPath $exe).Length -ne 30885734 -or
+              (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ine '222ac855f2a10330a32df0ec530ad3d0e4e053b7222535bf7e20600c2e94fed3') {
+            throw 'Exact setup identity did not match the first Linux build'
+          }
+          Write-Host 'PASS: Windows x64 setup SHA and size, exact round-one artifact'
+          $fixedPins = @{
+            'DesktopEvidence.cs' = '56f36e0cd8585b3f679b14e0f8ed0ac04890930208616446b81379496e1a08e2'
+            'run-windows2022-one-profile.ps1' = 'a54dc453ace820e7387fa1c09df3acf499112c0ef8dfb84844bdf8e972b53929'
+            'test-preview-installer.ps1' = '0d1280e40f4528c6682799858d897941f4a8367126104a15b77bbe89f62ed3b9'
+            'test-default-browser-window.ps1' = 'ee7f45609636b3fe1960cf3f7bdd37b6ded961ef4f62b27c2ce919a00424640c'
+          }
+          foreach ($name in $fixedPins.Keys) {
+            $path = Join-Path '.ci/xce-preview4' $name
+            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $fixedPins[$name]) {
+              throw "Pinned Windows QA file mismatch: $name"
+            }
+            Write-Host "PASS: exact QA source $name"
+          }
+      - name: One standard user • install, one Start Menu shortcut attempt, uninstall and cleanup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $params = @{
+            Installer = Join-Path $env:RUNNER_TEMP 'candidates/XCE-4.3.0-preview.4-Windows-x64-Unsigned-Setup.exe'
+            InstallerSHA256 = '222ac855f2a10330a32df0ec530ad3d0e4e053b7222535bf7e20600c2e94fed3'
+            ManifestSHA256 = '3a06c535322f17b2e8bb8d4bbe4ad0f91154b96b021b5029b9b88908530a916e'
+            Commit = 'e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06'
+            ExpectedFiles = 468
+          }
+          $evidence = @(& ./.ci/xce-preview4/run-windows2022-one-profile.ps1 @params 6>&1 | ForEach-Object {
+            Write-Host $_.ToString()
+            $_.ToString()
+          })
+          if ('XCE_QA4_GUI=PASS SHELL=NOT_RUN ATTEMPTS=1' -cnotin $evidence) {
+            throw 'No interactive browser PASS. See the separate lifecycle and shortcut evidence above.'
+          }
