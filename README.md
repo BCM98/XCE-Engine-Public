@@ -32,3 +32,18 @@ Use the URL printed by Launcher on that same device. Never share the local sessi
 ## Known limits and rights
 
 Cloud Linux/generic graphics only for current runtime evidence; native Windows, RTX, Unity import, packaging and code signing are **NOT RUN** for this source preview. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.
+
+## XCE updates · Cập nhật XCE · XCE 更新
+
+**Windows x64 Launcher:** once a trusted bootstrap with the publisher's public key is available,
+choose **Check now** or opt in to automatic checks and verified downloads every 24 hours while
+Launcher is open. A separate, default-off option installs an eligible Windows-signed package after you choose Quit. **This source preview contains no publisher pin,
+does not activate the feed, and cannot update previously installed copies.** See the
+[update and publisher guide](docs/v42/UPDATES.md).
+
+**Tiếng Việt:** Trong bản cài Windows x64 đã có khóa xác minh, chọn **Kiểm tra ngay** hoặc bật
+**Tự kiểm tra và tải bản mới từ GitHub**. Nếu muốn tự cài sau khi bấm Thoát, bật thêm tùy chọn riêng (cần bộ cài đã ký). Bản cũ cần nâng cấp thủ công một lần;
+bản mã nguồn này chưa có khóa xác minh nên chưa tải được cập nhật.
+
+**简体中文：** Windows x64 安装版内置发行者公钥后，可立即检查或选择自动检查并下载更新。
+可另行选择在退出后自动安装发行者签名的更新。旧版需要手动升级一次，当前源码预览版未配置公钥。

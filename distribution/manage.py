@@ -122,7 +122,7 @@ def active(base, slot="active"):
     return path
 
 
-def change(base, action, pin=None, profiles=None, channel="preview", source=ROOT):
+def change(base, action, pin=None, profiles=None, channel="preview", source=ROOT, *, auto=False):
     base = safe(Path(os.path.abspath(base)))
     if base.is_relative_to(source) or source.is_relative_to(base):
         raise ValueError("use separate installation media")
@@ -170,6 +170,20 @@ def change(base, action, pin=None, profiles=None, channel="preview", source=ROOT
             if action == "update":
                 active(base)
             info = verify(source, pin, channel)
+            if auto:
+                if action != "update" or profiles or info["target"] != "Windows-x64":
+                    raise ValueError("invalid unattended update")
+                # Read only the embedded release policy from the verified new media.
+                sys.path.insert(0, str(source))
+                from distribution.install43 import managed
+                from distribution.release_trust import version_key
+                from distribution.updates43 import CURRENT_VERSION
+                prior = active(base)
+                old = json.loads((prior / "manifest.json").read_bytes())
+                if (not managed(prior) or info.get("update_version") != CURRENT_VERSION
+                        or "-" in CURRENT_VERSION
+                        or version_key(CURRENT_VERSION) <= version_key(old.get("update_version"))):
+                    raise ValueError("automatic downgrade or incompatible media")
             if action == "repair" and state["active"]["commit"] != info["commit"]:
                 raise ValueError("use the same release for repair")
             choice = set(profiles or (state["active"] or {}).get("modules", info["modules"])) | {
@@ -234,9 +248,12 @@ def main():
     )
     p.add_argument("directory", type=Path)
     p.add_argument("--pin")
+    p.add_argument("--auto-update", action="store_true")
     p.add_argument("--modules", nargs="+", choices=sorted(MODULES))
     p.add_argument("--channel", choices=CHANNELS, default="preview")
     a, extra = p.parse_known_args()
+    if a.auto_update and a.action != "update":
+        p.error("only update supports --auto-update")
     if extra and a.action != "launch":
         p.error("unexpected arguments")
     if a.action == "verify":
@@ -247,11 +264,21 @@ def main():
         if a.action == "check":
             check(path)
         else:
-            return subprocess.run(
+            code = subprocess.run(
                 [python(path), "-I", "-B", path / "start.py", *extra], check=False
             ).returncode
+            # A regular, managed Launcher explicitly quit after its jobs finished.
+            # Its HTTP server is gone. Keep this wrapper alive only for the side-by-side update.
+            if (code == 78 and os.name == "nt" and extra in ([], ["launcher"])
+                    and ROOT == path.parent.parent / "tools"
+                    and active(path.parent) == path):
+                sys.path.insert(0, str(path))
+                from distribution.install43 import after_exit
+                after_exit(path)
+                return 0
+            return code
     else:
-        print(json.dumps(change(a.directory, a.action, a.pin, a.modules, a.channel)))
+        print(json.dumps(change(a.directory, a.action, a.pin, a.modules, a.channel, auto=a.auto_update)))
     return 0
 
 

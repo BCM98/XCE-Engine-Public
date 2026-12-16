@@ -15,6 +15,7 @@ from pathlib import Path
 from manage import files, safe, save, sha
 from studio_jobs42 import ASSETS, PROFILES, REAL, StudioJob, settings
 from tools43 import Tools
+from distribution.updates43 import Updates
 
 
 def snapshot(source, dest, expected=None):
@@ -51,11 +52,13 @@ class Workspace:
         self.cli = [sys.executable, "-I", "-B", root / "start.py"]
         self.tools = Tools(root, home, self.cli)
         self.locale = safe(home / "locale.json")
+        self.updates = Updates(info,root=root)
 
     def run(self, *args):
         return json.loads(subprocess.check_output([*self.cli, *args], cwd=self.home, timeout=120))
 
     def spawn_factory(self, command, hardware, receipt=None):
+        self.updates.pause()
         with (self.home / "logs" / (str(time.time_ns()) + ".log")).open("xb") as log:
             if receipt:
                 with safe(receipt).open("xb") as result:
@@ -94,12 +97,15 @@ class Workspace:
                 raise RuntimeError("wait for active build")
             return self.tools.install(payload)
         busy = self.proc is not None and self.proc.poll() is None
+        if key.startswith("updates-"):
+            return self.updates.action(key, payload, busy)
         if key == "status":
             return {
                 "version": self.info["commit"][:10],
                 "modules": self.info["modules"],
                 "path": str(self.home),
                 "running": busy,
+                "updates": self.updates.status(busy),
                 "exit": self.proc.returncode if self.proc else None,
                 "factory": self.factory.status() if self.factory else None,
             }
@@ -217,7 +223,13 @@ class Workspace:
         raise ValueError("unavailable")
 
 
-def launch(root, info):
+def launch(root,info):
+    from distribution.install43 import session
+    with session(info):
+        return _serve(root,info)
+
+
+def _serve(root, info):
     ws = Workspace(
         root, info, Path(os.getenv("XCE_HOME", Path.home() / "XCE-Preview-Workspace")).absolute()
     )
@@ -318,10 +330,13 @@ def launch(root, info):
             try:
                 action = self.path[len(token) :]
                 if action == "quit" and not ws.action("status")["running"]:
+                    self.server.exit_code = ws.updates.quit_code()
+                    ws.updates.pause()
                     self.server.done = True
                     return self.respond(b"{}")
                 payload = None
-                if action in {"studio-build", "factory", "locale-set", "tools-status", "tools-install"}:
+                if action in {"studio-build", "factory", "locale-set", "tools-status", "tools-install",
+                              "updates-auto", "updates-on-quit", "updates-check", "updates-download", "updates-reveal"}:
                     length = int(self.headers.get("Content-Length", "0"))
                     if (
                         self.headers.get_content_type() != "application/json"
@@ -342,6 +357,7 @@ def launch(root, info):
 
     with HTTPServer(("127.0.0.1", 0), Handler) as server:
         server.done = False
+        server.exit_code = 0
         server.timeout = 1
         host = f"127.0.0.1:{server.server_port}"
         url = "http://" + host + token
@@ -350,3 +366,4 @@ def launch(root, info):
             webbrowser.open(url)
         while not server.done:
             server.handle_request()
+        raise SystemExit(server.exit_code)

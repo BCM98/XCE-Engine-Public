@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>XCE · 4.3 Character Preview</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:3vw;background:#0c161d;color:#eff6f6;font:16px/1.5 system-ui,sans-serif}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #36505c;padding-bottom:16px;justify-content:space-between}header b{letter-spacing:.15em}em,small{font-style:normal;color:#9cccbd}main{display:grid;grid-template-columns:1.25fr 1fr;gap:24px}section{margin:24px 0}h1{font-size:clamp(28px,4vw,52px);line-height:1.06;letter-spacing:-.04em}h2{font-size:16px;color:#a8c2cf;margin-top:26px}button,a,select{display:inline-block;border:1px solid #375261;border-radius:7px;background:#172b36;font:inherit;color:inherit;text-decoration:none;cursor:pointer;padding:10px 14px}button:hover,a:hover{border-color:#91e5c7}#studio{background:#94e5c8;color:#10332a;font-weight:650}aside{background:#12232d;border:1px solid #233946;margin-top:24px;border-radius:16px;padding:22px}pre{font:14px/1.55 monospace;overflow:auto;max-height:54vh;white-space:pre-wrap;overflow-wrap:anywhere}#state{color:#eac287}[hidden]{display:none}@media(max-width:740px){main{display:block}}
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:3vw;background:#0c161d;color:#eff6f6;font:16px/1.5 system-ui,sans-serif}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #36505c;padding-bottom:16px;justify-content:space-between}header b{letter-spacing:.15em}em,small{font-style:normal;color:#9cccbd}main{display:grid;grid-template-columns:1.25fr 1fr;gap:24px}section{margin:24px 0}h1{font-size:clamp(28px,4vw,52px);line-height:1.06;letter-spacing:-.04em}h2{font-size:16px;color:#a8c2cf;margin-top:26px}button,a,select{display:inline-block;border:1px solid #375261;border-radius:7px;background:#172b36;font:inherit;color:inherit;text-decoration:none;cursor:pointer;padding:10px 14px}button:hover,a:hover{border-color:#91e5c7}#studio{background:#94e5c8;color:#10332a;font-weight:650}aside{background:#12232d;border:1px solid #233946;margin-top:24px;border-radius:16px;padding:22px}pre{font:14px/1.55 monospace;overflow:auto;max-height:54vh;white-space:pre-wrap;overflow-wrap:anywhere}#state{color:#eac287}#updates{border-top:1px solid #36505c;padding-top:4px}#updates p{overflow-wrap:anywhere}#updates input{accent-color:#94e5c8;width:17px;height:17px;vertical-align:middle}#updates button:disabled{opacity:.55;cursor:default}#updates button:not(:disabled){border-color:#79cbb2}#updateDetail{font-size:12px;max-height:none}[hidden]{display:none}@media(max-width:740px){main{display:block}}
 </style>
 <header><b>XCE · 4.3 <em>PREVIEW</em></b><nav><label><select id="locale" aria-label="Language"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh-Hans">简体中文</option></select></label><button data-job="quit" data-en="Quit">Thoát</button></nav></header>
 <main><section><small>ART_REVIEW_REQUIRED</small><h1 data-en="Character workshop">Xưởng nhân vật</h1>
@@ -14,13 +14,27 @@
 <small data-xce-key="ui.dataCheck">Chỉ kiểm tra, không tải.</small><p id="toolsReady" role="status"></p><div id="toolsList"></div>
 <dialog id="toolConsent"><p data-xce-key="ui.consentDetails"></p><pre id="toolSummary"></pre><button id="installYes" data-xce-key="ui.yesInstall">Đồng ý</button> <button id="installNo" data-xce-key="dependency.decline">Để sau</button></dialog></section>
 </section>
-<aside><small id="version"></small><h2 id="state"></h2><pre id="out"></pre></aside></main>
+<aside><small id="version"></small><h2 id="state"></h2>
+<section id="updates" aria-labelledby="updatesTitle">
+<h2 id="updatesTitle" data-xce-key="update.title">Cập nhật XCE</h2>
+<small id="updateChannel"></small>
+<p><label><input id="updateAuto" type="checkbox" disabled> <span data-xce-key="update.auto">Tự kiểm tra và tải về</span></label></p>
+<small data-xce-key="update.notice">Không tự cài đặt.</small>
+<p><label><input id="updateInstall" type="checkbox" disabled> <span data-xce-key="update.onQuit">Tự cài sau khi bấm Thoát</span></label></p>
+<small id="installNote"></small>
+<p id="updateOutcome" role="status"></p>
+<p id="updateState" role="status" aria-live="polite"></p>
+<pre id="updateDetail" hidden></pre>
+<nav><button id="updateCheck" disabled data-xce-key="update.check">Kiểm tra ngay</button>
+<button id="updateDownload" hidden data-xce-key="update.download">Tải về</button>
+<button id="updateReveal" hidden data-xce-key="update.reveal">Mở thư mục</button></nav>
+</section><pre id="out"></pre></aside></main>
 <!--XCE_I18N-->
 <script>
 const $=s=>document.getElementById(s);const phrase=(en,vi)=>window.xcePhrase(en,vi);
 async function call(k,payload){const headers={'X-XCE':'42'};if(payload)headers['Content-Type']='application/json';return (await fetch(k,{method:'POST',headers,body:payload?JSON.stringify(payload):undefined})).json()}
 async function execute(k,payload){const r=await call(k,payload);$('out').textContent=JSON.stringify(r,null,2);if(k==='quit'&&!r.error){clearInterval(timer);document.body.textContent=phrase('Launcher closed','Đã đóng trình khởi chạy')}}
-async function refresh(){let x=await call('status');$('version').textContent=x.version+' · '+x.modules.join(' / ');$('state').textContent=x.running?phrase('Rendering','Đang dựng'):x.exit===null?phrase('Ready','Sẵn sàng'):x.exit===0?phrase('Completed','Đã dựng xong'):phrase('Stopped · check logs','Đã dừng · xem nhật ký');$('importModels').hidden=!x.modules.includes('AI');$('factory').hidden=!x.modules.includes('FACTORY');$('studio').hidden=!x.modules.includes('STUDIO');$('build').disabled=x.running;const ready=x.factory?.state==='ready'&&/^[a-f0-9]{64}\/$/.test(x.factory.directory);$('factoryHandoff').hidden=!ready;$('factoryCache').textContent=ready?((Object.values(x.factory.steps).every(s=>s==='CACHED')?(phrase('Verified cache','Dùng lại cache đã kiểm')+' · '):'')+x.factory.elapsed_seconds.toFixed(1)+' s'):'';if(ready)$('factoryHandoff').href='studio-assets/'+x.factory.directory+'XCE-3D-Handoff.zip?download';}
+async function refresh(){let x=await call('status');renderUpdates(x.updates);$('version').textContent=x.version+' · '+x.modules.join(' / ');$('state').textContent=x.running?phrase('Rendering','Đang dựng'):x.exit===null?phrase('Ready','Sẵn sàng'):x.exit===0?phrase('Completed','Đã dựng xong'):phrase('Stopped · check logs','Đã dừng · xem nhật ký');$('importModels').hidden=!x.modules.includes('AI');$('factory').hidden=!x.modules.includes('FACTORY');$('studio').hidden=!x.modules.includes('STUDIO');$('build').disabled=x.running;const ready=x.factory?.state==='ready'&&/^[a-f0-9]{64}\/$/.test(x.factory.directory);$('factoryHandoff').hidden=!ready;$('factoryCache').textContent=ready?((Object.values(x.factory.steps).every(s=>s==='CACHED')?(phrase('Verified cache','Dùng lại cache đã kiểm')+' · '):'')+x.factory.elapsed_seconds.toFixed(1)+' s'):'';if(ready)$('factoryHandoff').href='studio-assets/'+x.factory.directory+'XCE-3D-Handoff.zip?download';}
 document.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>execute(b.dataset.job));$('build').onclick=async()=>{
  const checked=await call('tools-status',{workflow:'factory'}).catch(()=>null);
  if(!checked?.ready){toolResult=checked; if(checked) renderTools(); else $('toolsReady').textContent=window.xceT('ui.notAgentReady');$('setupTools').scrollIntoView({block:'nearest'});return;}
@@ -70,6 +84,40 @@ $('installYes').onclick=async()=>{
  await scanTools();
  if(!out||out.error)$('toolsReady').textContent=window.xceT('ui.installError')+' '+$('toolsReady').textContent;
 };
+let updateInfo=null, updating=false;
+function renderUpdates(u){
+ if(!u)return;
+ updateInfo=u;
+ const t=window.xceT;
+ $('updateChannel').textContent='XCE '+u.current+' · GitHub / BCM98 / XCE-Engine-Public';
+ if(!updating)$('updateAuto').checked=u.automatic;
+ if(!updating)$('updateInstall').checked=u.onQuit;
+ $('updateInstall').disabled=updating||!u.canInstall||!u.automatic;
+ $('installNote').textContent=t(u.canInstall?'update.when':'update.lockedSetup');
+ $('updateOutcome').textContent=u.outcome?t('update.last.'+u.outcome):'';
+ $('updateAuto').disabled=updating||!u.enabled;
+ $('updateCheck').disabled=updating||!u.enabled||u.working||u.busy;
+ $('updateDownload').hidden=u.state!=='available';
+ $('updateReveal').hidden=u.state!=='staged';
+ $('updateDownload').disabled=$('updateReveal').disabled=updating||u.working||u.busy;
+ $('updateState').textContent=t('update.'+(u.state==='staged'&&u.onQuit&&u.protocol?'queued':u.state))+(u.busy&&u.enabled&&u.state!=='deferred'?' '+t('update.deferred'):'');
+ $('updateDetail').hidden=!u.filename;
+ $('updateDetail').textContent=u.filename?[u.filename,(u.size/1048576).toFixed(1)+' MiB','SHA-256 '+u.sha256].join('\n'):'';
+}
+async function updateAction(k,payload){
+ if(updating)return;
+ updating=true;renderUpdates(updateInfo);
+ let next;
+ try{next=await call('updates-'+k,payload)}catch{}
+ updating=false;
+ if(!next||next.error){renderUpdates(updateInfo);$('updateState').textContent=window.xceT('update.error');return}
+ renderUpdates(next);
+}
+$('updateAuto').onchange=event=>updateAction('auto',{enabled:event.target.checked});
+$('updateInstall').onchange=event=>updateAction('on-quit',{enabled:event.target.checked});
+$('updateCheck').onclick=()=>updateAction('check',{check:true});
+$('updateDownload').onclick=()=>updateAction('download',{token:updateInfo.token,consent:true});
+$('updateReveal').onclick=()=>updateAction('reveal',{token:updateInfo.token,consent:true});
 xceLocaleConnect(call,()=>{renderTools();refresh()});
 
 refresh();execute('doctor');const timer=setInterval(refresh,3000);
