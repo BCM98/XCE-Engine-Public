@@ -1,0 +1,123 @@
+name: XCE preview.3 • QA only (unverified installers)
+on:
+  push:
+    branches: [qa/xce-preview3-native]
+    paths: [.github/workflows/xce-preview3-native.yml]
+permissions:
+  contents: read
+concurrency:
+  group: xce-preview3-native-once
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: >-
+      github.repository == 'BCM98/XCE-Engine-Public' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/qa/xce-preview3-native' &&
+      github.event.before == '7e8036b4f9a573f8f9e896c75cf7a11d30f4141d' &&
+      github.run_attempt == 1
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout fixed public packaging source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7e8036b4f9a573f8f9e896c75cf7a11d30f4141d
+          path: source
+          persist-credentials: false
+      - name: Checkout isolated QA recipe and four generated fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: quality
+          persist-credentials: false
+      - name: Set up CPython for the isolated build
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Reproduce all three SHA-256 values before any artifact transfer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C quality rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C source rev-parse HEAD)" = '7e8036b4f9a573f8f9e896c75cf7a11d30f4141d'
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = 'dd6458fe2580987fe275e3c201c77145159db04d'
+          python -I -B -m pip --isolated install --no-cache-dir --no-input --disable-pip-version-check \
+            --only-binary=:all: --require-hashes --no-deps --no-compile \
+            --index-url https://pypi.org/simple --target "$RUNNER_TEMP/core" -r source/requirements.lock
+          PYTHONPATH="$RUNNER_TEMP/core" python -I -B quality/.ci/xce-preview3/build-linux.py source "$RUNNER_TEMP/candidate"
+      - name: Transfer QA-only candidates (unsigned, unverified, one day)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: QA-UNVERIFIED-XCE-4.3.0-preview.3-UNSIGNED
+          path: ${{ runner.temp }}/candidate/qa-only/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+  windows:
+    needs: rebuild
+    if: github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Checkout QA scripts only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .ci/xce-preview3
+      - name: Receive candidates from this run only
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: QA-UNVERIFIED-XCE-4.3.0-preview.3-UNSIGNED
+          path: ${{ runner.temp }}/candidates
+      - name: Check identity, setup and removal as two standard users
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Join-Path $env:RUNNER_TEMP 'candidates/XCE-4.3.0-preview.3-Windows-x64-Unsigned-Setup.exe'
+          if ((Get-Item -LiteralPath $file).Length -ne 30886000) { throw 'Unexpected setup length' }
+          $params = @{
+            Installer = $file
+            InstallerSHA256 = '6861bea04458e58a3894a80483f000347d785d52810c4a0775974ba398adefd6'
+            ManifestSHA256 = 'c9686418b43b0fec96532c6c5f62951bdc07d6d38d3e8dc12267d072aa083e7e'
+            Commit = '7e8036b4f9a573f8f9e896c75cf7a11d30f4141d'
+            ExpectedFiles = 467
+          }
+          & ./.ci/xce-preview3/run-windows2022-two-profiles.ps1 @params
+  macos:
+    needs: rebuild
+    if: github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout QA scripts only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .ci/xce-preview3
+      - name: Set up CPython for inventory validation
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Receive candidates from this run only
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: QA-UNVERIFIED-XCE-4.3.0-preview.3-UNSIGNED
+          path: ${{ runner.temp }}/candidates
+      - name: Verify the architecture-specific ZIP, CLI and Launcher twice
+        shell: bash
+        env:
+          CPU: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          python -I -B .ci/xce-preview3/qa_macos.py "$RUNNER_TEMP/candidates/XCE-4.3.0-preview.3-macOS-$CPU-Unsigned.zip" "$CPU"
