@@ -1,5 +1,18 @@
 # XCE 4.3 · Character Preview
 
+<table>
+  <tr>
+    <td width="50%"><a href="distribution/public43/readme-media/xce-studio.webp"><img src="distribution/public43/readme-media/xce-studio.webp" width="540" alt="XCE Studio with a full-body 3D character and rebuild controls"></a></td>
+    <td width="50%"><a href="distribution/public43/readme-media/xce-viewer-256.webp"><img src="distribution/public43/readme-media/xce-viewer-256.webp" width="540" alt="XCE 3D viewer showing a 256-bone character and animation playback controls"></a></td>
+  </tr>
+  <tr>
+    <td><strong>XCE Studio</strong> · Chỉnh thông số / Character settings</td>
+    <td><strong>Trình xem 3D</strong> · Rig 256 xương / 256-bone rig</td>
+  </tr>
+</table>
+
+*Ảnh giao diện chụp trên Linux · Screenshots from a Linux source build.*
+
 **Tiếng Việt:** Tạo nhân vật 3D từ hai mẫu nam và nữ trưởng thành dựng sẵn, xuất GLB có xương và bốn chuyển động, rồi kiểm tra trong trình xem Three.js. XCE không dựng nhân vật từ ảnh.
 
 **English:** Create a rigged GLB with four animation clips from two fictional adult presets and review it locally in Three.js. This preview does not reconstruct people from photos.
