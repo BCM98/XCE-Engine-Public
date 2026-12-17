@@ -8,13 +8,13 @@
 
 ## Tải XCE · Download
 
-**Bản thử công khai:** [Windows preview.5 và SHA-256](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.5) · [macOS preview.4 và SHA-256](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.4)
+**Bản thử công khai:** [Windows preview.5 và SHA-256](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.5) · [macOS preview.6 và SHA-256](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.6)
 
 | Nền tảng | Phiên bản | Bộ cài |
 | --- | --- | --- |
 | Windows x64 | 4.3.0-preview.5 | [Tải XCE Setup cho Windows x64](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.5/XCE-4.3.0-preview.5-Windows-x64-Unsigned-Setup.exe) |
-| macOS 14+ · Apple Silicon | 4.3.0-preview.4 | [Tải XCE cho Mac dùng chip Apple](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.4/XCE-4.3.0-preview.4-macOS-arm64-Unsigned.zip) |
-| macOS 14+ · Intel | 4.3.0-preview.4 | [Tải XCE cho Mac dùng chip Intel](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.4/XCE-4.3.0-preview.4-macOS-x64-Unsigned.zip) |
+| macOS 14+ · Apple Silicon | 4.3.0-preview.6 | [Tải XCE cho Mac dùng chip Apple](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.6/XCE-4.3.0-preview.6-macOS-arm64-Unsigned.zip) |
+| macOS 14+ · Intel | 4.3.0-preview.6 | [Tải XCE cho Mac dùng chip Intel](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.6/XCE-4.3.0-preview.6-macOS-x64-Unsigned.zip) |
 
 **Các bộ cài chưa ký số và không hỗ trợ tự cập nhật. Bản Windows chưa có kết quả kiểm thử trên Windows cloud; bản Mac chưa được Apple công chứng.** Nếu hệ điều hành chặn ứng dụng, hãy chờ bản có chữ ký, không tắt tính năng bảo vệ hệ thống.
 
@@ -25,9 +25,9 @@ Bốn mẫu 3D và trình xem Three.js r187 có sẵn ngoại tuyến sau khi c�
 
 **Để dựng nhân vật mới:** Factory dùng NumPy, SciPy, OpenCV, ModernGL, glcontext, Godot và OpenGL 3.3. Các bản thử tải ở trên xin phép riêng cho thư viện Factory. Trên Windows x64, Launcher cũng có thể đề xuất tải Godot portable nếu thiếu; trên macOS, cài thủ công [Godot 4.7.2 Universal](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable) vào `Applications`. Godot kiểm nhập GLB; OpenGL do hệ điều hành hoặc driver cung cấp. XCE chỉ kiểm tra đồ họa, không cài hoặc đổi driver.
 
-**Luồng thiết lập Factory mới trong mã nguồn, chưa có trong các bộ cài tải ở trên:** Launcher liệt kê các tệp đang thiếu và chỉ tải sau một lần bạn đồng ý với danh sách đó. Trên Windows x64, danh sách có thể gồm năm gói Python Factory từ PyPI và Godot portable từ GitHub của Godot; trên macOS chỉ gồm gói Python Factory. Dữ liệu tải về được kiểm kích thước và mã băm, cài riêng cho tài khoản hiện tại, không đổi PATH. Python hệ thống, driver và Blender không nằm trong lần chấp thuận này. Sau khi tải thư viện Python mới, hãy mở lại XCE để sử dụng Factory.
+**Thiết lập Factory bằng một lần chấp thuận (macOS preview.6 và mã nguồn mới; chưa có trong Windows preview.5):** Launcher liệt kê các tệp đang thiếu và chỉ tải sau một lần bạn đồng ý với danh sách đó. Trên Windows x64, danh sách có thể gồm năm gói Python Factory từ PyPI và Godot portable từ GitHub của Godot; trên macOS chỉ gồm gói Python Factory. Dữ liệu tải về được kiểm kích thước và mã băm, cài riêng cho tài khoản hiện tại, không đổi PATH. Python hệ thống, driver và Blender không nằm trong lần chấp thuận này. Sau khi tải thư viện Python mới, hãy mở lại XCE để sử dụng Factory.
 
-[Mã nguồn Windows preview.5](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/193891c965b8c0b15339ca8c2eaac9d24bbb8fcf) · [Mã nguồn macOS preview.4](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06) · [Hướng dẫn đóng gói](distribution/public43/README.md). Mã nguồn không phải bộ cài. Để tự dựng Studio, hãy clone repo.
+[Mã nguồn Windows preview.5](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/193891c965b8c0b15339ca8c2eaac9d24bbb8fcf) · [Mã nguồn macOS preview.6](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/4fd5d6f26197e236443c86ef899b34785a8078f2) · [Thông báo giấy phép macOS](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.6/XCE-4.3.0-preview.6-macOS-Third-Party-Notices.txt) · [Hướng dẫn đóng gói](distribution/public43/README.md). Mã nguồn không phải bộ cài. Để tự dựng Studio, hãy clone repo.
 
 ## Run from source
 
@@ -41,16 +41,16 @@ Requirements: Python 3.12, Godot 4.7.2, a Linux OpenGL 3.3/EGL-compatible sessio
 
 The production JSON provides the master directory, inventory hash, GLB and handoff hashes. Run **xce master3d MASTER_DIRECTORY --sha256 INVENTORY_HASH** to verify. Use an isolated workspace; do not overwrite source inputs. Use **python -m pytest -q** after installing pytest and jsonschema to run the included public-source checks.
 
-### Repeatable workflows (source builds only)
+### Repeatable workflows (macOS preview.6 and source)
 
 See the [shared workflow and acceptance standard](docs/v43/REPEATABLE_WORKFLOWS.md)
 and the [reusable Walk preset](docs/v43/ANIMATION_PRESETS.md). The same preset
 can be run independently without sharing a workspace or permissions.
 Run `xce workflow-standard list-gates` for the check IDs by operation.
 
-### Rig tiers (source builds only)
+### Rig tiers (macOS preview.6 and source)
 
-Use `--rig-bones 20` (the original rig), `56`, `64`, `96`, `128`, `192` or `256` when building a human preset. Omitting it preserves the original rig: 20 joints for humans and 7 for the creature. The creature does not accept an explicit human tier. These are actual joints in the exported GLB skin, not animation-track or vertex counts. The added joints have skin weights and can be posed in an editor; existing XCE clips keep their original motion. Higher tiers add more joints and can increase file size and playback work. The already-published Windows preview.5 and macOS preview.4 do not include these options.
+Use `--rig-bones 20` (the original rig), `56`, `64`, `96`, `128`, `192` or `256` when building a human preset. Omitting it preserves the original rig: 20 joints for humans and 7 for the creature. The creature does not accept an explicit human tier. These are actual joints in the exported GLB skin, not animation-track or vertex counts. The added joints have skin weights and can be posed in an editor; existing XCE clips keep their original motion. Higher tiers add more joints and can increase file size and playback work. These options are included in macOS preview.6 and current source, not in the Windows preview.5 installer. Running Factory requires the optional dependencies above.
 
     xce produce real-female /path/outside/source/female56 --rig-bones 56 --delivery 3d --count 4 --size 256
 
@@ -67,7 +67,7 @@ Launcher opens the default browser on the same device. For a non-interactive ses
 
 ## Known limits and rights
 
-The unsigned macOS 14+ packages opened Safari and loaded the Launcher on [Apple Silicon](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49740959316/job/153229907374) and [Intel](https://github.com/BCM98/XCE-Engine-Public/actions/runs/49740959316/job/153229907401). Independent native Windows cloud testing of the exact **Windows preview.5** installer, including visible browser launch, was **NOT RUN**. The macOS evidence applies only to preview.4. These checks do not certify SmartScreen or Gatekeeper acceptance, rendering quality or Unity compatibility. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.
+The exact unsigned macOS preview.6 ZIPs were tested on [Apple Silicon](https://github.com/BCM98/XCE-Engine-Public/actions/runs/50022029033/job/154197660445) and [Intel](https://github.com/BCM98/XCE-Engine-Public/actions/runs/50022029033/job/154197660052): native CLI, Launcher, four offline samples and default Safari opening. Independent native Windows cloud testing of the exact **Windows preview.5** installer, including visible browser launch, was **NOT RUN**. These macOS checks do not cover native Factory/OpenGL or notarization. These checks do not certify SmartScreen or Gatekeeper acceptance, rendering quality or Unity compatibility. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.
 
 ## XCE updates · Cập nhật XCE · XCE 更新
 
