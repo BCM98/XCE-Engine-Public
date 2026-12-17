@@ -1,0 +1,81 @@
+name: XCE Windows x64 56 vs 256 rig benchmark
+on:
+  create:
+permissions:
+  contents: read
+concurrency:
+  group: xce-windows-rig-benchmark
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: >-
+      github.repository == 'BCM98/XCE-Engine-Public' &&
+      github.ref_type == 'branch' &&
+      github.ref_name == 'qa/xce-windows-rig-benchmark' &&
+      github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - name: Checkout only the created XCE benchmark commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Prepare CPython
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.10'
+          architecture: 'x64'
+      - name: Install exact reviewed XCE wheels in the disposable runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $site = Join-Path $env:RUNNER_TEMP 'xce-bench-site'
+          $wheels = Join-Path $env:RUNNER_TEMP 'xce-bench-wheels'
+          New-Item -ItemType Directory $site,$wheels | Out-Null
+          $lock = Get-Content distribution/public43/locks/Windows-x64.json -Raw | ConvertFrom-Json
+          if ($lock.target -cne 'Windows-x64' -or $lock.python -cne '3.12' -or $lock.wheels.Count -ne 11) {
+            throw 'Unexpected XCE platform wheel lock'
+          }
+          $verified = @()
+          foreach ($row in $lock.wheels) {
+            if ($row.file -cnotmatch '^[A-Za-z0-9_.+-]+\.whl$' -or
+                $row.url -cnotmatch '^https://files\.pythonhosted\.org/packages/[A-Za-z0-9._+/-]+$' -or
+                !$row.url.EndsWith('/' + $row.file) -or
+                $row.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $row.bytes -lt 1) {
+              throw 'Wheel pin is invalid'
+            }
+            $path = Join-Path $wheels $row.file
+            Invoke-WebRequest $row.url -OutFile $path -MaximumRedirection 0 -TimeoutSec 90
+            if ((Get-Item -LiteralPath $path).Length -ne $row.bytes -or
+                (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $row.sha256) {
+              throw "Wheel digest or length did not match: $($row.file)"
+            }
+            $verified += $path
+          }
+          python -B -m pip --disable-pip-version-check install --no-index --no-deps --no-compile --target $site @verified
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Prepare official Godot 4.7.2 x64 binary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'godot-4.7.2-x64.zip'
+          $to = Join-Path $env:RUNNER_TEMP 'xce-bench-godot'
+          $url = 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip'
+          Invoke-WebRequest $url -OutFile $zip -TimeoutSec 120
+          if ((Get-Item -LiteralPath $zip).Length -ne 86013866 -or
+              (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953' -or
+              (Get-FileHash -LiteralPath $zip -Algorithm SHA512).Hash -ine '83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993') {
+            throw 'Godot release archive did not match pinned length and digest'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $to
+      - name: Test host OpenGL and measure the native paired benchmark
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $to = Join-Path $env:RUNNER_TEMP 'xce-bench-godot'
+          $candidate = @(Get-ChildItem -LiteralPath $to -Recurse -File -Filter 'Godot_v4.7.2-stable_win64_console.exe')
+          if ($candidate.Count -ne 1) { throw 'Official Godot console binary missing or ambiguous' }
+          $site = Join-Path $env:RUNNER_TEMP 'xce-bench-site'
+          python -B scripts/benchmark_rig_platform.py --source . --godot $candidate[0].FullName --site $site --require-windows --animation-preset .github/qa/xce-walk-stance.json --repeat 3
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

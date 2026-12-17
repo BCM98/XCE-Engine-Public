@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "walk": {
+    "style": "stance",
+    "fps": 24,
+    "period": 1.0,
+    "stance_ratio": 0.6,
+    "stride": 1.0,
+    "lift": 1.0,
+    "pelvis_sway": 1.0
+  }
+}
