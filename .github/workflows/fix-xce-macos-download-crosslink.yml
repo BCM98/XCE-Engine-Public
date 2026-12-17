@@ -1,0 +1,49 @@
+name: XCE • update the macOS pointer in Windows preview notes
+on: [create]
+permissions:
+  contents: write
+concurrency:
+  group: xce-preview5-mac-crosslink
+  cancel-in-progress: false
+jobs:
+  edit:
+    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/release/fix-xce-macos-download-crosslink' && github.event.ref_type == 'branch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Replace exactly one verified cross-link, preserve both releases and all assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=repos/BCM98/XCE-Engine-Public
+          gh api "$root/releases/484746428" > before.json
+          gh api "$root/releases/486127789" > mac.json
+          python -I -B - <<'PY'
+          import json
+          from pathlib import Path
+          w=json.loads(Path("before.json").read_bytes())
+          m=json.loads(Path("mac.json").read_bytes())
+          assert w["tag_name"]=="v4.3.0-preview.5" and not w["draft"] and w["prerelease"]
+          assert w["target_commitish"]=="193891c965b8c0b15339ca8c2eaac9d24bbb8fcf"
+          assert [(a["size"],a["digest"]) for a in w["assets"]]==[(16076699,"sha256:812faaf6bb9d9c517d00fc69a658fee6f4e07b6a3470179ce1f2a5fe44f2bf2f")]
+          assert m["tag_name"]=="v4.3.0-preview.6" and not m["draft"] and m["prerelease"]
+          assert {a["name"] for a in m["assets"] if a["state"]=="uploaded"} >= {"XCE-4.3.0-preview.6-macOS-arm64-Unsigned.zip","XCE-4.3.0-preview.6-macOS-x64-Unsigned.zip"}
+          old="[Bản thử macOS riêng](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.4)"
+          new="[Bản thử macOS preview.6](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.6)"
+          assert w["body"].count(old)==1 and new not in w["body"]
+          Path("patch.json").write_text(json.dumps({"body":w["body"].replace(old,new)}))
+          PY
+          gh api --method PATCH "$root/releases/484746428" --input patch.json >/dev/null
+          gh api "$root/releases/484746428" > after.json
+          python -I -B - <<'PY'
+          import json
+          from pathlib import Path
+          read=lambda name:json.loads(Path(name).read_bytes())
+          a,b,p=read("after.json"),read("before.json"),read("patch.json")
+          assert a["body"]==p["body"]
+          for k in ("id","tag_name","name","target_commitish","draft","prerelease","published_at","assets"):
+              assert a[k]==b[k],k
+          print("Windows release instructions and assets unchanged except the macOS download pointer.")
+          PY
