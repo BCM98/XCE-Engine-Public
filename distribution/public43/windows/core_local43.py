@@ -2,9 +2,14 @@
 import json
 import os
 import re
+import secrets
+import socket
 import sys
 import tempfile
+import time
+from http.client import IncompleteRead, RemoteDisconnected
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 
 from public_factory import fetch, guard, unpack, verify
 
@@ -42,7 +47,10 @@ def install(root):
     """Called only by verified, interactive setup after the user selects consent."""
     destination, spec = inputs(root)
     if destination.exists():
-        return ready(root)
+        if not destination.is_dir():
+            raise ValueError("Core cache path must be a directory")
+        if verify(destination, spec):
+            return destination
     lock = json.loads((root / "distribution" / "locks" / "Windows-x64.json").read_bytes())
     rows = [r for r in lock["wheels"] if r["profile"] == "CORE"]
     if lock["target"] != "Windows-x64" or lock["python"] != "3.12" or len(rows) != 6:
@@ -57,13 +65,58 @@ def install(root):
         stage = work / "core"
         stage.mkdir(mode=0o700)
         for row in rows:
-            wheel = work / row["file"]
-            fetch(row, wheel)
-            unpack(wheel, stage, row)
+            stage_wheel(row, work, stage)
         if not verify(stage, spec):
             raise ValueError("Unexpected aggregate core inventory")
-        guard(destination)
-        if destination.exists():
-            return ready(root)
-        stage.rename(destination)
+        activate(stage, destination, spec)
     return ready(root)
+
+
+def transient_download_error(exc):
+    if isinstance(exc, HTTPError):
+        return exc.code in {408, 500, 502, 503, 504}
+    if isinstance(exc, URLError):
+        exc = exc.reason
+    return isinstance(exc, (TimeoutError, ConnectionResetError, ConnectionAbortedError,
+                            IncompleteRead, RemoteDisconnected)) or (
+        isinstance(exc, socket.gaierror) and exc.errno == socket.EAI_AGAIN
+    )
+
+
+def stage_wheel(row, work, stage):
+    """Retry a temporary network failure once; never reuse an incomplete wheel."""
+    for attempt in range(2):
+        with tempfile.TemporaryDirectory(dir=work) as temp:
+            wheel = Path(temp) / row["file"]
+            try:
+                fetch(row, wheel)
+            except (OSError, IncompleteRead) as exc:
+                if attempt or not transient_download_error(exc):
+                    raise
+            else:
+                unpack(wheel, stage, row)
+                return
+        time.sleep(1)
+
+
+def activate(stage, destination, spec):
+    """Swap in a verified stage; preserve a corrupt per-user cache for recovery."""
+    guard(destination)
+    quarantine = None
+    if destination.exists():
+        if not destination.is_dir():
+            raise ValueError("Core cache path must be a directory")
+        if verify(destination, spec):
+            return
+        candidate = guard(destination.with_name(destination.name + "-invalid-" + secrets.token_hex(8)))
+        destination.rename(candidate)
+        quarantine = candidate
+    try:
+        stage.rename(destination)
+    except OSError:
+        guard(destination)
+        if destination.is_dir() and verify(destination, spec):
+            return
+        if quarantine is not None and not destination.exists():
+            guard(quarantine).rename(destination)
+        raise

@@ -1,7 +1,8 @@
 """Factory runtime: opt-in, private to the OS user. Never installs globally."""
-import hashlib, json, os, secrets, shutil, stat, sys, tempfile, time, zipfile
+import hashlib, json, os, secrets, shutil, stat, subprocess, sys, tempfile, time, zipfile
+from http.client import HTTPException
 from pathlib import Path
-from urllib import request
+from urllib import error, request
 
 def digest(p):
     with p.open("rb") as f:
@@ -52,6 +53,17 @@ def fetch(row, target):
     if length!=row["bytes"] or digest(target)!=row["sha256"]:
         raise ValueError("Unexpected file checksum")
 
+def retry_download(fetcher, row, target):
+    """Retry one transient transfer, not a rejected file/URL or a completed package."""
+    try:
+        fetcher(row, target)
+    except (TimeoutError, ConnectionError, HTTPException, error.URLError) as exc:
+        if isinstance(exc, error.HTTPError) and exc.code not in {408, 429, 500, 502, 503, 504}:
+            raise
+        target.unlink(missing_ok=True)  # caller-owned staging file only
+        fetcher(row, target)
+
+
 def unpack(wheel, dest, row):
     if wheel.stat().st_size!=row["bytes"] or digest(wheel)!=row["sha256"]:
         raise ValueError("Package checksum mismatch")
@@ -90,15 +102,22 @@ class Factory:
         return {"plan":self.nonce,"installed":self.valid,"wheels":self.rows,
                 "bytes":sum(x["bytes"] for x in self.rows)}
 
-    def install(self,payload):
+    def approve(self,payload):
         n=self.nonce
         self.nonce=None
         if (not n or time.monotonic()>self.expires or not isinstance(payload,dict)
                 or payload.get("consent") is not True or payload!={"plan":n,"consent":True}):
             raise PermissionError("Explicit consent required")
+
+    def install(self,payload):
+        self.approve(payload)
+        return self.install_approved()
+
+    def install_approved(self):
         guard(self.folder)
         if self.folder.exists():
             if verify(self.folder,self.lock):
+                self.valid=True
                 return {"installed":True}
             raise ValueError("Unverified files already exist")
         self.folder.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -107,11 +126,96 @@ class Factory:
             stage.mkdir(mode=0o700)
             for row in self.rows:
                 wheel=Path(d)/row["file"]
-                fetch(row,wheel)
+                retry_download(fetch,row,wheel)
                 unpack(wheel,stage,row)
             if not verify(stage,self.lock):
                 raise ValueError("Incomplete runtime")
             if self.folder.exists():
                 raise FileExistsError("Installation already in progress")
             stage.rename(self.folder)
+        self.valid=True
         return {"installed":True}
+
+
+class FactorySetup:
+    """One review for the locked, missing Factory files; never an OS setup."""
+
+    def __init__(self, factory, tools, active):
+        self.factory, self.tools, self.active = factory, tools, active
+        self.batch = None
+
+    def plan(self):
+        self.batch = None
+        status = self.tools.status("factory", required_only=True)
+        godot = status["tools"]["godot"]
+        wheels = None if self.factory.valid else self.factory.plan()
+        rows = list(wheels["wheels"]) if wheels else []
+        if godot["plan"]:
+            rows.append({
+                "file": godot["url"].rsplit("/", 1)[-1],
+                **{key: godot[key] for key in ("url", "sha256", "bytes")},
+            })
+        token = None
+        if rows:
+            token = secrets.token_urlsafe(24)
+            self.batch = (
+                token, time.monotonic() + 300, wheels["plan"] if wheels else None, godot["plan"]
+            )
+        return {
+            "plan": token,
+            "files": rows,
+            "bytes": sum(row["bytes"] for row in rows),
+            "godot_manual": godot["state"] != "present" and not godot["plan"],
+            "opengl_unavailable": status["opengl"]["state"] == "unavailable",
+            "restart": self.factory.valid and not self.active,
+            "ready": self.active and status["ready"],
+        }
+
+    def cancel(self, payload):
+        if self.batch and payload == {"plan": self.batch[0]}:
+            self.batch = None
+        return {"cancelled": True}
+
+    def install(self, payload):
+        batch, self.batch = self.batch, None
+        if (
+            not batch or time.monotonic() > batch[1] or not isinstance(payload, dict)
+            or payload.get("consent") is not True
+            or payload != {"plan": batch[0], "consent": True}
+        ):
+            raise PermissionError("Explicit Factory setup consent required")
+        _, _, wheel_token, godot_token = batch
+        # Consume both scoped approvals before either download. An approved
+        # wheel transfer cannot cause the separate Godot authorization to expire.
+        if wheel_token:
+            self.factory.approve({"plan": wheel_token, "consent": True})
+        tool = None
+        if godot_token:
+            tool = self.tools.approve({"tool": "godot", "plan": godot_token, "consent": True})
+
+        failed = []
+        errors = (OSError, ValueError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile)
+        if wheel_token:
+            try:
+                self.factory.install_approved()
+            except errors:
+                failed.append("wheels")
+        if tool:
+            try:
+                self.tools.install_approved(tool)
+            except errors:
+                failed.append("godot")
+        try:
+            status = self.tools.status("factory", required_only=True)
+            godot_ready = status["tools"]["godot"]["state"] == "present"
+            opengl_unavailable = status["opengl"]["state"] == "unavailable"
+            probe_failed = False
+        except errors:
+            godot_ready, opengl_unavailable, probe_failed = False, False, True
+        return {
+            "failed": failed,
+            "restart": self.factory.valid and not self.active,
+            "godot_ready": godot_ready,
+            "opengl_unavailable": opengl_unavailable,
+            "probe_failed": probe_failed,
+        }

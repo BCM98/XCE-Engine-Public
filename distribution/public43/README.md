@@ -8,7 +8,7 @@ Use a clean checkout of the reviewed packaging commit, Linux, CPython 3.12, the 
 
     xce produce PROFILE /absolute/fresh/work/PROFILE --delivery 3d --count 4 --size 256 --hero 2048
 
-Copy only each generated master directory (its SHA256SUMS, original master.json, GLB and images) to SAMPLES/PROFILE. Use independently generated public examples, never imported personal references. The 2048 px hero is required for Studio. Pass a Three.js r187 root containing the exact six files in adapters/web40/modules.sha256 including LICENSE.
+Copy only each generated master directory (its SHA256SUMS, original master.json, GLB and images) to SAMPLES/PROFILE. Use independently generated public examples, never imported personal references. The native release-packaging checks require the 2048 px hero. The local source-built Studio can omit it. Pass a Three.js r187 root containing the exact six files in adapters/web40/modules.sha256 including LICENSE.
 
 Gather the six CORE wheels per target listed in locks/ into WHEELS from their recorded PyPI URLs. No wheel is stored in Git. Supply SAMPLES, THREE, WHEELS and a new OUT as absolute paths:
 
@@ -20,7 +20,7 @@ The three generated app directories are inputs for the native wrappers, not stan
 
 ## Runtime boundaries
 
-The Launcher and four 3D demonstrations work without downloading Factory libraries. The Launcher offers an explicit, scoped PyPI confirmation for the five optional packages. It verifies download lengths, SHA-256, paths and the complete extracted inventory before activation after restart, never modifies PATH, and never invokes a shell installer. Packages live outside the application in the current user's data directory. Godot and an appropriate OpenGL driver remain separate. On macOS the recognized Godot 4.7.2 binary must match the reviewed universal build in Applications. No GPU drivers are downloaded by this recipe.
+The Launcher and four 3D demonstrations work without Factory downloads. The new Launcher source presents one scoped review for the missing Factory downloads. On Windows x64 this may include the five pinned PyPI wheels and the pinned portable Godot 4.7.2 archive from the official Godot GitHub release; on macOS it includes only the wheels. The Mac operator installs the reviewed Godot Universal app in Applications separately. Do not include Blender, a system Python, or graphics drivers in Factory consent. The installer verifies size and hashes, retains upstream notices, and stages only under the current user's data directory without global package installation or PATH changes. Restart XCE to activate newly cached Python libraries. The OpenGL 3.3 check uses the existing driver and does not install or update one. The downloadable Windows preview.5 and macOS preview.4 assets predate this combined approval.
 
 Keep the automatic updater locked. A local functional check does not establish code signing, notarization, operating system approval, visual quality or long-term compatibility.
 

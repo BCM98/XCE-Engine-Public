@@ -27,10 +27,13 @@ else:
     edit(app/"src/xce/cli.py",'[sys.executable, script, *unknown, *args.options]', '[sys.executable,"-I","-B",ROOT/"public_worker.py",script,*unknown,*args.options]')
     edit(app/"scripts/flow_g02.py",'[sys.executable, ROOT / "scripts" / script, *args]', '[sys.executable,"-I","-B",ROOT/"public_worker.py", ROOT/"scripts"/script, *args]')
     edit(app/"launcher42.py",'self.tools = Tools(root, home, self.cli)','''self.tools = Tools(root, home, self.cli)
-        from public_factory import Factory
-        self.external = Factory(root,info["target"])''')
+        from public_factory import Factory, FactorySetup
+        runtime = Factory(root,info["target"])
+        self.external = FactorySetup(runtime, self.tools, "FACTORY" in info["modules"])''')
     edit(app/"launcher42.py",'if key == "tools-status":','''if key == "factory-plan":
             return self.external.plan()
+        if key == "factory-cancel":
+            return self.external.cancel(payload)
         if key == "factory-install":
             if self.proc is not None and self.proc.poll() is None:
                 raise RuntimeError("Wait for active job")
@@ -38,8 +41,31 @@ else:
         if key in ("factory","studio-build") and "FACTORY" not in self.info["modules"]:
             raise ValueError("Factory not active")
         if key == "tools-status":''')
-    edit(app/"launcher42.py",'{"studio-build", "factory", "locale-set",','{"studio-build", "factory-install", "factory", "locale-set",')
+    edit(app/"launcher42.py",'{"studio-build", "factory", "locale-set",','{"studio-build", "factory-install", "factory-cancel", "factory", "locale-set",')
     edit(app/"launcher42.py",'Path.home() / "XCE-Preview-Workspace"','Path.home() / "XCE-Public-Workspace"')
+    edit(app/"tools43.py",'    def status(self, workflow):',
+         '    def status(self, workflow, *, required_only=False):')
+    edit(app/"tools43.py",'        for key,pin in PINS.items():','''        for key,pin in PINS.items():
+            if required_only and key!=("blender" if workflow=="authoring" else "godot"):
+                continue''')
+    edit(app/"tools43.py",'    def install(self, payload):','    def approve(self, payload):')
+    edit(app/"tools43.py",'        if self.probe(tool,self.locate(tool))["state"]=="present":','''        return tool
+
+    def install(self, payload):
+        tool=self.approve(payload)
+        result=self.install_approved(tool)
+        if result["state"]=="linked":
+            result["ready"]=self.status("authoring" if tool=="blender" else "factory",required_only=True)["ready"]
+        return result
+
+    def install_approved(self, tool):
+        pin=PINS[tool]
+        if self.probe(tool,self.locate(tool))["state"]=="present":''')
+    edit(app/"tools43.py",'''        return {"state":"linked","tool":tool,"version":observed["version"],
+                "ready":self.status("authoring" if tool=="blender" else "factory")["ready"]}''',
+         '''        return {"state":"linked","tool":tool,"version":observed["version"]}''')
+    edit(app/"vendor_bootstrap.py",'   fetch(pin, local_archive)','''   from public_factory import retry_download
+   retry_download(fetch, pin, local_archive)''')
     edit(app/"tools43.py",'if os.name!="nt":','''if sys.platform=="darwin" and tool=="godot":
             for parent in (Path("/Applications"),Path.home()/"Applications"):
                 exe=parent/"Godot.app/Contents/MacOS/Godot"
@@ -67,33 +93,70 @@ else:
 <button id="addonNo" data-xce-key="dependency.decline" autofocus></button>
 <button id="addonYes" data-xce-key="ui.yesInstall"></button></dialog></section>
 <div id="factory">''')
+    # Public Factory users always review missing Godot in the same setup action.
+    edit(ui,"if(row.plan){","if(row.plan&&row.tool!=='godot'){")
+    edit(ui,"$('setupTools').scrollIntoView({block:'nearest'})","$('addon').scrollIntoView({block:'nearest'})")
     edit(ui,"xceLocaleConnect(call,",r"""let addonRequest;
+let addonPrerequisites=[];
+const addonLabels=keys=>[...keys].map(key=>window.xceT(key)).join(' ');
 $('addonPlan').onclick=async()=>{
- const p=await call('factory-plan');if(!p.wheels)return;
- addonRequest=p.plan;
- $('addonList').textContent=(p.bytes/1048576).toFixed(1)+' MiB\n'+p.wheels.map(x=>x.file+'\n'+x.url+'\nSHA-256: '+x.sha256).join('\n\n');
- $('addonConfirm').showModal();$('addonNo').focus()
+ const button=$('addonPlan');button.disabled=true;
+ addonPrerequisites=[];
+ try{
+  const p=await call('factory-plan');if(p.error)throw Error();
+  if(p.godot_manual)addonPrerequisites.push('addon.manualGodot');
+  if(p.opengl_unavailable)addonPrerequisites.push('addon.openGL');
+  if(p.restart)addonPrerequisites.push('addon.restart');
+  if(!p.plan){
+   $('addonState').textContent=addonLabels(addonPrerequisites.length?addonPrerequisites:
+      [p.ready?'addon.ready':'addon.error']);
+   return;
+  }
+  addonRequest=p.plan;
+  $('addonList').textContent=(p.bytes/1048576).toFixed(1)+' MiB\n'+
+   p.files.map(x=>x.file+' ('+(x.bytes/1048576).toFixed(1)+' MiB)\n'+x.url+'\nSHA-256: '+x.sha256).join('\n\n')+
+   (addonPrerequisites.length?'\n\n'+addonLabels(addonPrerequisites):'');
+  $('addonConfirm').showModal();$('addonNo').focus();
+ }catch{$('addonState').textContent=window.xceT('addon.error')}
+ finally{button.disabled=false}
 };
-$('addonNo').onclick=()=>{$('addonConfirm').close();addonRequest=null};
+function cancelAddon(){
+ const plan=addonRequest;addonRequest=null;
+ if(plan)call('factory-cancel',{plan}).catch(()=>{});
+}
+$('addonNo').onclick=()=>{cancelAddon();$('addonConfirm').close()};
+$('addonConfirm').addEventListener('cancel',cancelAddon);
 $('addonYes').onclick=async()=>{
- $('addonConfirm').close();$('addonPlan').disabled=true;
+ const plan=addonRequest;addonRequest=null;
+ $('addonConfirm').close();if(!plan)return;
+ const button=$('addonPlan');button.disabled=true;
  $('addonState').textContent=window.xceT('addon.wait');
  try{
- const result=await call('factory-install',{plan:addonRequest,consent:true});
- if(!result.installed)throw Error();
- $('addonState').textContent=window.xceT('addon.restart')
- }catch{$('addonState').textContent=window.xceT('addon.error');$('addonPlan').disabled=false}
+  const result=await call('factory-install',{plan,consent:true});
+  if(!Array.isArray(result.failed))throw Error();
+  const notices=new Set();
+  for(const component of result.failed)notices.add(component==='godot'?'addon.godotError':'addon.wheelsError');
+  if(result.restart)notices.add('addon.restart');
+  if(result.opengl_unavailable)notices.add('addon.openGL');
+  if(result.probe_failed)notices.add('addon.error');
+  if(!result.godot_ready&&!result.failed.includes('godot')&&!result.probe_failed)notices.add('addon.manualGodot');
+  if(!notices.size)notices.add('addon.installed');
+  $('addonState').textContent=addonLabels(notices);
+ }catch{$('addonState').textContent=window.xceT('addon.error')}
+ finally{button.disabled=false}
 };
-call('status').then(v=>{$('addon').hidden=v.modules.includes("FACTORY");$('factory').hidden=!$('addon').hidden});
 xceLocaleConnect(call,""")
     edit(ui,"https://godotengine.org/download/windows/","https://godotengine.org/download/")
     langs=json.loads((config/"locales43.json").read_bytes())
     for k,values in {
-        "vi":["Xem 4 mẫu không cần tải thêm. Để dựng mới cần thư viện Factory, Godot 4.7.2 và OpenGL 3.3.","Xem 5 thư viện Factory","Tải từ PyPI và cài riêng cho tài khoản này? XCE kiểm SHA-256 từng tệp. Không sửa PATH.","Đang tải và kiểm tra…","Đã cài. Hãy thoát và mở lại XCE, sau đó kiểm tra công cụ.","Không thể cài. Kiểm tra kết nối và dung lượng rồi thử lại."],
-        "en":["Browse 4 examples offline. New builds require Factory libraries, Godot 4.7.2 and OpenGL 3.3.","Review 5 Factory libraries","Download from PyPI and install for this user? SHA-256 is checked for each file. No PATH change.","Downloading and verifying…","Installed. Restart XCE, then check the tools.","Install failed. Check network and free space before retrying."],
-        "zh-Hans":["可离线查看 4 个示例。创建新角色需要 Factory 库、Godot 4.7.2 和 OpenGL 3.3。","查看 5 个 Factory 库","从 PyPI 下载并为当前用户安装吗？将逐一验证 SHA-256，不会更改 PATH。","正在下载并验证…","已安装。请重启 XCE 并检查工具。","安装失败，请检查网络连接和磁盘空间。"]
+        "vi":["Xem 4 mẫu ngoại tuyến. Chỉ tải thêm khi bạn muốn dựng nhân vật mới.","Xem các thành phần Factory còn thiếu","Chỉ tải các tệp bên dưới từ nguồn đã ghi. XCE kiểm kích thước và SHA-256, cài riêng cho tài khoản này, không sửa PATH hay cài trình điều khiển.","Đang tải và xác minh…","Hãy thoát và mở lại XCE để bật các thư viện Factory.","Không thể hoàn tất. Mở lại danh sách để kiểm tra và thử lại.","Cài Godot 4.7.2 từ trang chính thức, rồi kiểm tra lại.","Không tạo được OpenGL 3.3. Kiểm tra hỗ trợ đồ họa hoặc trình điều khiển của hệ điều hành; XCE không tự cập nhật.","Factory đã sẵn sàng.","Đã cài các thành phần được chọn. Kiểm tra công cụ rồi dựng thử.","Chưa cài được Godot. Kiểm tra dung lượng hoặc cài bản chính thức rồi quét lại.","Chưa cài được thư viện Factory. Kiểm tra kết nối, dung lượng và thư mục cài."],
+        "en":["Browse 4 examples offline. Download more only to build a new character.","Review missing Factory components","Download only the files listed below from their listed sources. XCE checks lengths and SHA-256 and installs for this user without changing PATH or installing drivers.","Downloading and verifying…","Quit and reopen XCE to activate the Factory packages.","Could not finish. Review the list again and retry.","Install Godot 4.7.2 from the official site, then scan again.","OpenGL 3.3 could not start. Check OS graphics support or drivers; XCE does not update them.","Factory is ready.","The selected components were installed. Check tools before building.","Godot could not be installed. Check free space or install the official build and scan again.","Factory packages could not be installed. Check network, free space and the install folder."],
+        "zh-Hans":["可离线查看 4 个示例，仅在创建新角色时需要下载。","查看缺少的 Factory 组件","只从下列来源下载所列文件。XCE 验证文件长度和 SHA-256，仅为当前用户安装，不修改 PATH 或安装驱动程序。","正在下载和验证…","请退出并重新打开 XCE 以启用 Factory 库。","未能完成。请重新查看列表并重试。","请从官方网站安装 Godot 4.7.2，再次检查。","无法启动 OpenGL 3.3。请检查系统图形支持或驱动程序；XCE 不会自动更新。","Factory 已就绪。","已安装所选组件。请检查工具后再构建。","无法安装 Godot。请检查磁盘空间，或安装官方版本后重新扫描。","无法安装 Factory 库。请检查网络、磁盘空间和安装文件夹。"],
     }.items():
-        for key,val in zip(["info","plan","consent","wait","restart","error"],values):
+        for key,val in zip([
+            "info","plan","consent","wait","restart","error","manualGodot","openGL",
+            "ready","installed","godotError","wheelsError"
+        ],values):
             langs[k]["addon."+key]=val
     (config/"locales43.json").write_text(json.dumps(langs,indent=2,ensure_ascii=False)+"\n",encoding="utf8")
     for f in ("launcher.html","start.py","tools43.py","launcher42.py"):
@@ -105,7 +168,7 @@ xceLocaleConnect(call,""")
     (app/"BINARY-NOTICES.md").write_text("""# XCE 4.3.0-preview.4 · unsigned public test build
 
 This is not a signed or stable release. Keep operating system protections enabled. If blocked, wait for a signed build. Back up user data. No automatic upgrades. No third-party account login.
-Open Studio to inspect four generated examples. To build new models, review the five optional Factory packages, accept their installation only if desired and restart. Check Godot 4.7.2 and OpenGL 3.3 separately.
+Open Studio to inspect four generated examples. To build new models, review the exact missing Factory packages and, on Windows x64, the pinned portable Godot 4.7.2 download where needed. One consent covers only the listed files. Restart XCE after adding the Factory packages. On macOS install official Godot separately. OpenGL 3.3 and graphics drivers remain system prerequisites.
 
 LICENSE and NOTICE apply to XCE. THIRD_PARTY_NOTICES.md describes the source, not the binary. Packaging changes add branding, explicit per-user Factory setup, native wrappers and locked preview version. See recipes/real-human for CC0 provenance. Examples were generated from the public CLI; they are technical samples, not a guarantee of artistic quality.
 Bundled Three.js r187 retains demo/three/LICENSE. Six Python core dependencies retain their complete licenses in core/*.dist-info/licenses. CPython includes its own license in the companion runtime. NumPy, SciPy, OpenCV, ModernGL and glcontext are optional downloads, not included here. Each upstream component retains its own terms. Godot, Blender, AI services, models and GPU drivers are not bundled.

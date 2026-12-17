@@ -1,9 +1,9 @@
 # Windows x64 external-runtime preview source
 
-This successor is for Windows only. It does not change the published macOS preview.
-It is unsigned, does not auto-update, and does not bundle CPython, the VC runtime,
-core wheels, Factory libraries, Godot, Blender or an AI service. This is a source
-change, not a tested or released installer.
+This Windows-only source does not change the published macOS preview. The public
+Windows preview is unsigned, does not auto-update, and does not bundle CPython,
+the VC runtime, Core wheels, Factory libraries, Godot, Blender or an AI service.
+Check the exact release notes for packaging and native test status.
 
 ## Prerequisites and setup
 
@@ -31,7 +31,13 @@ Python.
 Review the localized list and explicitly allow the six locked Core Python
 downloads. A verified cache is reused. Otherwise downloads are pinned to their
 official PyPI URLs, validated by size and SHA-256, and atomically activated only
-after extracted-file verification. The cache is per user. Cancel or silent
+after extracted-file verification. The cache is per user. When an existing Core
+cache is damaged, close XCE and rerun Setup. After consent, Setup stages and
+verifies a replacement before moving the old cache aside; a failed download
+does not move the previous cache. Setup refuses linked paths and does not
+silently delete the preserved cache. Setup retries a temporary download failure
+once per approved wheel within the same run, using a fresh temporary file. A
+size or hash mismatch is not retried. Cancel or silent
 setup does not download or install. No pip, global package installation,
 PATH edits, required-admin workflow, automatic update or optional Factory
 downloads occur in setup. Uninstall keeps the separate Python installation,

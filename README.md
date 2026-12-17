@@ -21,7 +21,11 @@
 - **Windows:** Cài riêng [Python 3.12.10 x64 chính thức](https://www.python.org/downloads/release/python-31210/) ở đường dẫn mặc định của Python.org. XCE cũng chấp nhận bản ổn định mới hơn trong nhánh 3.12 x64 có cùng bố cục cài đặt. Bộ cài XCE không kèm và không tự cài Python. Sau khi bạn đồng ý, bộ cài tải sáu thư viện nền từ các URL PyPI đã ghim và đối chiếu SHA-256. Khi cài xong, mở XCE từ Start Menu để gọi trình duyệt mặc định.
 - **macOS:** Giải nén, kéo `XCE.app` vào thư mục Applications rồi mở ứng dụng để XCE tự mở trình duyệt mặc định.
 
-Bốn mẫu 3D có sẵn để xem ngoại tuyến sau khi cài đặt. Để tạo nhân vật mới, Factory cần Godot 4.7.2, OpenGL 3.3 và các thư viện tùy chọn được tải sau khi bạn đồng ý.
+Bốn mẫu 3D và trình xem Three.js r187 có sẵn ngoại tuyến sau khi cài đặt. Xem mẫu và phát chuyển động trong trình duyệt không cần tải Factory, cài Godot hay cài Blender.
+
+**Để dựng nhân vật mới:** Factory dùng NumPy, SciPy, OpenCV, ModernGL, glcontext, Godot và OpenGL 3.3. Các bản thử tải ở trên xin phép riêng cho thư viện Factory. Trên Windows x64, Launcher cũng có thể đề xuất tải Godot portable nếu thiếu; trên macOS, cài thủ công [Godot 4.7.2 Universal](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable) vào `Applications`. Godot kiểm nhập GLB; OpenGL do hệ điều hành hoặc driver cung cấp. XCE chỉ kiểm tra đồ họa, không cài hoặc đổi driver.
+
+**Luồng thiết lập Factory mới trong mã nguồn, chưa có trong các bộ cài tải ở trên:** Launcher liệt kê các tệp đang thiếu và chỉ tải sau một lần bạn đồng ý với danh sách đó. Trên Windows x64, danh sách có thể gồm năm gói Python Factory từ PyPI và Godot portable từ GitHub của Godot; trên macOS chỉ gồm gói Python Factory. Dữ liệu tải về được kiểm kích thước và mã băm, cài riêng cho tài khoản hiện tại, không đổi PATH. Python hệ thống, driver và Blender không nằm trong lần chấp thuận này. Sau khi tải thư viện Python mới, hãy mở lại XCE để sử dụng Factory.
 
 [Mã nguồn Windows preview.5](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/193891c965b8c0b15339ca8c2eaac9d24bbb8fcf) · [Mã nguồn macOS preview.4](https://codeload.github.com/BCM98/XCE-Engine-Public/zip/e81dab6f77dae4857da8ad4c3ad06dec0c1e8a06) · [Hướng dẫn đóng gói](distribution/public43/README.md). Mã nguồn không phải bộ cài. Để tự dựng Studio, hãy clone repo.
 
@@ -46,7 +50,7 @@ Make a local copy of the Three.js r187 runtime. Its npm integrity is in **adapte
     python distribution/build43_public.py /path/to/samples /path/to/three /path/to/new-local-app
     python /path/to/new-local-app/start.py launcher
 
-Launcher opens the default browser on the same device. For a non-interactive session, set `XCE_NO_BROWSER=1` to receive the private local address on stdout instead. Never share or log that address. Launcher, Studio and the GLB viewer support Vietnamese, English and Simplified Chinese. The source checkout does not bundle Godot, Python or Three.js. Node.js, Blender and an AI account are not required at runtime for these presets.
+Launcher opens the default browser on the same device. For a non-interactive session, set `XCE_NO_BROWSER=1` to receive the private local address on stdout instead. Never share or log that address. Launcher, Studio and the GLB viewer support Vietnamese, English and Simplified Chinese. The source checkout does not bundle Godot, Python or Three.js. Node.js, Blender and an AI account are not required at runtime for these presets. A Linux software OpenGL 3.3/EGL session can be used for source validation; the RTX 3050 profile is an optional tuning preset rather than a GPU driver, CUDA dependency or guarantee of native GPU compatibility.
 
 ## Known limits and rights
 
