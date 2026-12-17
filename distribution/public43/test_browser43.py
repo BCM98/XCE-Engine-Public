@@ -108,7 +108,8 @@ class BrowserTests(unittest.TestCase):
 
     def test_real_server_wait_and_same_origin_ack(self):
         ua = "Mozilla/5.0 Chrome/123"
-        status = []
+        http_statuses = []
+        exit_codes = []
         done = threading.Event()
         output = io.StringIO()
 
@@ -130,8 +131,9 @@ class BrowserTests(unittest.TestCase):
                     body = json.dumps(payload) if payload is not None else None
                     conn.request("GET" if body is None else "POST", path + endpoint, body, headers)
                     response = conn.getresponse()
-                    status.append(response.status)
-                    return response.read()
+                    response_body = response.read()
+                    http_statuses.append(response.status)
+                    return response_body
                 finally:
                     conn.close()
 
@@ -139,7 +141,7 @@ class BrowserTests(unittest.TestCase):
                 req("browser-ready", good)  # A ping is not a document.
                 html = req("")
                 if b"acknowledgeBrowser" not in html:
-                    status.append(-1)
+                    http_statuses.append(-1)
                 req("browser-ready", good, "https://invalid.example")
                 req("browser-ready", {**good, "titleOK": 1})
                 req("browser-ready", good)
@@ -161,7 +163,7 @@ class BrowserTests(unittest.TestCase):
                     },
                 )
             except SystemExit as exc:
-                status.append(exc.code)
+                exit_codes.append(exc.code)
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -191,7 +193,9 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual([x["event"] for x in events], ["dispatch", "document", "ready"])
             self.assertEqual(events[-1]["family"], "Chrome")
             self.assertNotIn("127.0.0.1", receipt + output.getvalue())
-            self.assertEqual(status, [400, 200, 403, 400, 200, 200, 200, 0])
+            # The server may exit before the client reads the quit response.
+            self.assertEqual(http_statuses, [400, 200, 403, 400, 200, 200, 200])
+            self.assertEqual(exit_codes, [0])
 
 
 if __name__ == "__main__":

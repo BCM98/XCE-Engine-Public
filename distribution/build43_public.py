@@ -40,7 +40,7 @@ def studio(app, assets):
             shutil.copy2(folder / "native.png", output / "native.png")
         images = {
             p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
-            for p in folder.glob("*.png")
+            for p in sorted(folder.glob("*.png"))
             if not p.name.startswith("native")
         }
         data[name] = {

@@ -45,4 +45,4 @@ request a new rig. Creature jobs must omit this field. The ready result reports
 
 ## Known limits and rights
 
-Cloud Linux/generic graphics only for current runtime evidence; native Windows, RTX, Unity import, packaging and code signing are **NOT RUN** for this source preview. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.
+Cloud Linux/generic graphics only for current runtime evidence; native Windows, RTX, Unity import, packaging and code signing are **NOT RUN** for this source preview. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](../../THIRD_PARTY_NOTICES.md) and the [AI Agent guide](AI_AGENT_GUIDE.md). AST is separate.

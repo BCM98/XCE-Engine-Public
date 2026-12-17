@@ -11,7 +11,7 @@ from manage import safe, verify
 from core_local43 import install as install_core
 from distribution.win_verify import standard_token
 
-SLOT = 'XCE-Public-4.3-p5'
+SLOT = 'XCE-Public-4.3-p6'
 
 
 def install(media, pin, location, commit):

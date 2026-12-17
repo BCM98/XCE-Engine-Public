@@ -7,15 +7,15 @@ import argparse, hashlib, json, os, re, shutil, stat, struct, subprocess, sys, z
 
 HERE=Path(__file__).resolve().parent
 TARGET='Windows-x64'
-SOURCE_VER='4.3.0-preview.4'
-VER='4.3.0-preview.5'
+VER='4.3.0-preview.6'
+SOURCE_VER=VER
 OUT='XCE-'+VER+'-Windows-x64-Unsigned-Setup.exe'
 PINS={
     'nsis_3.11-1_amd64.deb':'e6eb6ffb70f0df09e95dedb2d2cf55ad3c2679f7c2ae357d0c00cc4c83178690',
     'nsis-common_3.11-1_all.deb':'103a3284c1a5356efa0aba90fdfc391c3cde8e7df8726377cef0f98471584047',
     'xce.ico':'103d23751954131fd554d0b2d20024d45801160e1cd65eb4fbf18f48247f0494',
     'xce-setup.ico':'e175ab3923a9c2a14a4b8e234fe33b6baa99f46271b91973fbc9ee11b62566b4',
-    'public-tree.json':'17a77cbd10d36b0f7b4fec6f1de69be708848777aae9f10e2713c27bbaca92c1',
+    'public-tree.json':'a7fa19a03e306be63263da35a88d40c9c3d947ff43b9bc18ba9c8bc0f4722395',
     'Windows-x64.json':'c551310343a5bb5599101a77260d53f6e289f440927732d0ed904381c370c821',
     'windows-external-notices.txt':'eb638bd6dc5bb3b7cd28cfbfee5cf7abe148be89ed1dc3c0e414f95b9195891a',
 }
@@ -187,8 +187,7 @@ def set_windows_runtime(media, reviewed):
     for rel in ('launcher.html','distribution/launcher.html','distribution/updates43.py','BINARY-NOTICES.md'):
         path=media/rel
         data=path.read_text(encoding='utf-8')
-        require(SOURCE_VER in data,'missing previous preview version: '+rel)
-        path.write_text(data.replace(SOURCE_VER,VER),encoding='utf-8')
+        require(VER in data,'missing expected preview version: '+rel)
     edit('BINARY-NOTICES.md',
          'Six Python core dependencies retain their complete licenses in core/*.dist-info/licenses. CPython includes its own license in the companion runtime.',
          'Windows setup does not redistribute CPython, Visual C++ runtime files or Python wheels. The separately installed official CPython retains its upstream terms. After consent, files are fetched directly from the exact PyPI upstream URLs in distribution/locks/Windows-x64.json; they retain their upstream terms and published license files.')

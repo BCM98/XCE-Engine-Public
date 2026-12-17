@@ -4,9 +4,9 @@ Unicode true
 !include "LogicLib.nsh"
 !include "x64.nsh"
 !include "media.nsh"
-!define PRODUCT "XCE Public 4.3.0-preview.5"
-!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\XCE-Public-4.3-p5"
-!define SLOT "XCE-Public-4.3-p5"
+!define PRODUCT "XCE Public 4.3.0-preview.6"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\XCE-Public-4.3-p6"
+!define SLOT "XCE-Public-4.3-p6"
 !define MUI_ICON "setup.ico"
 !define MUI_UNICON "media/xce.ico"
 !define MUI_ABORTWARNING
@@ -15,7 +15,7 @@ Var PyRoot
 Var PyExe
 !define PYTHON_TRUST `$$ErrorActionPreference='Stop';$$PSModuleAutoLoadingPreference='None';Import-Module ([IO.Path]::Combine($$PSHOME,'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1'));$$d=[IO.DirectoryInfo]::new($$env:XCE_SETUP_PYROOT);if([IO.DriveInfo]::new($$d.Root.Name).DriveType -ne 'Fixed'){exit 40};for($$q=$$d;$$q;$$q=$$q.Parent){if($$q.Attributes -band 1024){exit 41}};foreach($$n in 'python.exe','python312.dll'){$$p=[IO.Path]::Combine($$d.FullName,$$n);if([IO.File]::GetAttributes($$p) -band 1024){exit 42};$$s=Get-AuthenticodeSignature -LiteralPath $$p;if($$s.Status -ne 'Valid' -or $$s.SignatureType -ne 'Authenticode' -or $$s.SignerCertificate.GetNameInfo('SimpleName',$$false) -cne 'Python Software Foundation'){exit 43}};exit 0`
 Name "${PRODUCT}"
-OutFile "XCE-4.3.0-preview.5-Windows-x64-Unsigned-Setup.exe"
+OutFile "XCE-4.3.0-preview.6-Windows-x64-Unsigned-Setup.exe"
 InstallDir "$LOCALAPPDATA\${SLOT}"
 RequestExecutionLevel user
 ManifestSupportedOS all
@@ -25,9 +25,9 @@ SetDateSave off
 CRCCheck force
 ShowInstDetails show
 ShowUninstDetails show
-VIProductVersion 4.3.0.5
-VIAddVersionKey /LANG=1033 "FileVersion" "4.3.0.5"
-VIAddVersionKey /LANG=1033 "ProductVersion" "4.3.0-preview.5"
+VIProductVersion 4.3.0.6
+VIAddVersionKey /LANG=1033 "FileVersion" "4.3.0.6"
+VIAddVersionKey /LANG=1033 "ProductVersion" "4.3.0-preview.6"
 VIAddVersionKey /LANG=1033 "ProductName" "XCE Public"
 VIAddVersionKey /LANG=1033 "FileDescription" "XCE public unsigned manual preview"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "XCE Contributors"
@@ -160,7 +160,7 @@ Section "XCE" MainSection
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayName" "${PRODUCT} (Unsigned)"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\app\xce.ico,0"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "4.3.0-preview.5"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "4.3.0-preview.6"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegStr HKCU "${KEY}" "UILanguage" "$LANGUAGE"
