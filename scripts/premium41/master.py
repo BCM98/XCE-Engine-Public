@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RECIPE = json.loads((ROOT / "recipes/production41.json").read_text())
 RigBoneTier = Literal[20, 56, 64, 96, 128, 192, 256]
 RIG_BONE_TIERS = get_args(RigBoneTier)
+MotionRetargetProfile = Literal["male", "variant", "real-male", "real-female"]
+MOTION_RETARGET_PROFILES = get_args(MotionRetargetProfile)
 
 
 class Strict(BaseModel):
@@ -38,7 +40,7 @@ class Plan(Strict):
 
 class Edit(Strict):
     profile: Literal["female", "male", "variant", "creature", "real-female", "real-male"]
-    motion_from: Literal["male", "variant"] | None = None
+    motion_from: MotionRetargetProfile | None = None
     anatomy: float = Field(default=0, ge=0, le=1)
     wind: float = Field(default=1, ge=0, le=2)
     arm: float = Field(default=1, ge=0.94, le=1.06)
@@ -61,6 +63,9 @@ class Edit(Strict):
             raise ValueError("rig_bones only applies to humanoids")
         if self.animation is not None and (self.profile == "creature" or self.motion_from):
             raise ValueError("animation presets require non-retargeted humanoid production")
+        if (self.animation is not None and self.animation.walk.hand_curl is not None
+                and (self.rig_bones is None or self.rig_bones < 56)):
+            raise ValueError("Walk finger curl requires a rig of 56–256 bones")
         return self
 
     def receipt(self):
@@ -84,9 +89,9 @@ class Edit(Strict):
     def apply(self, config):
         values = dict(config)
         if self.motion_from and (
-            self.profile not in ("male", "variant") or self.motion_from == self.profile
+            self.profile not in MOTION_RETARGET_PROFILES or self.motion_from == self.profile
         ):
-            raise ValueError("motion transfer requires two different procedural human profiles")
+            raise ValueError("motion transfer requires two different compatible XCE humanoid profiles")
         if self.anatomy:
             if self.profile not in ("male", "variant"):
                 raise ValueError("anatomy study limited to procedural human profiles")

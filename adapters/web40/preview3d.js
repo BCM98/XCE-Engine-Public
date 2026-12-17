@@ -42,6 +42,10 @@ async function setup(){
   const gltf=await new GLTFLoader().parseAsync(await res.arrayBuffer(),'');
   const root=gltf.scene, scene=new T.Scene();
   const clips=gltf.animations.filter(clip=>Number.isFinite(clip.duration)&&clip.duration>0);
+  const travels=new Set(gltf.animations.filter((_,i)=>{
+    const moved=gltf.parser.json.animations?.[i]?.extras?.xce_root_motion_m;
+    return Number.isFinite(moved)&&moved>0;
+  }));
   let skinned=false;
   root.traverse(o=>{if(o.isSkinnedMesh)skinned=true});
   if(!skinned || !clips.length)throw Error('No animated 3D geometry');
@@ -64,6 +68,7 @@ async function setup(){
   });
   const seek=$('seek'), speed=$('speed'), loop=$('loop'), readout=$('playbackTime');
   let active, time=0, duration=0, dirty=true, prev=null, paused=false;
+  let previousTravel=false, regularLoop=loop.checked;
   const resetFrame=()=>{prev=null};
   let format, formattedLang;
   updateTime=()=>{
@@ -87,7 +92,11 @@ async function setup(){
   }
   function clip(){
     mixer.stopAllAction();
-    active=mixer.clipAction(clips[Number(animation.value)]);
+    const selected=clips[Number(animation.value)], travel=travels.has(selected);
+    if(!previousTravel)regularLoop=loop.checked;
+    loop.checked=travel?false:regularLoop;
+    previousTravel=travel;
+    active=mixer.clipAction(selected);
     active.reset().play();
     active.paused=true;
     duration=active.getClip().duration;

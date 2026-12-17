@@ -19,12 +19,30 @@ from pydantic import ValidationError
 
 from xce.animation_preset import load_preset
 from xce.assets import digest, fingerprint
+from xce.contracts import Hash
 from xce.handoff42 import ARCHIVE
 from xce.handoff42 import create as create_handoff
 from xce.handoff42 import verify as verify_handoff
 from xce.platform42 import executable, graphics_context, policy, spawn_options, stop_tree
 from xce.universal import inspect
-from xce.workflow40 import Tool, TransientError, linked, run
+from xce.workflow40 import Empty, Tool, TransientError, linked, run
+
+
+class RenderInput(Empty):
+    render_key: Hash
+
+
+# These modules do not change the source character, rig, or GLB/engine import.
+RENDER_ONLY_SOURCES = frozenset({
+    "scripts/premium41/outputs.py", "scripts/premium41/render.py", "scripts/export_views41.py",
+})
+RENDER_ONLY_DEPENDENCIES = frozenset({"glcontext", "moderngl"})
+CPU_ENV = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+RENDER_ENV = (
+    "LIBGL_ALWAYS_SOFTWARE", "GALLIUM_DRIVER", "MESA_LOADER_DRIVER_OVERRIDE",
+    "MESA_GL_VERSION_OVERRIDE", "EGL_PLATFORM", "DRI_PRIME", "NVIDIA_VISIBLE_DEVICES",
+    "GLCONTEXT_WIN_LIBGL",
+)
 
 
 def worker(script, args, stop, timeout):
@@ -121,6 +139,7 @@ def resolve_edit(profile, raw, rig_bones=None, animation=None):
 def broken(stage, exc):
     # Keep temporary paths, command tokens, and private input contents out of the status.
     notes = {
+        "geometry": "Factory could not build or verify the rig and GLB; check Godot.",
         "master": "Factory could not render or verify the GLB; check Godot and OpenGL.",
         "handoff": "The GLB or its manifest failed verification; no handoff was delivered.",
         "sprites": "The 2D package did not match the verified GLB.",
@@ -160,6 +179,13 @@ def store_root(path):
     return root
 
 
+def production_keys(geometry, rendering):
+    """Stage contract versions and semantic inputs, never an interchange file token."""
+    geometry_key = fingerprint({"contract": "xce-geometry.1", "inputs": geometry})
+    render_key = fingerprint({"contract": "xce-master-render.1", "geometry": geometry_key, "inputs": rendering})
+    return geometry_key, render_key
+
+
 def execute(a):
     started = time.monotonic()
     root = store_root(a.store)
@@ -174,13 +200,9 @@ def execute(a):
         raise EditInputError("Check the local animation preset JSON.") from exc
     edit, resolved_raw = resolve_edit(a.profile, edit_raw, getattr(a, "rig_bones", None), animation)
     female = a.profile == "female"
-    real_head = None
-    if a.profile in ("real-female", "real-male"):
-        from premium41.realhuman import licensed
-
-        if a.delivery != "3d":
-            raise ValueError("the anatomical preview requires --delivery 3d")
-        real_head = licensed(a.profile)[1]
+    licensed_profile = a.profile in ("real-female", "real-male")
+    if licensed_profile and a.delivery != "3d":
+        raise ValueError("the anatomical preview requires --delivery 3d")
     options = [a.reference, a.pin, a.config, a.models]
     if (female and not all(options)) or (not female and any(options)):
         raise ValueError("reference, pin, config and models required exclusively for female")
@@ -196,59 +218,55 @@ def execute(a):
     profile = policy(os.getenv("XCE_PROFILE", "AUTO"))
 
     def signature():
+        if a.edit and a.edit.read_bytes() != edit_raw:
+            raise ValueError("edit input changed")
+        if animation_path is not None and load_preset(animation_path) != animation:
+            raise ValueError("animation preset changed")
         sources = {
             str(p.relative_to(ROOT)): digest(p)
-            for pattern in [
-                "recipes/*.json",
-                "adapters/godot/*.gd",
-                "adapters/godot/project.godot",
-                "scripts/**/*.py",
-                "src/xce/**/*.py",
-            ]
+            for pattern in (
+                "recipes/*.json", "adapters/godot/*.gd", "adapters/godot/project.godot",
+                "scripts/**/*.py", "src/xce/**/*.py",
+            )
             for p in sorted(ROOT.glob(pattern))
         }
-        deps = sorted((d.name, d.version) for d in distributions())
-        return fingerprint(
-            {
-                "contract": "xce-workbench.1",
-                "plan": plan.model_dump(),
-                "edits": edit.receipt(),
-                "edit_file": digest(a.edit) if a.edit else None,
-                "source_modules": sources,
-                "profile": profile,
-                "render_look": "legacy" if female else "studio-soft",
-                "renderer": renderer,
-                "os": platform.system(),
-                "machine": platform.machine(),
-                "python": sys.version,
-                "dependencies": deps,
-                "godot": digest(Path(godot)),
-                "environment": {
-                    k: os.getenv(k)
-                    for k in (
-                        "LIBGL_ALWAYS_SOFTWARE",
-                        "GALLIUM_DRIVER",
-                        "MESA_LOADER_DRIVER_OVERRIDE",
-                        "MESA_GL_VERSION_OVERRIDE",
-                        "EGL_PLATFORM",
-                        "DRI_PRIME",
-                        "NVIDIA_VISIBLE_DEVICES",
-                        "OPENBLAS_NUM_THREADS",
-                    )
-                },
-                "licensed_adult_asset": real_head,
-                "reference_pin": a.pin,
-                "reference_data": (
-                    [inventory(a.reference), digest(a.models / "mpface"), digest(a.config)]
-                    if female
-                    else None
-                ),
-            }
-        )
+        real_assets = {}
+        selected_profiles = {a.profile, edit.motion_from}.intersection(("real-female", "real-male"))
+        if selected_profiles:
+            from premium41.realhuman import licensed
 
-    if a.edit and a.edit.read_bytes() != edit_raw:
-        raise ValueError("edit input changed")
-    source = signature()
+            # Check actual licensed inputs (target and donor), including on a cache hit.
+            real_assets = {name: licensed(name)[1] for name in sorted(selected_profiles)}
+        deps = sorted((d.name, d.version) for d in distributions())
+        geometry = {
+            "edits": edit.receipt(),
+            "source_modules": {k: v for k, v in sources.items() if k not in RENDER_ONLY_SOURCES},
+            "look": "legacy" if female else "studio-soft",
+            "os": platform.system(),
+            "machine": platform.machine(),
+            "python": sys.version,
+            "dependencies": [d for d in deps if d[0].lower() not in RENDER_ONLY_DEPENDENCIES],
+            "godot": digest(Path(godot)),
+            "environment": {k: os.getenv(k) for k in CPU_ENV},
+            "licensed_adult_assets": real_assets,
+            "reference_pin": a.pin,
+            "reference_data": (
+                [inventory(a.reference), digest(a.models / "mpface"), digest(a.config)]
+                if female
+                else None
+            ),
+        }
+        rendering = {
+            "plan": plan.model_dump(),
+            "source_modules": {k: v for k, v in sources.items() if k in RENDER_ONLY_SOURCES},
+            "profile": profile,
+            "renderer": renderer,
+            "dependencies": deps,
+            "environment": {k: os.getenv(k) for k in RENDER_ENV},
+        }
+        return production_keys(geometry, rendering)
+
+    geometry_source, source = signature()
     if a.fresh:
         root.mkdir(parents=True, mode=0o700, exist_ok=True)
         if os.name != "nt" and (root.stat().st_uid != os.getuid() or root.stat().st_mode & 0o022):
@@ -261,19 +279,7 @@ def execute(a):
     delivery = a.delivery or "all"
     workbench = a.delivery is not None
 
-    def produce(_, parents, out):
-        nonlocal stage
-        stage = "master"
-        args = [
-            a.profile,
-            out / "product",
-            "--count",
-            str(plan.count),
-            "--size",
-            str(plan.size),
-            "--hero",
-            str(plan.hero),
-        ]
+    def production_worker(out, args):
         if female:
             args.extend(
                 [
@@ -295,7 +301,30 @@ def execute(a):
                 edit_copy = Path(work) / "edit.json"
                 edit_copy.write_bytes(resolved_raw)
                 worker("produce41.py", [*args, "--edit", edit_copy], stop, 1800)
-        if source != signature():
+
+    def build_geometry(_, parents, out):
+        nonlocal stage
+        stage = "geometry"
+        geometry = out / "geometry"
+        production_worker(out, [a.profile, geometry, "--geometry-only"])
+        if signature()[0] != geometry_source:
+            raise ValueError("changed geometry inputs")
+        if not (geometry / "SHA256SUMS").is_file() or not (geometry / "master.glb").is_file():
+            raise ValueError("missing geometry stage artifacts")
+
+    def produce(args, parents, out):
+        nonlocal stage
+        stage = "master"
+        command = [a.profile, out / "product", "--count", str(plan.count), "--size",
+                   str(plan.size), "--hero", str(plan.hero)]
+        if workbench:
+            geometry = parents["geometry"] / "geometry"
+            pin = digest(geometry / "SHA256SUMS")
+            if args.render_key != source:
+                raise ValueError("render input digest changed")
+            command.extend(("--geometry", geometry, "--geometry-pin", pin))
+        production_worker(out, command)
+        if (geometry_source, source) != signature():
             raise ValueError("changed production inputs")
 
     def handoff(_, parents, out):
@@ -312,19 +341,24 @@ def execute(a):
         worker("export_views41.py", [product, pin, out / "views"], stop, 900)
         check(product, out / "views", verify(product, pin), pin)
 
+    backend = "local" if female else "builtin"
     tools = [
+        # Keep the geometry tool description independent of the render plan.
+        Tool("build_geometry", "1.0", build_geometry, backend=backend, ram_mib=Plan().ram_mb),
         Tool(
-            "produce",
-            "4.1-study.1",
-            produce,
-            backend="local" if female else "builtin",
-            ram_mib=plan.ram_mb,
+            "produce", "4.1-study.2", produce, params=RenderInput if workbench else Empty,
+            backend=backend, ram_mib=plan.ram_mb,
         ),
         Tool("handoff", "1.0", handoff),
         Tool("export", "4.0", package, ram_mib=512),
     ]
-    nodes = [{"id": "master", "tool": "produce", "retries": 1, "timeout_s": 1860}]
+    # Unqualified legacy CLI keeps its exact master/sprites event and cache contract.
+    # The maintained explicit workbench/Studio route opts into reusable geometry.
+    master_node = {"id": "master", "tool": "produce", "retries": 1, "timeout_s": 1860}
+    nodes = [master_node]
     if workbench:
+        master_node.update(needs=["geometry"], params={"render_key": source})
+        nodes.insert(0, {"id": "geometry", "tool": "build_geometry", "retries": 1, "timeout_s": 1860})
         nodes.append({"id": "handoff", "tool": "handoff", "needs": ["master"], "timeout_s": 60})
     if delivery == "all":
         nodes.append(
@@ -337,7 +371,7 @@ def execute(a):
             root,
             graph,
             tools,
-            source,
+            geometry_source if workbench else source,
             mode="local_only" if female else "no_ai",
             paused=stop.exists,
             recover_cache=workbench,
@@ -347,8 +381,19 @@ def execute(a):
         master = paths["master"] / "product"
         pin = digest(master / "SHA256SUMS")
         record = verify(master, pin)
-        if a.edit and a.edit.read_bytes() != edit_raw:
-            raise ValueError("edit input changed")
+        if workbench:
+            geometry = paths["geometry"] / "geometry"
+            geometry_inventory = digest(geometry / "SHA256SUMS")
+            qa = json.loads((master / "qa.json").read_bytes())
+            if (
+                record.glb != digest(geometry / "master.glb")
+                or qa.get("geometry_inventory_sha256") != geometry_inventory
+            ):
+                raise ValueError("render does not match the verified geometry artifact")
+        if (geometry_source, source) != signature():
+            raise ValueError("production inputs changed after cache check")
+        if record.parameters.receipt() != edit.receipt() or record.plan != plan:
+            raise ValueError("master parameters differ from requested inputs")
         if record.parameters.rig_bones != edit.rig_bones:
             raise ValueError("master rig tier does not match the requested tier")
         if record.parameters.animation != edit.animation:
@@ -374,7 +419,9 @@ def execute(a):
             "handoff": str(artifact),
             "handoff_sha256": handoff_sha,
             "source_key": source,
-            "steps": states,
+            "steps": {k: v for k, v in states.items() if k != "geometry"},
+            "geometry_cache": states["geometry"],
+            "geometry_inventory": geometry_inventory,
             "delivery": delivery,
             **tier,
         }

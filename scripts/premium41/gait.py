@@ -1,10 +1,11 @@
-"""Build closed, in-place humanoid walking cycles with explicit support feet."""
+"""Build humanoid walking cycles with explicit support feet."""
 
 from math import isfinite
 
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from .locomotion import forward_targets, travel_distance
 from .retarget import align, solve
 
 
@@ -32,16 +33,17 @@ def _put(track, index, rotation):
 
 
 def humanoid_walk(
-    ch, *, fps=24, period=1.0, stance_ratio=0.60, stride=1.0, lift=1.0, pelvis_sway=1.0
+    ch, *, fps=24, period=1.0, stance_ratio=0.60, stride=1.0, lift=1.0, pelvis_sway=1.0,
+    motion="in_place", travel_m=None,
 ):
     """Return a new Walk clip for a Y-up, +Z-forward XCE bind rig.
 
     No character preset, mesh, or incoming animation is modified. Period is
     seconds; fps is a target sample rate. Stride, lift and pelvis sway are
     unitless multipliers. Each ground foot stays at the same model-space ankle
-    transform throughout its stance. This is an in-place stepping cycle with
-    zero lateral/forward root motion, not a traveling locomotion clip. A
-    constant vertical pelvis offset leaves room for knee flexion.
+    transform throughout its stance. The default is in-place; explicit travel
+    advances +Z by travel_m per cycle. A constant vertical pelvis offset leaves
+    room for knee flexion.
     """
     if type(fps) is not int or not 12 <= fps <= 60:
         raise ValueError("invalid gait fps")
@@ -50,6 +52,7 @@ def humanoid_walk(
     stride = _number(stride, 0.50, 1.25, "stride")
     lift = _number(lift, 0.50, 1.25, "lift")
     sway = _number(pelvis_sway, 0, 1.25, "pelvis sway")
+    distance = travel_distance(motion, travel_m)
     height = float(ch.height)
     if not isfinite(height) or height <= 0:
         raise ValueError("invalid gait height")
@@ -57,8 +60,18 @@ def humanoid_walk(
     pelvis = _bind(ch, "Pelvis", None)
     frames = round(fps * period)
     time = np.linspace(0, period, frames + 1, dtype=np.float32)
-    phase = np.arange(frames + 1) / frames
-    phase[-1] = 0.0  # Duplicate the boundary pose exactly.
+    unwrapped = np.arange(frames + 1) / frames
+    if distance:
+        # Reserve exact lift-off and touchdown phases, avoiding a low-rate
+        # interpolation from the stationary foot through to a swing-only key.
+        knots = {np.float32(p * period): p for p in unwrapped}
+        for p in (duty, 0.5, duty - 0.5):
+            knots[np.float32(p * period)] = p
+        time = np.array(sorted(knots), dtype=np.float32)
+        unwrapped = np.array([knots[t] for t in time])
+        frames = len(time) - 1
+    phase = unwrapped.copy()
+    phase[-1] = 0.0  # Duplicate the boundary pose relative to the root.
     spin = 2 * np.pi * phase
     root_rotation = Rotation.from_euler(
         "xyz",
@@ -67,6 +80,8 @@ def humanoid_walk(
     )
     root_delta = np.zeros((frames + 1, 3), np.float32)
     root_delta[:, 1] = -0.0065 * height
+    if distance:
+        root_delta[:, 2] = unwrapped * distance
     channels = {"Pelvis": np.float32(root_rotation.as_quat())}
     stance = {}
 
@@ -85,11 +100,14 @@ def humanoid_walk(
         swing = np.maximum(0.0, (cycle - duty) / (1 - duty))
         bump = np.sin(np.pi * swing) ** 3
         sweep = -np.sin(2 * np.pi * swing) * bump
-        # Rest at the bind anchor. The lifted foot sweeps rear then front and
-        # eases back into a stationary plant, without a root-motion translation.
+        # The in-place swing is unchanged. Travel moves the support anchor
+        # only during swing, then solves the leg against the fixed world foot.
         targets = np.broadcast_to(ankle, (frames + 1, 3)).copy()
         targets[:, 1] += height * 0.028 * lift * bump
         targets[:, 2] += height * 0.105 * stride * sweep
+        if distance:
+            _, advance = forward_targets(unwrapped, offset, duty, distance)
+            targets[:, 2] += advance
         world_feet = Rotation.from_euler("x", 10.0 * min(1.0, lift) * sweep, degrees=True)
 
         for key in (upper, hinge, sole):
@@ -106,4 +124,7 @@ def humanoid_walk(
             _put(channels[hinge], i, thigh_world.inv() * knee_world)
             _put(channels[sole], i, knee_world.inv() * world_feet[i])
 
-    return {"time": time, "channels": channels, "root_delta": root_delta, "stance": stance}
+    return {
+        "time": time, "channels": channels, "root_delta": root_delta, "stance": stance,
+        **({"travel_m": distance} if distance else {}),
+    }

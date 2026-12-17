@@ -3,6 +3,8 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from .locomotion import root_relative_loop_error
+
 
 def spring(force, stiffness, damping, limit):
     # Run multiple cycles before sampling the last one to settle the initial transient.
@@ -80,12 +82,15 @@ def stress(ch):
         joint = np.array([np.r_[p, 1.0] for _, p in ch.joints.values()])
         poses = (m @ joint[None, :, :, None])[:, :, :3, 0]
         feet = [i for i, k in enumerate(ch.joints) if k.startswith("Foot")]
-        err = float(np.max(abs(m[-1] - m[0])))
-        if not np.isfinite(m).all() or err > 1e-5:
+        if not np.isfinite(m).all():
+            raise ValueError("non-finite animation matrices")
+        err, travel = root_relative_loop_error(m, clip)
+        if err > 1e-5:
             raise ValueError("loop drift")
         out[name] = {
             "keys": len(m),
             "matrix_loop_max": err,
+            **travel,
             "peak_joint_step_m": float(np.linalg.norm(np.diff(poses, axis=0), axis=2).max()),
             "ankle_range_y_m": np.ptp(poses[:, feet, 1], axis=0).tolist(),
         }

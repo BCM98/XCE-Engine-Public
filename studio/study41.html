@@ -44,6 +44,7 @@ canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:
 <select id="walkPreset" aria-describedby="walkHelp">
 <option value="default" data-walk-key="legacy">Mặc định</option>
 <option value="stance" data-walk-key="stance">Bước tại chỗ · giữ bàn chân</option>
+<option value="travel" data-walk-key="travel">Đi tiến · giữ bàn chân</option>
 </select></label>
 <small id="walkHelp" data-walk-key="hint">Chỉ áp dụng khi dựng lại; hoạt ảnh mẫu gốc không đổi.</small>
 <details id="walkOptions" hidden><summary data-walk-key="advanced">Thông số dáng đi</summary>
@@ -68,13 +69,16 @@ const rigTiers=[20,56,64,96,128,192,256];
 function validRig(value,profile){return rigProfiles.has(profile)&&rigTiers.includes(value)}
 const choices={orbit:'Xoay|Orbit',layer:'Ghép lớp|Layers',portrait:'Chân dung|Portrait',alpha:'Alpha',normals:'Normal',depth:'Độ sâu|Depth',objects:'ID bề mặt|Object ID',parallax:'Thị sai|Parallax'};
 const ranges={wind:['Gió|Wind',0,2],arm:['Tay|Arms',.94,1.06],build:['Bề ngang|Width',.9,1.1],hair_length:['Tóc|Hair',.98,1.14]};
-const walkLabels={"heading":"Chuyển động đi bộ|Walk animation","legacy":"Mặc định|Default","stance":"Bước tại chỗ · giữ bàn chân|In-place walk · planted feet","advanced":"Thông số dáng đi|Walk settings","hint":"Chỉ áp dụng khi dựng lại; hoạt ảnh mẫu gốc không đổi.|Applies to rebuilds only; original sample animation is unchanged.","export":"Xuất preset đi bộ (JSON)|Export walk preset (JSON)","import":"Nạp thông số hoặc preset đi bộ (JSON)|Load settings or walk preset (JSON)","fps":"Khung hình/giây|Frames per second","period":"Thời lượng chu kỳ (giây)|Cycle duration (seconds)","support":"Tỷ lệ chống chân (0–1)|Stance ratio (0–1)","stride":"Hệ số độ dài bước|Stride multiplier","lift":"Hệ số nhấc chân|Foot lift multiplier","sway":"Hệ số chuyển động hông|Pelvis sway multiplier","loaded":"Đã nạp preset đi bộ|Walk preset loaded","invalid":"Preset hoặc thông số không hợp lệ với nhân vật đang chọn.|Invalid preset or settings for the selected character.","invalidValue":"Giá trị nằm ngoài giới hạn.|The value is outside the allowed range."};
+const walkLabels={"heading":"Chuyển động đi bộ|Walk animation","legacy":"Mặc định|Default","stance":"Bước tại chỗ · giữ bàn chân|In-place walk · planted feet","advanced":"Thông số dáng đi|Walk settings","travel":"Đi tiến · giữ bàn chân|Travel walk · planted feet","distance":"Tiến mỗi chu kỳ (m)|Forward distance per cycle (m)","handCurl":"Độ co ngón tay (0–1)|Finger curl (0–1)","hint":"Chỉ áp dụng khi dựng lại; hoạt ảnh mẫu gốc không đổi.|Applies to rebuilds only; original sample animation is unchanged.","export":"Xuất preset đi bộ (JSON)|Export walk preset (JSON)","import":"Nạp thông số hoặc preset đi bộ (JSON)|Load settings or walk preset (JSON)","fps":"Khung hình/giây|Frames per second","period":"Thời lượng chu kỳ (giây)|Cycle duration (seconds)","support":"Tỷ lệ chống chân (0–1)|Stance ratio (0–1)","stride":"Hệ số độ dài bước|Stride multiplier","lift":"Hệ số nhấc chân|Foot lift multiplier","sway":"Hệ số chuyển động hông|Pelvis sway multiplier","loaded":"Đã nạp preset đi bộ|Walk preset loaded","invalid":"Preset hoặc thông số không hợp lệ với nhân vật đang chọn.|Invalid preset or settings for the selected character.","invalidValue":"Giá trị nằm ngoài giới hạn.|The value is outside the allowed range."};
 const walkFields={
  fps:[24,12,60,'fps'],period:[1,.65,3,'period'],stance_ratio:[.6,.5,.8,'support'],
  stride:[1,.5,1.25,'stride'],lift:[1,.5,1.25,'lift'],pelvis_sway:[1,0,1.25,'sway']
 };
+const travelDefault=.10,travelMin=.02,travelMax=.20;
+const travelValue=n=>Number.isFinite(n)&&n>=travelMin&&n<=travelMax;
 const editDefaults={motion_from:null,anatomy:0,wind:1,arm:1,build:1,hair_length:1,color:''};
-const walkProfiles=new Set(['female','male','variant',...Object.keys(real)]);
+const retargetProfiles=new Set(['male','variant',...Object.keys(real)]);
+const walkProfiles=new Set(['female',...retargetProfiles]);
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const owns=(value,key)=>Object.hasOwn(value,key);
 function walkText(key){
@@ -88,9 +92,18 @@ function validWalkValue(key,value){
 function parseAnimation(value){
  if(!record(value)||value.version!=='1.0'||Object.keys(value).some(k=>k!=='version'&&k!=='walk'))throw Error();
  const options=owns(value,'walk')?value.walk:{};
- if(!record(options)||Object.keys(options).some(k=>k!=='style'&&!owns(walkFields,k))||
+ if(!record(options)||Object.keys(options).some(k=>!['style','motion','travel_m','hand_curl'].includes(k)&&!owns(walkFields,k))||
     (owns(options,'style')&&options.style!=='stance'))throw Error();
  const walk={style:'stance'};
+ const motion=owns(options,'motion')?options.motion:'in_place';
+ if(motion==='travel'){
+  if(!owns(options,'travel_m')||!travelValue(options.travel_m))throw Error();
+  Object.assign(walk,{motion,travel_m:options.travel_m})
+ }else if(motion!=='in_place'||owns(options,'travel_m'))throw Error();
+ if(owns(options,'hand_curl')&&options.hand_curl!==null){
+  if(!Number.isFinite(options.hand_curl)||options.hand_curl<.05||options.hand_curl>1)throw Error();
+  walk.hand_curl=options.hand_curl
+ }
  for(const [key,[initial]] of Object.entries(walkFields)){
   const number=owns(options,key)?options[key]:initial;
   if(!validWalkValue(key,number))throw Error();
@@ -106,8 +119,8 @@ function parseEdit(value,profile){
  if(typeof result.color!=='string'||!(/^(#[0-9a-fA-F]{6})?$/).test(result.color)||
     !Number.isFinite(result.anatomy)||result.anatomy<0||result.anatomy>1||
     (result.anatomy!==0&&!['male','variant'].includes(profile))||
-    (result.motion_from!==null&&(!['male','variant'].includes(profile)||
-       !['male','variant'].includes(result.motion_from)||result.motion_from===profile)))throw Error();
+    (result.motion_from!==null&&(!retargetProfiles.has(profile)||
+       !retargetProfiles.has(result.motion_from)||result.motion_from===profile)))throw Error();
  for(const [k,[,min,max]] of Object.entries(ranges)){
   if(!Number.isFinite(result[k])||result[k]<min||result[k]>max||(profile==='creature'&&k!=='wind'&&result[k]!==1))throw Error()
  }
@@ -116,7 +129,8 @@ function parseEdit(value,profile){
  if(result.animation==null)delete result.animation;
  else {
   if(!walkSupported(result))throw Error();
-  result.animation=parseAnimation(result.animation)
+  result.animation=parseAnimation(result.animation);
+  if(result.animation.walk.hand_curl&&(result.rig_bones??20)<56)throw Error()
  }
  return result
 }
@@ -124,10 +138,36 @@ function replaceEdit(next){undo.push(edit);edit=next;redo=[];editRevision++;cont
 function renderWalk(){
  const supported=walkSupported(edit), animation=supported?edit.animation:null;
  $('walkControl').hidden=!supported;$('walkPreset').disabled=!supported;
- $('walkPreset').value=animation?'stance':'default';
+ $('walkPreset').value=animation?(animation.walk.motion==='travel'?'travel':'stance'):'default';
  $('walkOptions').hidden=!animation;$('saveWalk').disabled=!animation;
  const fields=$('walkFields');fields.replaceChildren();
  if(!animation)return;
+ if(animation.walk.motion==='travel'){
+  const label=document.createElement('label'),input=document.createElement('input');
+  label.textContent=walkText('distance');
+  Object.assign(input,{id:'walk-travel_m',type:'number',min:travelMin,max:travelMax,step:'any',value:animation.walk.travel_m});
+  input.onchange=()=>{
+   const value=input.valueAsNumber;
+   if(!travelValue(value)){input.value=String(edit.animation.walk.travel_m);$('msg').textContent=walkText('invalidValue');return}
+   if(value!==edit.animation.walk.travel_m)replaceEdit({...edit,animation:{...edit.animation,walk:{...edit.animation.walk,travel_m:value}}});
+   $('msg').textContent=''
+  };
+  label.append(input);fields.append(label)
+ }
+ if((edit.rig_bones??20)>=56){
+  const label=document.createElement('label'),input=document.createElement('input');
+  label.textContent=walkText('handCurl');
+  Object.assign(input,{id:'walk-hand_curl',type:'number',min:0,max:1,step:.05,value:animation.walk.hand_curl??0});
+  input.onchange=()=>{
+   const value=input.valueAsNumber,walk={...edit.animation.walk};
+   if(!Number.isFinite(value)||value<0||value>1||(value>0&&value<.05)){
+    input.value=String(walk.hand_curl??0);$('msg').textContent=walkText('invalidValue');return
+   }
+   if(value===0)delete walk.hand_curl;else walk.hand_curl=value;
+   replaceEdit({...edit,animation:{...edit.animation,walk}});$('msg').textContent=''
+  };
+  label.append(input);fields.append(label)
+ }
  for(const [key,[,min,max,word]] of Object.entries(walkFields)){
   const label=document.createElement('label'),input=document.createElement('input');
   label.textContent=walkText(word);
@@ -144,9 +184,13 @@ function renderWalk(){
 $('walkPreset').onchange=()=>{
  if(!walkSupported(edit))return;
  const next={...edit};
- if($('walkPreset').value==='stance'){
-  if(!next.animation){next.animation=parseAnimation({version:'1.0'});$('walkOptions').open=true}
- } else delete next.animation;
+ const selected=$('walkPreset').value;
+ if(selected==='stance'||selected==='travel'){
+  const walk={...(next.animation?.walk||{})};
+  if(selected==='travel'){walk.motion='travel';walk.travel_m=walk.travel_m??travelDefault}
+  else{delete walk.motion;delete walk.travel_m}
+  next.animation=parseAnimation({version:'1.0',walk});$('walkOptions').open=true
+ }else delete next.animation;
  if(next.animation!==edit.animation)replaceEdit(next);
  $('msg').textContent=''
 };
@@ -190,7 +234,13 @@ $('rigBones').onchange=()=>{
  const count=Number($('rigBones').value);
  if(!validRig(count,name))return;
  const next={...edit};
- if(count===20)delete next.rig_bones;else next.rig_bones=count;
+ if(count===20){
+  delete next.rig_bones;
+  if(next.animation?.walk.hand_curl){
+   const walk={...next.animation.walk};
+   delete walk.hand_curl;next.animation={...next.animation,walk}
+  }
+ }else next.rig_bones=count;
  replaceEdit(next)
 };
 function select(k,reset=true){
@@ -234,7 +284,9 @@ $('load').onchange=async()=>{
   if(!current())return;
   if(record(object)&&!owns(object,'profile')){
    if(!walkSupported(edit))throw Error();
-   replaceEdit({...edit,animation:parseAnimation(object)});
+   const animation=parseAnimation(object);
+   if(animation.walk.hand_curl&&(edit.rig_bones??20)<56)throw Error();
+   replaceEdit({...edit,animation});
    $('walkOptions').open=true;
    $('msg').textContent=walkText('loaded')
   } else {

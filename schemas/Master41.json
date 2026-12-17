@@ -71,7 +71,9 @@
             {
               "enum": [
                 "male",
-                "variant"
+                "variant",
+                "real-male",
+                "real-female"
               ],
               "type": "string"
             },
@@ -170,6 +172,37 @@
     },
     "WalkPreset": {
       "additionalProperties": false,
+      "allOf": [
+        {
+          "else": {
+            "properties": {
+              "travel_m": {
+                "type": "null"
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "motion": {
+                "const": "travel"
+              }
+            },
+            "required": [
+              "motion"
+            ]
+          },
+          "then": {
+            "properties": {
+              "travel_m": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "travel_m"
+            ]
+          }
+        }
+      ],
       "properties": {
         "fps": {
           "default": 24,
@@ -178,12 +211,35 @@
           "title": "Fps",
           "type": "integer"
         },
+        "hand_curl": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0.05,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hand Curl"
+        },
         "lift": {
           "default": 1.0,
           "maximum": 1.25,
           "minimum": 0.5,
           "title": "Lift",
           "type": "number"
+        },
+        "motion": {
+          "default": "in_place",
+          "enum": [
+            "in_place",
+            "travel"
+          ],
+          "title": "Motion",
+          "type": "string"
         },
         "pelvis_sway": {
           "default": 1.0,
@@ -218,13 +274,26 @@
           "default": "stance",
           "title": "Style",
           "type": "string"
+        },
+        "travel_m": {
+          "anyOf": [
+            {
+              "maximum": 0.2,
+              "minimum": 0.02,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Travel M"
         }
       },
       "title": "WalkPreset",
       "type": "object"
     }
   },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
     "art": {

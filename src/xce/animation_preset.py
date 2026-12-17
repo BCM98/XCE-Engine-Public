@@ -2,11 +2,20 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 
 class WalkPreset(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, frozen=True)
+    model_config = ConfigDict(
+        extra="forbid", strict=True, allow_inf_nan=False, frozen=True,
+        json_schema_extra={
+            "allOf": [{
+                "if": {"required": ["motion"], "properties": {"motion": {"const": "travel"}}},
+                "then": {"required": ["travel_m"], "properties": {"travel_m": {"type": "number"}}},
+                "else": {"properties": {"travel_m": {"type": "null"}}},
+            }],
+        },
+    )
 
     style: Literal["stance"] = "stance"
     fps: int = Field(default=24, ge=12, le=60)
@@ -16,8 +25,23 @@ class WalkPreset(BaseModel):
     lift: float = Field(default=1.0, ge=0.50, le=1.25)
     pelvis_sway: float = Field(default=1.0, ge=0.0, le=1.25)
 
+    motion: Literal["in_place", "travel"] = Field(
+        default="in_place", exclude_if=lambda value: value == "in_place"
+    )
+    travel_m: float | None = Field(
+        default=None, ge=0.02, le=0.20, exclude_if=lambda value: value is None
+    )
+
+    hand_curl: float | None = Field(default=None, ge=0.05, le=1, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def validate_travel(self):
+        if (self.motion == "travel") != (self.travel_m is not None):
+            raise ValueError("travel needs travel_m; in_place does not accept a travel distance")
+        return self
+
     def gait_options(self):
-        return self.model_dump(exclude={"style"})
+        return self.model_dump(exclude={"style", "hand_curl"})
 
 
 class AnimationPreset(BaseModel):

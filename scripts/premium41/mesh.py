@@ -309,7 +309,10 @@ def glb(character, dest):
             sampler.append(
                 {"input": time, "output": acc(values, "VEC3"), "interpolation": "LINEAR"}
             )
-        doc["animations"].append({"name": title, "samplers": sampler, "channels": channels})
+        export = {"name": title, "samplers": sampler, "channels": channels}
+        if "travel_m" in clip:
+            export["extras"] = {"xce_root_motion_m": float(clip["travel_m"])}
+        doc["animations"].append(export)
     data.extend(bytes(-len(data) % 4))
     doc.update(
         asset={"version": "2.0", "generator": "XCE 4.1 study"},

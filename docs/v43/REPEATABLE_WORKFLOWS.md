@@ -59,3 +59,25 @@ vào cũ; không tự chuyển một job cũ sang phiên bản thuật toán m�
 kiểm ZIP ngay tại chỗ với biên nhận CLI đã tin cậy; không giải nén hay phát thử. Đọc
 [quy tắc bằng chứng hiện có](../v42/AI_AGENT_GUIDE.md#5-trạng-thái-kết-quả-và-bằng-chứng)
 về dữ liệu riêng, phạm vi, kiểm mỹ thuật và phát hành.
+
+## Dùng lại GLB khi chỉ đổi cách dựng ảnh
+
+Với luồng bàn giao có `--delivery` và cửa sổ Studio, công đoạn tạo rig, chuyển
+động, GLB và kiểm nhập Godot được lưu riêng khỏi công đoạn dựng ảnh. Đổi số góc
+hoặc độ phân giải trong cùng kho làm việc có thể dùng lại hình 3D; thay preset,
+nguồn, rig hay Godot sẽ dựng lại phần liên quan. `geometry_cache` cho biết
+`EXECUTED`, `CACHED` hoặc `REBUILT`. Đối chiếu `geometry_inventory` và SHA-256
+GLB để chứng minh dùng lại đúng phần hình 3D. Không sao chép cache giữa người
+dùng để thay việc dựng độc lập khi nghiệm thu. Kho cache sẽ lớn hơn do có thêm
+bản hình học kiểm chứng; chỉ lưu trong thư mục riêng được phép.
+
+Ví dụ trên cùng model, cùng rig và cùng kho cục bộ:
+
+```sh
+xce produce male /private/test-store --delivery 3d --rig-bones 56 --count 4 --size 256
+xce produce male /private/test-store --delivery 3d --rig-bones 56 --count 6 --size 512
+```
+
+Lượt hai phải báo `geometry_cache: CACHED` và dựng ảnh mới. Nó không có nghĩa
+là OpenGL không cần thiết, GLB được chứng nhận mỹ thuật, hay mọi cấu hình đều
+nhanh hơn khi dựng mới.
