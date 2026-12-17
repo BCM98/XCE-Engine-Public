@@ -15,7 +15,7 @@ PINS={
     'nsis-common_3.11-1_all.deb':'103a3284c1a5356efa0aba90fdfc391c3cde8e7df8726377cef0f98471584047',
     'xce.ico':'103d23751954131fd554d0b2d20024d45801160e1cd65eb4fbf18f48247f0494',
     'xce-setup.ico':'e175ab3923a9c2a14a4b8e234fe33b6baa99f46271b91973fbc9ee11b62566b4',
-    'public-tree.json':'fd97e24778cf580b3ccfdf6343aa5447f86194dadc0560f8d4177951045aadee',
+    'public-tree.json':'17a77cbd10d36b0f7b4fec6f1de69be708848777aae9f10e2713c27bbaca92c1',
     'Windows-x64.json':'c551310343a5bb5599101a77260d53f6e289f440927732d0ed904381c370c821',
     'windows-external-notices.txt':'eb638bd6dc5bb3b7cd28cfbfee5cf7abe148be89ed1dc3c0e414f95b9195891a',
 }

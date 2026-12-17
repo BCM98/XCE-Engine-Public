@@ -93,7 +93,7 @@ assert.deepEqual([...html.match(/<select id="rigBones"[\s\S]*?<\/select>/)[0].ma
 const script = html.split('<script>').at(-1).split('</script>')[0].split('\ntranslate();')[0];
 const elements = new Map();
 function element(id) {
-  if(!elements.has(id)) elements.set(id, {value:'', getContext(){}, replaceChildren(){}, append(){}});
+  if(!elements.has(id)) elements.set(id, {value:'', dataset:{}, getContext(){}, replaceChildren(){}, append(){}});
   return elements.get(id);
 }
 const context = vm.createContext({
