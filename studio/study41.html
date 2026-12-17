@@ -25,11 +25,19 @@ canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:
 <div id="stage"><canvas id="view"></canvas></div>
 <div class="row"><button id="play">▶</button><input id="track" aria-label="Frame" type="range" min="0" value="0"><span id="idx"></span></div>
 <label><span data-t="Thu phóng|Zoom"></span><output id="scale">100%</output><input id="zoom" type="range" min="50" max="240" value="100"></label>
-<section id="builtPanel" hidden><h3 data-t="Bản 3D vừa dựng|Last rebuilt 3D result"></h3><img id="builtImage" alt="" style="max-width:100%;max-height:260px"><div class="row"><a id="builtView" target="_blank" rel="noopener" data-t="Xem 3D và chuyển động|View live 3D and animation"></a><a id="builtGlb" download="master.glb" data-t="Tải GLB vừa dựng|Download rebuilt GLB"></a><a id="builtHandoff" download="XCE-3D-Handoff.zip" data-t="Tải gói cho Godot / Unity|Download Godot / Unity handoff"></a></div><details><summary data-t="Mã SHA-256 của gói|Package SHA-256"></summary><code id="builtHandoffSha" style="overflow-wrap:anywhere"></code></details></section></article><aside>
+<section id="builtPanel" hidden><h3 data-t="Bản 3D vừa dựng|Last rebuilt 3D result"></h3><p id="builtRigBones" role="status"></p><img id="builtImage" alt="" style="max-width:100%;max-height:260px"><div class="row"><a id="builtView" target="_blank" rel="noopener" data-t="Xem 3D và chuyển động|View live 3D and animation"></a><a id="builtGlb" download="master.glb" data-t="Tải GLB vừa dựng|Download rebuilt GLB"></a><a id="builtHandoff" download="XCE-3D-Handoff.zip" data-t="Tải gói cho Godot / Unity|Download Godot / Unity handoff"></a></div><details><summary data-t="Mã SHA-256 của gói|Package SHA-256"></summary><code id="builtHandoffSha" style="overflow-wrap:anywhere"></code></details></section></article><aside>
 <h3 data-t="Lớp trước · 2D|Front layers · 2D"></h3><div id="layers"></div>
 <h3 data-t="Thông số dựng lại|Rebuild parameters"></h3>
 <small data-t="Khung trên là ảnh dựng sẵn của mẫu gốc. Dùng Dựng bản 3D để xem kết quả mới; nếu chạy độc lập, lưu JSON rồi dựng bằng Factory.|The upper view shows stock images. Build a 3D variant to see changes; in standalone mode, save the JSON and rebuild in Factory."></small>
-<div id="edits"></div><div class="row"><button id="undo">↶</button><button id="redo">↷</button><button id="save">↓ DNA</button></div>
+<div id="edits"></div>
+<div id="rigControl" hidden>
+<label for="rigBones"><span data-xce-key="studio.rigTier">Rig bones</span>
+<select id="rigBones" aria-describedby="rigHelp">
+<option value="20" data-xce-key="studio.rigDefault">20 (default)</option>
+<option value="56">56</option><option value="64">64</option><option value="96">96</option>
+<option value="128">128</option><option value="192">192</option><option value="256">256</option>
+</select></label><small id="rigHelp" data-xce-key="studio.rigHint">Humanoid rebuilds only. Original samples are unchanged.</small>
+</div><div class="row"><button id="undo">↶</button><button id="redo">↷</button><button id="save">↓ DNA</button></div>
 <div id="buildControls" hidden><label for="hardware" data-t="Cấu hình dựng|Build profile"></label><select id="hardware"><option value="AUTO" data-t="Tự động|Auto"></option><option value="XCE_RTX3050_4GB_OPTIMIZED">RTX 3050 / 4 GB</option></select><div class="row"><button id="build3d" data-t="Dựng bản 3D|Build 3D variant"></button><button id="stop3d" disabled data-t="Dừng|Stop"></button></div><small id="buildNote" role="status"></small><p id="missingTools" hidden><a href="../#setupTools" data-t="Mở Launcher để kiểm tra công cụ|Open Launcher to check tools" data-xce-key="ui.externalCheck">Mở Launcher để kiểm tra công cụ</a></p></div><label data-t="Nạp thông số đã lưu|Load saved settings"></label><input id="load" type="file" accept=".json"><small id="msg"></small></aside></main>
 <footer><small data-t="Bản nghiên cứu. Vùng khuất được ước lượng. Lớp chỉ gồm phần nhìn thấy ở góc chính diện.|Study build. Hidden surfaces are estimates. Layers contain visible front pixels only."></small></footer>
 <!--XCE_I18N-->
@@ -42,6 +50,9 @@ let lang=0,name='female',item,undo=[],redo=[],edit,seq=0,clock=null;
 const tx=s=>{const [vi,en=vi]=s.split('|');return window.xcePhrase?window.xcePhrase(en,vi):(s.split('|')[lang]||vi)};
 const titles={female:'Golden Female 001',male:'Golden Male 001',creature:'Golden Creature 001',variant:'Variant 01'};
 const real={'real-female':'ui.realFemale','real-male':'ui.realMale'};let blankPreview=false;
+const rigProfiles=new Set(['male',...Object.keys(real)]);
+const rigTiers=[20,56,64,96,128,192,256];
+function validRig(value,profile){return rigProfiles.has(profile)&&rigTiers.includes(value)}
 const choices={orbit:'Xoay|Orbit',layer:'Ghép lớp|Layers',portrait:'Chân dung|Portrait',alpha:'Alpha',normals:'Normal',depth:'Độ sâu|Depth',objects:'ID bề mặt|Object ID',parallax:'Thị sai|Parallax'};
 const ranges={wind:['Gió|Wind',0,2],arm:['Tay|Arms',.94,1.06],build:['Bề ngang|Width',.9,1.1],hair_length:['Tóc|Hair',.98,1.14]};
 function stopPlay(){clearInterval(clock);clock=null;$('play').textContent='▶'}
@@ -75,8 +86,18 @@ function controls(){
  slider.onchange=()=>{undo.push({...edit});redo=[];edit[k]=+slider.value;controls()};
  label.append(out,slider);$('edits').append(label)
  }
+ const rigSupported=rigProfiles.has(name);
+ $('rigControl').hidden=!rigSupported;
+ $('rigBones').disabled=!rigSupported;$('rigBones').value=String(edit.rig_bones??20);
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
+$('rigBones').onchange=()=>{
+ const count=Number($('rigBones').value);
+ if(!validRig(count,name))return;
+ undo.push({...edit});redo=[];
+ if(count===20)delete edit.rig_bones;else edit.rig_bones=count;
+ controls()
+};
 function select(k,reset=true){
  name=k;blankPreview=!pack[k]&&!!real[k];item=blankPreview?{...(pack.male||Object.values(pack)[0]),edit:{...(pack.male||Object.values(pack)[0]).edit,profile:k}}:pack[k];if(reset||!edit){edit={...item.edit};undo=[];redo=[]}
  $('realStatus').hidden=!real[k];
@@ -86,7 +107,7 @@ function select(k,reset=true){
  for(let key of item.meta.materials.slice(1)){
  let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=key;c.checked=true;
  c.onchange=()=>{$('mode').value='layer';mode()};l.append(c,' '+key);$('layers').append(l)}
- $('info').textContent=blankPreview?'':[item.source,window.xceT?.('studio.boneCount',{count:item.bones})||item.bones+tx(' xương| bones'),item.parts+' mesh',item.meta.views.length+tx(' hướng| views')].join('\n');
+ $('info').textContent=blankPreview?'':[item.source,window.xceT?.('studio.boneCount',{count:item.bones})||item.bones+tx(' xương| bones'),item.parts+' mesh',window.xceT?.('launcher.viewsCount',{count:item.meta.views.length})||item.meta.views.length+(lang===0?' góc nhìn':' views')].join('\n');
  $('glb').hidden=blankPreview;$('glb').href=k+'/master.glb';
  $('qa').hidden=!hasQA||blankPreview;if(!$('qa').hidden)$('qa').href=k+'/qa.json';
  const hero=!blankPreview&&item.meta.hero;
@@ -105,7 +126,9 @@ $('undo').onclick=()=>{redo.push(edit);edit=undo.pop();controls()};
 $('redo').onclick=()=>{undo.push(edit);edit=redo.pop();controls()};
 $('save').onclick=()=>save('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(edit)),name+'.json');
 $('load').onchange=async()=>{try{let file=$('load').files[0];if(file.size>2048)throw Error();let obj=JSON.parse(await file.text());
- if(obj.profile!==name||obj.color!==item.edit.color||Object.keys(obj).sort().join()!==Object.keys(item.edit).sort().join())throw Error();
+ const keys=value=>Object.keys(value).filter(key=>key!=='rig_bones').sort().join();
+ if(obj.profile!==name||obj.color!==item.edit.color||keys(obj)!==keys(item.edit)||
+    (Object.hasOwn(obj,'rig_bones')&&!validRig(obj.rig_bones,name)))throw Error();
  for(const [k,[,min,max]] of Object.entries(ranges))if(!Number.isFinite(obj[k])||obj[k]<min||obj[k]>max||(name==='creature'&&k!=='wind'&&obj[k]!==1))throw Error();
  undo.push(edit);edit=obj;redo=[];controls();$('msg').textContent='OK'}catch{$('msg').textContent=tx('Tệp không hợp lệ|Invalid file')}};
 const localStudio = window.location.protocol==='http:' &&
@@ -141,6 +164,8 @@ function showBuild(state){
      $('builtView').hidden=!state.viewer;
    }
    $('builtHandoffSha').textContent=job.handoff_sha256;
+   $('builtRigBones').textContent=Number.isInteger(job.rig_bones)&&job.rig_bones>0?
+     (window.xceT?.('studio.verifiedBones',{count:job.rig_bones})||job.rig_bones+tx(' xương đã xác minh| verified bones')):'';
    $('builtPanel').hidden=false;
  }else {
    $('builtPanel').hidden=true;
@@ -165,10 +190,11 @@ async function runStudio(action,payload){
  }
 }
 $('build3d').onclick=async()=>{
+ const selection={edit:{...edit},hardware:$('hardware').value};
  const preflight=await studioCall('tools-status',{workflow:'character'}).catch(()=>null);
  if(!preflight?.ready){$('missingTools').hidden=false;$('buildNote').textContent=window.xceT?.('ui.notAgentReady')||'Required tools are not ready.';return}
  $('missingTools').hidden=true;
- await runStudio('studio-build',{edit:{...edit},hardware:$('hardware').value});
+ await runStudio('studio-build',selection);
 };
 $('stop3d').onclick=()=>runStudio('studio-stop');
 translate();

@@ -41,6 +41,12 @@ Requirements: Python 3.12, Godot 4.7.2, a Linux OpenGL 3.3/EGL-compatible sessio
 
 The production JSON provides the master directory, inventory hash, GLB and handoff hashes. Run **xce master3d MASTER_DIRECTORY --sha256 INVENTORY_HASH** to verify. Use an isolated workspace; do not overwrite source inputs. Use **python -m pytest -q** after installing pytest and jsonschema to run the included public-source checks.
 
+### Rig tiers (source builds only)
+
+Use `--rig-bones 20` (the original rig), `56`, `64`, `96`, `128`, `192` or `256` when building a human preset. Omitting it preserves the original rig: 20 joints for humans and 7 for the creature. The creature does not accept an explicit human tier. These are actual joints in the exported GLB skin, not animation-track or vertex counts. The added joints have skin weights and can be posed in an editor; existing XCE clips keep their original motion. Higher tiers add more joints and can increase file size and playback work. The already-published Windows preview.5 and macOS preview.4 do not include these options.
+
+    xce produce real-female /path/outside/source/female56 --rig-bones 56 --delivery 3d --count 4 --size 256
+
 ## Local browser Studio (optional)
 
 Use a Git checkout for this builder; the source ZIP alone is sufficient for the CLI, not the Studio assembler. Build the four sample masters from this exact source, each in a separate workspace (profiles **male**, **creature**, **real-female**, **real-male**; flags as above). Copy each receipt's **master** directory to an independent sample root under the corresponding profile name. Copy only your own generated masters with their **SHA256SUMS**, not personal input files. The separate high-resolution PNG download is optional: add `--hero 2048` when building a sample to include it.

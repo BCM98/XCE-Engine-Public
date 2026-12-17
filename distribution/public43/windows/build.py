@@ -15,7 +15,7 @@ PINS={
     'nsis-common_3.11-1_all.deb':'103a3284c1a5356efa0aba90fdfc391c3cde8e7df8726377cef0f98471584047',
     'xce.ico':'103d23751954131fd554d0b2d20024d45801160e1cd65eb4fbf18f48247f0494',
     'xce-setup.ico':'e175ab3923a9c2a14a4b8e234fe33b6baa99f46271b91973fbc9ee11b62566b4',
-    'public-tree.json':'d5797a49677337974c46db4a8c8641b43a4d996af17993936d09021605b78b59',
+    'public-tree.json':'59e6074a571ad3f00b02f0ba4f10ec887c6e341e6b3206a877909200b035f057',
     'Windows-x64.json':'c551310343a5bb5599101a77260d53f6e289f440927732d0ed904381c370c821',
     'windows-external-notices.txt':'eb638bd6dc5bb3b7cd28cfbfee5cf7abe148be89ed1dc3c0e414f95b9195891a',
 }
@@ -54,7 +54,7 @@ def verify_base(source,commit,tree_pin):
     else:
         require(git('rev-parse','HEAD')==commit,'wrong git commit')
     public = read_json(check_file(HERE/'public-tree.json'))
-    require(len(public)==137, 'public tree size')
+    require(len(public)==139, 'public tree size')
     tracked={}
     for row in git('ls-tree','-rz','HEAD').strip('\0').split('\0'):
         meta,name=row.split('\t',1)

@@ -17,6 +17,7 @@ from premium41.motion import animate, contacts, stress
 from premium41.realhuman import REAL_PROFILES, licensed, shape
 from premium41.outputs import render
 from premium41.retarget import transfer
+from premium41.rig_tiers import TIERS, expand_rig
 from reference import RULES, dump
 from sheets30 import external
 
@@ -93,7 +94,7 @@ def build(target, edit, plan, reference=None, pin=None, config=None, models=None
             ROOT / "adapters/godot/read_master41.gd",
         ]
     }
-    key = fingerprint([RECIPE, source, edit.model_dump(), plan.model_dump(), code])
+    key = fingerprint([RECIPE, source, edit.receipt(), plan.model_dump(), code])
     target = external(target)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         out = Path(tmp) / "result"
@@ -114,9 +115,11 @@ def build(target, edit, plan, reference=None, pin=None, config=None, models=None
         else:
             animate(ch, edit.wind)
         physics = contacts(ch)
+        if edit.rig_bones not in (None, 20):
+            expand_rig(ch, edit.rig_bones)
         loops = stress(ch)
-        glb(ch, out / "master.glb")
         geometry = ch.qa()
+        glb(ch, out / "master.glb")
         built = time.perf_counter()
         godot(out)
         imported = time.perf_counter()
@@ -182,10 +185,12 @@ if __name__ == "__main__":
     parser.add_argument("--hero", type=int, default=0)
     parser.add_argument("--count", type=int, default=32)
     parser.add_argument("--size", type=int, default=512)
+    parser.add_argument("--rig-bones", type=int, choices=TIERS)
     a = parser.parse_args()
     edit = Edit.model_validate(read(a.edit)) if a.edit else Edit(profile=a.profile)
     if edit.profile != a.profile:
         parser.error("wrong profile")
+    edit = edit.with_rig_bones(a.rig_bones)
     print(
         build(
             a.target,

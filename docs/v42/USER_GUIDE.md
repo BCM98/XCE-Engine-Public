@@ -29,6 +29,20 @@ Make a local copy of the Three.js r187 runtime. Its npm integrity is in **adapte
 
 Use the URL printed by Launcher on that same device. Never share the local session address or expose the service remotely. Launcher, Studio and the live GLB viewer provide Vietnamese, English and Simplified Chinese. Godot, Python and Three.js are not bundled here; Node.js is not needed at runtime. No Blender or account/model is needed for Real Human. If the Windows tool setup is used in compatible source environments, the user must explicitly consent before any download; that path has not been run natively.
 
+## Rig tiers for humanoid rebuilds
+
+Trong Studio, chọn một mẫu người rồi chọn **Số xương của rig** trước khi bấm
+**Dựng bản 3D**. Mức mặc định là **20**. Có thể chọn **56, 64, 96, 128, 192 hoặc 256**
+cho lần dựng mới. Mẫu gốc tải xuống không đổi. Bộ chọn không áp dụng cho mẫu sinh
+vật (giữ rig gốc 7 xương). Khung kết quả chỉ báo số xương sau khi kiểm GLB; số xương
+không chứng minh chất lượng biến dạng, chuyển động hoặc tương thích engine.
+
+For a Studio job, the optional integer `edit.rig_bones` accepts
+`20`, `56`, `64`, `96`, `128`, `192` or `256` for a supported humanoid profile.
+Omit it for the previous default behavior; use a different supported value to
+request a new rig. Creature jobs must omit this field. The ready result reports
+`rig_bones` from the verified GLB, not the number requested by the client.
+
 ## Known limits and rights
 
 Cloud Linux/generic graphics only for current runtime evidence; native Windows, RTX, Unity import, packaging and code signing are **NOT RUN** for this source preview. Art still needs review, especially soft garments/hair and skin anatomy. Clips are baked, not a runtime cloth simulation. No claim of a supported production release. See [notices](THIRD_PARTY_NOTICES.md) and the [AI Agent guide](docs/v42/AI_AGENT_GUIDE.md). AST is separate.

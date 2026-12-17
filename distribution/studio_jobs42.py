@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import secrets
+import struct
 from pathlib import Path
 
 from manage import safe, save, sha
@@ -27,13 +28,47 @@ def settings(payload, *, factory=False):
         raise ValueError("invalid hardware policy")
     data = payload["edit"]
     allowed = ({"male", "variant", "creature"} if factory else {"male", "creature"}) | REAL
-    if not isinstance(data, dict) or data.get("profile") not in allowed:
+    profile = data.get("profile") if isinstance(data, dict) else None
+    if not isinstance(profile, str) or profile not in allowed:
         raise ValueError("unsupported Studio sample")
-    from premium41.master import Edit
+    from premium41.master import Edit, RIG_BONE_TIERS
 
+    if "rig_bones" in data:
+        count = data["rig_bones"]
+        if profile == "creature" or type(count) is not int or count not in RIG_BONE_TIERS:
+            raise ValueError("unsupported Studio rig tier")
     edit = Edit.model_validate(data)
     edit.apply({key: 1.0 for key in ("arm", "build", "length")})
+    # Keep Python-mode default values so legacy Studio job IDs do not change.
     return edit.model_dump(), preset
+
+
+def checked_rig_count(path: Path, skeleton: dict) -> int:
+    # Verify actual GLB skin joints against the already integrity-checked master.
+    path = safe(path)
+    if not isinstance(skeleton, dict) or not 1 <= len(skeleton) <= 256:
+        raise ValueError("invalid master skeleton")
+    with path.open("rb") as f:
+        header = f.read(20)
+        if len(header) != 20:
+            raise ValueError("invalid GLB header")
+        magic, version, total, length, kind = struct.unpack("<4sIIII", header)
+        if (magic != b"glTF" or version != 2 or total != path.stat().st_size
+                or not 0 < length <= total - 20 or total > MAX_ASSET_BYTES or kind != 0x4E4F534A):
+            raise ValueError("invalid GLB JSON chunk")
+        gltf = json.loads(f.read(length))
+    skins, nodes = gltf["skins"], gltf["nodes"]
+    if not isinstance(skins, list) or len(skins) != 1 or not isinstance(nodes, list):
+        raise ValueError("invalid Studio skin")
+    joints = skins[0]["joints"]
+    if (not isinstance(joints, list) or len(joints) != len(skeleton)
+            or any(type(j) is not int or not 0 <= j < len(nodes) for j in joints)
+            or len(set(joints)) != len(joints)):
+        raise ValueError("GLB joint count does not match master")
+    names = [nodes[j]["name"] for j in joints]
+    if any(not isinstance(n, str) for n in names) or set(names) != set(skeleton):
+        raise ValueError("GLB joint names do not match master")
+    return len(joints)
 
 
 class StudioJob:
@@ -100,6 +135,7 @@ class StudioJob:
             "handoff_sha256": self.result["XCE-3D-Handoff.zip"][1],
             "steps": self.steps,
             "elapsed_seconds": self.elapsed,
+            "rig_bones": self.rig_bones,
         }
 
     def verify(self):
@@ -136,6 +172,9 @@ class StudioJob:
             raise ValueError("untrusted handoff")
         if opened["master"]["parameters"] != self.edits or opened["sha256"] != receipt["glb"]:
             raise ValueError("result does not match preset")
+        self.rig_bones = checked_rig_count(master / "master.glb", opened["master"]["skeleton"])
+        if "rig_bones" in self.edits and self.rig_bones != self.edits["rig_bones"]:
+            raise ValueError("result rig does not match preset")
         result = {}
         for key, name in ASSETS.items():
             if (

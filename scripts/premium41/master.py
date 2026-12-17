@@ -2,15 +2,17 @@
 
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from xce.assets import digest, fingerprint
 from xce.contracts import ID, CharacterSpec, Hash
 
 ROOT = Path(__file__).resolve().parents[2]
 RECIPE = json.loads((ROOT / "recipes/production41.json").read_text())
+RigBoneTier = Literal[20, 56, 64, 96, 128, 192, 256]
+RIG_BONE_TIERS = get_args(RigBoneTier)
 
 
 class Strict(BaseModel):
@@ -42,6 +44,31 @@ class Edit(Strict):
     build: float = Field(default=1, ge=0.9, le=1.1)
     hair_length: float = Field(default=1, ge=0.98, le=1.14)
     color: str = Field(default="", pattern=r"^(#[0-9a-fA-F]{6})?$")
+    rig_bones: RigBoneTier | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @field_validator("rig_bones", mode="before")
+    @classmethod
+    def validate_rig_tier_type(cls, value):
+        if value is not None and type(value) is not int:
+            raise ValueError("rig_bones must be an integer")
+        return value
+
+    @model_validator(mode="after")
+    def validate_rig_tier_profile(self):
+        if self.rig_bones is not None and self.profile == "creature":
+            raise ValueError("rig_bones only applies to humanoids")
+        return self
+
+    def receipt(self):
+        """Return stable edit parameters; the legacy profile tier stays implicit."""
+        return self.model_dump(mode="json")
+
+    def with_rig_bones(self, bones: int | None):
+        if bones is None:
+            return self
+        if self.rig_bones is not None and self.rig_bones != bones:
+            raise ValueError("--rig-bones does not match the edit JSON tier")
+        return type(self).model_validate({**self.receipt(), "rig_bones": bones})
 
     def apply(self, config):
         values = dict(config)
@@ -92,6 +119,11 @@ class Master(Strict):
     def validate_links(self):
         if not self.geometry or not self.motion or len(self.render["views"]) != self.plan.count:
             raise ValueError("incomplete assets")
+        if (
+            self.parameters.rig_bones is not None
+            and len(self.skeleton) != self.parameters.rig_bones
+        ):
+            raise ValueError("skeleton size does not match rig_bones")
         if any(k not in self.skeleton for k, _ in self.sockets.values()):
             raise ValueError("socket missing binding")
         if self.character_id != self.parameters.profile or self.formula != RECIPE["id"]:

@@ -14,7 +14,8 @@ from importlib.metadata import distributions
 from pathlib import Path
 from zipfile import BadZipFile
 
-from premium41.master import ROOT, Edit, Plan, inventory, verify
+from premium41.master import RIG_BONE_TIERS, ROOT, Edit, Plan, inventory, verify
+from pydantic import ValidationError
 
 from xce.assets import digest, fingerprint
 from xce.handoff42 import ARCHIVE
@@ -80,6 +81,35 @@ def check(master, views, record=None, pin=None):
     }
 
 
+class EditInputError(ValueError):
+    """Safe, generic edit-validation message for the CLI."""
+
+
+def resolve_edit(profile, raw, rig_bones=None):
+    try:
+        edit = Edit.model_validate_json(raw) if raw is not None else Edit(profile=profile)
+    except ValidationError as exc:
+        raise EditInputError(
+            "Invalid edit JSON. rig_bones must be an allowed integer and can only be used for humanoids."
+        ) from exc
+    if edit.profile != profile:
+        raise EditInputError("Edit JSON profile does not match the selected profile.")
+    if rig_bones is None:
+        return edit, raw
+    try:
+        resolved = edit.with_rig_bones(rig_bones)
+    except ValidationError as exc:
+        raise EditInputError(
+            "Choose an allowed humanoid rig tier; creatures use their default rig."
+        ) from exc
+    except ValueError as exc:
+        raise EditInputError("--rig-bones must match rig_bones in the edit JSON.") from exc
+    # A matching explicit value needs no rewrite of the already verified input file.
+    if edit.rig_bones == rig_bones:
+        return resolved, raw
+    return resolved, resolved.model_dump_json().encode("utf-8")
+
+
 def broken(stage, exc):
     # Keep temporary paths, command tokens, and private input contents out of the status.
     notes = {
@@ -90,7 +120,11 @@ def broken(stage, exc):
         "cache": "Check the private cache status. If busy, retry after the active build.",
     }
     print(
-        json.dumps({"error": type(exc).__name__, "stage": stage, "message": notes[stage]}),
+        json.dumps({
+            "error": type(exc).__name__,
+            "stage": stage,
+            "message": str(exc) if isinstance(exc, EditInputError) else notes[stage],
+        }),
         file=sys.stderr,
     )
 
@@ -124,6 +158,8 @@ def execute(a):
     for path in (a.reference, a.models, a.config, a.edit):
         if path and (root.is_relative_to(path.resolve()) or path.resolve().is_relative_to(root)):
             raise ValueError("store overlaps source")
+    edit_raw = a.edit.read_bytes() if a.edit else None
+    edit, resolved_raw = resolve_edit(a.profile, edit_raw, getattr(a, "rig_bones", None))
     female = a.profile == "female"
     real_head = None
     if a.profile in ("real-female", "real-male"):
@@ -136,10 +172,6 @@ def execute(a):
     if (female and not all(options)) or (not female and any(options)):
         raise ValueError("reference, pin, config and models required exclusively for female")
     plan = Plan(count=a.count, size=a.size, hero=a.hero)
-    edit_raw = a.edit.read_bytes() if a.edit else None
-    edit = Edit.model_validate_json(edit_raw) if a.edit else Edit(profile=a.profile)
-    if edit.profile != a.profile:
-        raise ValueError("profile mismatch")
     godot = executable("godot")
     if not godot:
         raise ValueError("Godot required")
@@ -167,7 +199,7 @@ def execute(a):
             {
                 "contract": "xce-workbench.1",
                 "plan": plan.model_dump(),
-                "edits": edit.model_dump(),
+                "edits": edit.receipt(),
                 "edit_file": digest(a.edit) if a.edit else None,
                 "source_modules": sources,
                 "profile": profile,
@@ -242,13 +274,13 @@ def execute(a):
                     a.models,
                 ]
             )
-        if edit_raw is None:
+        if resolved_raw is None:
             worker("produce41.py", args, stop, 1800)
         else:
-            # The renderer consumes the exact bytes used to validate the settings, not a live file.
+            # Pass the resolved and validated edit, never a live user input file.
             with tempfile.TemporaryDirectory(dir=out.parent) as work:
                 edit_copy = Path(work) / "edit.json"
-                edit_copy.write_bytes(edit_raw)
+                edit_copy.write_bytes(resolved_raw)
                 worker("produce41.py", [*args, "--edit", edit_copy], stop, 1800)
         if source != signature():
             raise ValueError("changed production inputs")
@@ -304,11 +336,14 @@ def execute(a):
         record = verify(master, pin)
         if a.edit and a.edit.read_bytes() != edit_raw:
             raise ValueError("edit input changed")
+        if record.parameters.rig_bones != edit.rig_bones:
+            raise ValueError("master rig tier does not match the requested tier")
         if record.render["renderer"] != renderer["GL_RENDERER"]:
             raise ValueError("render backend changed")
+        tier = {"rig_bones": len(record.skeleton)} if edit.rig_bones is not None else {}
         if not workbench:
             stage = "sprites"
-            return check(master, paths["sprites"] / "views", record, pin)
+            return {**check(master, paths["sprites"] / "views", record, pin), **tier}
         stage = "handoff"
         artifact = paths["handoff"] / ARCHIVE
         handoff_sha = verify_handoff(artifact, source, pin, record.glb)
@@ -324,6 +359,7 @@ def execute(a):
             "source_key": source,
             "steps": states,
             "delivery": delivery,
+            **tier,
         }
         if "sprites" in paths:
             stage = "sprites"
@@ -343,7 +379,7 @@ def execute(a):
         return None
 
 
-if __name__ == "__main__":
+def make_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=["male", "variant", "creature", "real-female", "real-male"])
     parser.add_argument("store", type=Path)
@@ -354,6 +390,10 @@ if __name__ == "__main__":
     parser.add_argument("--size", type=int, default=512)
     parser.add_argument("--hero", type=int, default=0)
     parser.add_argument(
+        "--rig-bones", type=int, choices=RIG_BONE_TIERS,
+        help="override the humanoid rig tier; default rigs remain unchanged",
+    )
+    parser.add_argument(
         "--delivery",
         choices=("all", "3d"),
         help="3d exports an engine handoff; all also exports sprites (omit for legacy output)",
@@ -363,8 +403,12 @@ if __name__ == "__main__":
         action="store_true",
         help="use an independent run directory instead of reusing cache",
     )
+    return parser
+
+
+if __name__ == "__main__":
     try:
-        result = execute(parser.parse_args())
+        result = execute(make_parser().parse_args())
         if result is None:
             sys.exit(2)
         print(json.dumps(result))

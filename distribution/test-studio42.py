@@ -183,6 +183,13 @@ def browser_smoke(url, executable, wanted_hash):
             page.goto(url + "demo/Studio.html")
             page.locator("#view[data-frame]").wait_for()
             page.locator("#build3d:visible").wait_for()
+            page.locator("#rigBones:visible").wait_for()
+            assert page.locator("#rigBones").input_value() == "20"
+            page.select_option("#rigBones", "56")
+            page.click("#preset-creature")
+            assert not page.locator("#rigBones").is_visible()
+            page.click("#preset-male")
+            assert page.locator("#rigBones").input_value() == "20"
             page.eval_on_selector(
                 "#build",
                 """slider => {
@@ -196,6 +203,10 @@ def browser_smoke(url, executable, wanted_hash):
                 page.click("#builtGlb")
             raw = Path(item.value.path()).read_bytes()
             assert decode_glb(raw) and hashlib.sha256(raw).hexdigest() == wanted_hash
+            count = struct.unpack_from("<I", raw, 12)[0]
+            gltf = json.loads(raw[20 : 20 + count])
+            expected = str(len(gltf["skins"][0]["joints"])) + " "
+            assert page.locator("#builtRigBones").inner_text().startswith(expected)
             with page.expect_download() as pack:
                 page.click("#builtHandoff")
             with ZipFile(pack.value.path()) as archive:
