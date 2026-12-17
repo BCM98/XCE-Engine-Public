@@ -227,12 +227,15 @@ def human(d, s=None, look="legacy", real_profile=None):
     for i in range(11):
         a = (i - 5) / 5
         length = d["length"] - 0.098 * abs(a) + 0.018 * np.sin(i * 4)
+        taper = length - 0.035
+        # Keep the sweep rings ordered when the Real Human hair slider shortens a tress.
+        bend = min(0.356, taper - 0.005) if real_profile else 0.356
         rows = [
             (0.049, a * 0.036, -0.042, 0.016, 0.018),
             (0.14, a * 0.046, -0.059, 0.014, 0.024),
             (0.242, a * 0.05, -0.099, 0.014, 0.02),
-            (0.356, a * 0.053, -0.121, 0.012, 0.014),
-            (length - 0.035, a * 0.04, -0.146, 0.008, 0.009),
+            (bend, a * 0.053, -0.121, 0.012, 0.014),
+            (taper, a * 0.04, -0.146, 0.008, 0.009),
             (length, a * 0.037, -0.143, 0.001, 0.001),
         ]
         if d.get("tie"):

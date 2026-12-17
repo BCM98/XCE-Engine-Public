@@ -34,7 +34,13 @@
 const $=s=>document.getElementById(s);const phrase=(en,vi)=>window.xcePhrase(en,vi);
 async function call(k,payload){const headers={'X-XCE':'42'};if(payload)headers['Content-Type']='application/json';return (await fetch(k,{method:'POST',headers,body:payload?JSON.stringify(payload):undefined})).json()}
 async function execute(k,payload){const r=await call(k,payload);$('out').textContent=JSON.stringify(r,null,2);if(k==='quit'&&!r.error){clearInterval(timer);document.body.textContent=phrase('Launcher closed','Đã đóng trình khởi chạy')}}
-async function refresh(){let x=await call('status');renderUpdates(x.updates);$('version').textContent=x.version+' · '+x.modules.join(' / ');$('state').textContent=x.running?phrase('Rendering','Đang dựng'):x.exit===null?phrase('Ready','Sẵn sàng'):x.exit===0?phrase('Completed','Đã dựng xong'):phrase('Stopped · check logs','Đã dừng · xem nhật ký');$('importModels').hidden=!x.modules.includes('AI');$('factory').hidden=!x.modules.includes('FACTORY');$('studio').hidden=!x.modules.includes('STUDIO');$('build').disabled=x.running;const ready=x.factory?.state==='ready'&&/^[a-f0-9]{64}\/$/.test(x.factory.directory);$('factoryHandoff').hidden=!ready;$('factoryCache').textContent=ready?((Object.values(x.factory.steps).every(s=>s==='CACHED')?(phrase('Verified cache','Dùng lại cache đã kiểm')+' · '):'')+x.factory.elapsed_seconds.toFixed(1)+' s'):'';if(ready)$('factoryHandoff').href='studio-assets/'+x.factory.directory+'XCE-3D-Handoff.zip?download';}
+function jobStatusKey(x){
+ if(x.running)return 'launcher.rendering';
+ if(x.exit===null)return 'launcher.ready';
+ if(x.job_state==='stopped'||x.exit!==0)return 'launcher.stopped';
+ return x.job_state==='ready'?'launcher.completed':'launcher.resultInvalid';
+}
+async function refresh(){let x=await call('status');renderUpdates(x.updates);$('version').textContent=x.version+' · '+x.modules.join(' / ');$('state').textContent=window.xceT(jobStatusKey(x));$('importModels').hidden=!x.modules.includes('AI');$('factory').hidden=!x.modules.includes('FACTORY');$('studio').hidden=!x.modules.includes('STUDIO');$('build').disabled=x.running;const ready=x.factory?.state==='ready'&&/^[a-f0-9]{64}\/$/.test(x.factory.directory);$('factoryHandoff').hidden=!ready;$('factoryCache').textContent=ready?((Object.values(x.factory.steps).every(s=>s==='CACHED')?(phrase('Verified cache','Dùng lại cache đã kiểm')+' · '):'')+x.factory.elapsed_seconds.toFixed(1)+' s'):'';if(ready)$('factoryHandoff').href='studio-assets/'+x.factory.directory+'XCE-3D-Handoff.zip?download';}
 document.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>execute(b.dataset.job));$('build').onclick=async()=>{
  const checked=await call('tools-status',{workflow:'factory'}).catch(()=>null);
  if(!checked?.ready){toolResult=checked; if(checked) renderTools(); else $('toolsReady').textContent=window.xceT('ui.notAgentReady');$('setupTools').scrollIntoView({block:'nearest'});return;}

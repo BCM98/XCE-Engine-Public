@@ -118,9 +118,14 @@ def matte(src: Image.Image, spec: JobSpec, stage: Path, mask_path: Path | None):
     despill = "not-applicable"
     if mask_path:
         with Image.open(mask_path, formats=["PNG", "TIFF", "WEBP"]) as m:
-            if m.size != src.size or m.mode not in ("L", "1") or getattr(m, "n_frames", 1) != 1:
+            if m.mode not in ("L", "1") or getattr(m, "n_frames", 1) != 1:
                 raise ValueError("single matching grayscale mask required")
-            alpha = ImageChops.multiply(alpha, m.convert("L"))
+            if sorted(m.size) != sorted(src.size):
+                raise ValueError("single matching grayscale mask required")
+            with ImageOps.exif_transpose(m) as oriented:
+                if oriented.size != src.size:
+                    raise ValueError("single matching grayscale mask required")
+                alpha = ImageChops.multiply(alpha, oriented.convert("L"))
             method = "supplied-grayscale"
     elif spec.key:
         key = ImageColor.getrgb(spec.key)

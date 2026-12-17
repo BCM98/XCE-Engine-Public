@@ -100,6 +100,13 @@ class Workspace:
         if key.startswith("updates-"):
             return self.updates.action(key, payload, busy)
         if key == "status":
+            factory = self.factory.status() if self.factory else None
+            job_state = None
+            if self.proc is not None:
+                if self.factory and self.factory.proc is self.proc:
+                    job_state = factory["state"]
+                elif self.studio and self.studio.proc is self.proc:
+                    job_state = self.studio.status()["state"]
             return {
                 "version": self.info["commit"][:10],
                 "modules": self.info["modules"],
@@ -107,7 +114,8 @@ class Workspace:
                 "running": busy,
                 "updates": self.updates.status(busy),
                 "exit": self.proc.returncode if self.proc else None,
-                "factory": self.factory.status() if self.factory else None,
+                "factory": factory,
+                "job_state": job_state,
             }
         if key == "studio-status":
             supported = {"STUDIO", "FACTORY"} <= set(self.info["modules"])

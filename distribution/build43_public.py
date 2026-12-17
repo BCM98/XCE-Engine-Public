@@ -34,8 +34,10 @@ def studio(app, assets):
             raise ValueError("changed demo")
         output = app / "demo" / name
         output.mkdir(parents=True)
-        for f in ("master.glb", "qa.json", "native.png"):
+        for f in ("master.glb", "qa.json"):
             shutil.copy2(folder / f, output / f)
+        if m["render"].get("hero"):
+            shutil.copy2(folder / "native.png", output / "native.png")
         images = {
             p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
             for p in folder.glob("*.png")

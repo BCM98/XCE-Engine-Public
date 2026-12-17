@@ -87,7 +87,12 @@ function select(k,reset=true){
  let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=key;c.checked=true;
  c.onchange=()=>{$('mode').value='layer';mode()};l.append(c,' '+key);$('layers').append(l)}
  $('info').textContent=blankPreview?'':[item.source,window.xceT?.('studio.boneCount',{count:item.bones})||item.bones+tx(' xương| bones'),item.parts+' mesh',item.meta.views.length+tx(' hướng| views')].join('\n');
- $('glb').hidden=blankPreview;$('native').hidden=blankPreview;$('glb').href=k+'/master.glb';if(hasQA&&!blankPreview)$('qa').href=k+'/qa.json';else $('qa').hidden=true;$('native').href=k+'/native.png';$('native').textContent='PNG · '+item.meta.hero.px;
+ $('glb').hidden=blankPreview;$('glb').href=k+'/master.glb';
+ $('qa').hidden=!hasQA||blankPreview;if(!$('qa').hidden)$('qa').href=k+'/qa.json';
+ const hero=!blankPreview&&item.meta.hero;
+ $('native').hidden=!hero;
+ if(hero){$('native').href=k+'/native.png';$('native').textContent='PNG · '+hero.px}
+ else $('native').removeAttribute('href');
  $('load').value='';$('msg').textContent='';controls();mode()
 }
 function translate(){const value=$('mode').value, frame=$('track').value;window.xceLocalePaint?.();document.querySelectorAll('[data-t]').forEach(x=>x.textContent=tx(x.dataset.t));select(name,false);if(value&&[...$('mode').options].some(x=>x.value===value)){$('mode').value=value;mode();$('track').value=Math.min(+frame,+$('track').max);paint()}}

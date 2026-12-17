@@ -39,7 +39,7 @@ The production JSON provides the master directory, inventory hash, GLB and hando
 
 ## Local browser Studio (optional)
 
-Use a Git checkout for this builder; the source ZIP alone is sufficient for the CLI, not the Studio assembler. Build the four sample masters from this exact source, each in a separate workspace (profiles **male**, **creature**, **real-female**, **real-male**; flags as above). Copy each receipt's **master** directory to an independent sample root under the corresponding profile name. Copy only your own generated masters with their **SHA256SUMS**, not personal input files.
+Use a Git checkout for this builder; the source ZIP alone is sufficient for the CLI, not the Studio assembler. Build the four sample masters from this exact source, each in a separate workspace (profiles **male**, **creature**, **real-female**, **real-male**; flags as above). Copy each receipt's **master** directory to an independent sample root under the corresponding profile name. Copy only your own generated masters with their **SHA256SUMS**, not personal input files. The separate high-resolution PNG download is optional: add `--hero 2048` when building a sample to include it.
 
 Make a local copy of the Three.js r187 runtime. Its npm integrity is in **adapters/web40/package-lock.json**; every loaded file and its required MIT license match **adapters/web40/modules.sha256**. The next command takes only those existing local inputs:
 

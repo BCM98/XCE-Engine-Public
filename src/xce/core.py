@@ -6,6 +6,7 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
+from PIL import Image, UnidentifiedImageError
 from PIL import __version__ as pillow_version
 
 from . import __version__, image
@@ -72,6 +73,10 @@ def verify(folder: Path) -> ExportManifest:
     return manifest
 
 
+class JobError(ValueError):
+    """A failure confined to one job; other queued jobs can still run."""
+
+
 class Engine:
     def __init__(self, db: Library):
         self.lib = db
@@ -99,43 +104,50 @@ class Engine:
             finally:
                 lock.rollback()
 
+    def _blocked(self, key: str, reason: str) -> JobError:
+        self.lib.event(key, "BLOCKED", reason[:256])
+        return JobError(reason)
+
     def _work(self, key: str) -> Path:
         conn = self.lib.db
         row = conn.execute("select spec,state,attempt from jobs where id=?", (key,)).fetchone()
         if not row:
             raise ValueError("unknown job")
-        spec = JobSpec.model_validate_json(row[0])
-        if identity(spec) != key:
-            raise ValueError("version changed, enqueue a new job")
+        try:
+            spec = JobSpec.model_validate_json(row[0])
+        except ValueError as exc:
+            raise self._blocked(key, "invalid stored job specification") from exc
+        if (spec.formula_id, spec.revision) not in REGISTRY or identity(spec) != key:
+            raise self._blocked(key, "version changed, enqueue a new job")
         final = self.out / key
         try:
             inputs = [self.lib.asset(k) for k in [spec.source, spec.mask] if k]
-        except (ValueError, OSError) as exc:
-            self.lib.event(key, "BLOCKED", str(exc)[:256])
-            raise
+        except (ValueError, FileNotFoundError) as exc:
+            raise self._blocked(key, str(exc)) from exc
         if final.exists():
             try:
                 check = verify(final)
-            except (ValueError, OSError) as exc:
-                self.lib.event(key, "BLOCKED", "invalid cached output")
-                raise ValueError("invalid cached output") from exc
+            except (
+                ValueError, FileNotFoundError, UnidentifiedImageError, Image.DecompressionBombError
+            ) as exc:
+                raise self._blocked(key, "invalid cached output") from exc
             if (
                 check.job != key
                 or check.inputs != inputs
                 or check.recipe != REGISTRY[spec.formula_id, spec.revision][0]
             ):
-                raise ValueError("provenance mismatch")
+                raise self._blocked(key, "provenance mismatch")
             receipts = conn.execute(
                 "select detail from events where job=? and state='DONE' order by seq desc limit 1",
                 (key,),
             ).fetchone()
             receipt = digest(final / "manifest.json")
             if receipts and receipts[0] != receipt:
-                raise ValueError("manifest mismatch")
+                raise self._blocked(key, "manifest mismatch")
             self.lib.event(key, "DONE", receipt)
             return final
         if row[2] >= 3:
-            raise ValueError("retry limit reached")
+            raise self._blocked(key, "retry limit reached")
         with conn:
             conn.execute("update jobs set attempt=attempt+1 where id=?", (key,))
         self.lib.event(key, "RUNNING")
@@ -169,10 +181,25 @@ class Engine:
         except Exception as exc:
             state = "BLOCKED" if str(exc).startswith("BLOCKED:") else "FAILED"
             self.lib.event(key, state, type(exc).__name__ + ": " + str(exc)[:256])
+            if isinstance(exc, (ValueError, UnidentifiedImageError, Image.DecompressionBombError)):
+                raise JobError(str(exc)) from exc
             raise
 
     def drain(self):
         rows = self.lib.db.execute(
             "select id from jobs where state in ('QUEUED','RUNNING') order by rowid"
         ).fetchall()
-        return [self.work(row[0]) for row in rows]
+        completed: list[Path] = []
+        failures: list[tuple[str, str]] = []
+        for (key,) in rows:
+            try:
+                completed.append(self.work(key))
+            except JobError as exc:
+                failures.append((key, str(exc)))
+        if failures:
+            job, reason = failures[0]
+            raise JobError(
+                f"drain completed {len(completed)} job(s), {len(failures)} failed; "
+                f"first failure {job}: {reason}"
+            )
+        return completed
