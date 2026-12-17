@@ -3,7 +3,7 @@ on: [create]
 permissions:
   contents: read
 concurrency:
-  group: xce-preview6-macos-only
+  group: xce-preview6-macos-final-native
   cancel-in-progress: false
 env:
   XCE_SOURCE: 4fd5d6f26197e236443c86ef899b34785a8078f2
@@ -11,7 +11,7 @@ env:
   XCE_STOCK: b87c10a36045aebc2fed6008b8db48f93126f45a
 jobs:
   rebuild:
-    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/qa/xce-preview6-macos' && github.event.ref_type == 'branch' && github.run_attempt == 1
+    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/qa/xce-preview6-macos-final' && github.event.ref_type == 'branch' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     outputs:
@@ -79,7 +79,7 @@ jobs:
           retention-days: 1
   macos:
     needs: [rebuild]
-    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/qa/xce-preview6-macos' && github.event.ref_type == 'branch' && github.run_attempt == 1
+    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/qa/xce-preview6-macos-final' && github.event.ref_type == 'branch' && github.run_attempt == 1
     strategy:
       fail-fast: false
       matrix:
@@ -100,7 +100,7 @@ jobs:
       - name: Set up exact CPython
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.12.16'
+          python-version: '3.12.10'
       - name: Receive archive and receipt only from this run
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
