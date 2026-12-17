@@ -1,0 +1,112 @@
+name: XCE preview.6 • publish verified macOS packages only
+on: [create]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: xce-public-preview6-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.event.ref_type == 'branch' && github.ref == 'refs/heads/release/publish-xce-preview6-macos' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: BCM98/XCE-Engine-Public
+      TAG: v4.3.0-preview.6
+      SOURCE: 4fd5d6f26197e236443c86ef899b34785a8078f2
+      SOURCE_TREE: f44b5c230b2c9bd5c0dad3a451b5365b85fdf2a8
+      NATIVE_RUN: '50022029033'
+      BUILD_RUN: '50020725246'
+      ARTIFACT: '17100725234'
+      ARTIFACT_SHA: 76c9c5043c33e89dfa5c53ee02ea7e0e713ee4f8365cce8e6f6f1b553b532ea6
+    steps:
+      - name: Recheck both native jobs and the exact public QA artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release-check
+          cd release-check
+          gh api "repos/$REPO/actions/runs/$NATIVE_RUN" > native.json
+          gh api "repos/$REPO/actions/runs/$NATIVE_RUN/jobs" > jobs.json
+          gh api "repos/$REPO/actions/artifacts/$ARTIFACT" > artifact.json
+          jq -e '.conclusion=="success" and .head_sha=="7063ab2519c6774c29ad0fb57fb6555b1d4c2137"' native.json >/dev/null
+          jq -e '[.jobs[] | select(.conclusion=="success" and any(.steps[]; .name=="Verify exact app on native desktop" and .conclusion=="success")) | .id] | sort == [154197660052,154197660445]' jobs.json >/dev/null
+          jq -e --arg sha "$ARTIFACT_SHA" --argjson run "$BUILD_RUN" '.expired==false and .digest==("sha256:"+$sha) and .workflow_run.id==$run and .workflow_run.head_sha=="97c7cd9c4861ba6e988879b88e46744bd3683693"' artifact.json >/dev/null
+          gh api "repos/$REPO/git/commits/$SOURCE" | jq -e --arg tree "$SOURCE_TREE" '.tree.sha==$tree' >/dev/null
+          gh api "repos/$REPO/actions/artifacts/$ARTIFACT/zip" > incoming.zip
+          echo "$ARTIFACT_SHA  incoming.zip" | sha256sum --check -
+      - name: Verify both inner archives and collect their original license notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-check
+          python -I -B - <<'PY'
+          import hashlib, json, os, shutil, zipfile
+          from pathlib import Path
+          def sha(f):
+              with f.open('rb') as r: return hashlib.file_digest(r,'sha256').hexdigest()
+          out=Path("assets"); out.mkdir()
+          shared={}
+          with zipfile.ZipFile("incoming.zip") as z:
+              r=json.loads(z.read("mac-qa-pins.json"))
+              assert r["commit"]==os.environ["SOURCE"] and r["tree"]==os.environ["SOURCE_TREE"]
+              assert r["version"]=="4.3.0-preview.6" and set(r["media"])=={"arm64","x64"}
+              for arch in ("arm64","x64"):
+                  name=f"XCE-4.3.0-preview.6-macOS-{arch}-Unsigned.zip"
+                  meta=r["media"][arch]; assert meta["name"]==name
+                  entry=arch+"/"+name
+                  assert z.namelist().count(entry)==1 and z.getinfo(entry).file_size==meta["bytes"]<100_000_000
+                  dest=out/name
+                  with z.open(entry) as a,dest.open("xb") as b: shutil.copyfileobj(a,b)
+                  assert meta["sha256"]==sha(dest)
+                  with zipfile.ZipFile(dest) as package:
+                      assert hashlib.sha256(package.read("XCE.app/Contents/Resources/app/manifest.json")).hexdigest()==meta["manifest"]
+                      entries=[k for k in package.namelist() if (
+                          k.startswith("XCE.app/Contents/Resources/runtime/licenses/LICENSE.") or
+                          k.endswith(("/BINARY-NOTICES.md","/THIRD_PARTY_NOTICES.md","/NOTICE","/LICENSE","/LICENSE.md"))
+                      )]
+                      assert len(entries)>=18 and len(set(entries))==len(entries)
+                      for k in sorted(entries):
+                          b=package.read(k)
+                          if k in shared and shared[k]==b: continue
+                          shared[(arch,k) if k in shared else k]=b
+          notice=out/"XCE-4.3.0-preview.6-macOS-Third-Party-Notices.txt"
+          with notice.open("xb") as f:
+              f.write(b"XCE Public macOS preview.6 notices copied verbatim from the verified archives.\n")
+              for key,data in shared.items():
+                  p=key if isinstance(key,str) else " / ".join(key)
+                  f.write(("\n\n===== "+p+" =====\n").encode())
+                  f.write(data)
+          lines=[f"- `{sha(f)}` · `{f.name}` · {f.stat().st_size} bytes" for f in sorted(out.iterdir())]
+          Path("notes.md").write_text("Bản thử công khai **macOS 14+**, Apple Silicon và Intel. Chưa ký số hoặc notarize. Nếu Gatekeeper chặn, đừng tắt cơ chế bảo vệ. Không tự cập nhật.\n\n"
+             "Gồm các nâng cấp Public đã gộp: tải công cụ Factory sau một lần chấp thuận, rig tới 256 xương, quy trình và preset tái sử dụng, nâng cấp chuyển động/cache/vải và link GitHub Star tùy chọn.\n\n"
+             f"Đã kiểm đúng hai ZIP trên [máy macOS native Intel và Apple Silicon](https://github.com/{os.environ['REPO']}/actions/runs/{os.environ['NATIVE_RUN']}): CLI, Launcher, bốn mẫu ngoại tuyến, từ chối tải và mở trình duyệt mặc định. Không xác nhận Godot/OpenGL native, GPU hay Gatekeeper.\n\n"
+             f"[Mã nguồn đúng commit](https://github.com/{os.environ['REPO']}/tree/{os.environ['SOURCE']}). Windows vẫn dùng [preview.5 riêng](https://github.com/{os.environ['REPO']}/releases/tag/v4.3.0-preview.5).\n\n### SHA-256\n"+"\n".join(lines)+"\n",encoding="utf-8")
+          Path("expected.json").write_text(json.dumps({f.name:{"digest":"sha256:"+sha(f),"size":f.stat().st_size} for f in out.iterdir()}))
+          PY
+      - name: Create one prerelease, then verify every uploaded digest before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-check
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists; no update or replacement attempted."; exit 1
+          fi
+          if gh api "repos/$REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag already exists; no update or replacement attempted."; exit 1
+          fi
+          gh release create "$TAG" assets/* --repo "$REPO" --target "$SOURCE" --draft --prerelease --title "XCE Public 4.3.0-preview.6 · macOS" --notes-file notes.md
+          release_id="$(gh api "repos/$REPO/releases?per_page=100" | jq -er --arg tag "$TAG" '[.[] | select(.tag_name==$tag)] | if length==1 then .[0].id else error("release not unique") end')"
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$REPO/releases/$release_id" > draft.json
+          python -I -B - <<'PY'
+          import json, os
+          d=json.load(open("draft.json")); expected=json.load(open("expected.json"))
+          assert d["draft"] and d["prerelease"] and d["target_commitish"]==os.environ["SOURCE"]
+          assert {a["name"]:{"digest":a["digest"],"size":a["size"]} for a in d["assets"] if a["state"]=="uploaded"}==expected
+          PY
+          gh release edit "$TAG" --repo "$REPO" --draft=false --prerelease --latest=false
+          gh api "repos/$REPO/git/ref/tags/$TAG" | jq -e --arg sha "$SOURCE" '.object.type=="commit" and .object.sha==$sha' >/dev/null
+          gh api "repos/$REPO/releases/$release_id" | jq -e '.draft==false and .prerelease==true'
