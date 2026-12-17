@@ -15,6 +15,7 @@ article{background:#10171e}#stage{height:62vh;min-height:330px;display:grid;plac
 canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:12px 0}input[type=range]{width:100%;margin:6px 0}
 #track{flex:1;min-width:110px}output{float:right;color:#72dec6;font-variant-numeric:tabular-nums}#info{white-space:pre-line}
 #layers label{margin:4px 0}article .row{margin:12px 0}input[type=file]{max-width:100%;font-size:12px}hr{border:1px solid #25333f}
+#walkOptions{margin:8px 0}#walkFields input{display:block;width:100%;margin-top:4px}
 @media(max-width:850px){main{grid-template-columns:1fr}nav>*{width:auto}#stage{height:50vh}canvas{height:48vh}aside{padding:10px 18px}}
 </style>
 <header><b>XCE &nbsp; / &nbsp; Studio 4.3</b><span>LOCAL · P41</span><i>ART_REVIEW_REQUIRED</i><label><select id="locale" aria-label="Language"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh-Hans">简体中文</option></select></label></header>
@@ -37,8 +38,20 @@ canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:
 <option value="56">56</option><option value="64">64</option><option value="96">96</option>
 <option value="128">128</option><option value="192">192</option><option value="256">256</option>
 </select></label><small id="rigHelp" data-xce-key="studio.rigHint">Humanoid rebuilds only. Original samples are unchanged.</small>
-</div><div class="row"><button id="undo">↶</button><button id="redo">↷</button><button id="save">↓ DNA</button></div>
-<div id="buildControls" hidden><label for="hardware" data-t="Cấu hình dựng|Build profile"></label><select id="hardware"><option value="AUTO" data-t="Tự động|Auto"></option><option value="XCE_RTX3050_4GB_OPTIMIZED">RTX 3050 / 4 GB</option></select><div class="row"><button id="build3d" data-t="Dựng bản 3D|Build 3D variant"></button><button id="stop3d" disabled data-t="Dừng|Stop"></button></div><small id="buildNote" role="status"></small><p id="missingTools" hidden><a href="../#setupTools" data-t="Mở Launcher để kiểm tra công cụ|Open Launcher to check tools" data-xce-key="ui.externalCheck">Mở Launcher để kiểm tra công cụ</a></p></div><label data-t="Nạp thông số đã lưu|Load saved settings"></label><input id="load" type="file" accept=".json"><small id="msg"></small></aside></main>
+</div>
+<section id="walkControl" hidden>
+<label for="walkPreset"><span data-walk-key="heading">Chuyển động đi bộ</span>
+<select id="walkPreset" aria-describedby="walkHelp">
+<option value="default" data-walk-key="legacy">Mặc định</option>
+<option value="stance" data-walk-key="stance">Bước tại chỗ · giữ bàn chân</option>
+</select></label>
+<small id="walkHelp" data-walk-key="hint">Chỉ áp dụng khi dựng lại; hoạt ảnh mẫu gốc không đổi.</small>
+<details id="walkOptions" hidden><summary data-walk-key="advanced">Thông số dáng đi</summary>
+<div id="walkFields"></div>
+<button id="saveWalk" type="button" data-walk-key="export">Xuất preset đi bộ (JSON)</button>
+</details>
+</section><div class="row"><button id="undo">↶</button><button id="redo">↷</button><button id="save" data-xce-key="studio.saveSettings">Lưu thông số (JSON)</button></div>
+<div id="buildControls" hidden><label for="hardware" data-t="Cấu hình dựng|Build profile"></label><select id="hardware"><option value="AUTO" data-t="Tự động|Auto"></option><option value="XCE_RTX3050_4GB_OPTIMIZED">RTX 3050 / 4 GB</option></select><div class="row"><button id="build3d" data-t="Dựng bản 3D|Build 3D variant"></button><button id="stop3d" disabled data-t="Dừng|Stop"></button></div><small id="buildNote" role="status"></small><p id="missingTools" hidden><a href="../#setupTools" data-t="Mở Launcher để kiểm tra công cụ|Open Launcher to check tools" data-xce-key="ui.externalCheck">Mở Launcher để kiểm tra công cụ</a></p></div><label for="load" data-walk-key="import">Nạp thông số hoặc preset đi bộ (JSON)</label><input id="load" type="file" accept=".json,application/json"><small id="msg" role="status"></small></aside></main>
 <footer><small data-t="Bản nghiên cứu. Vùng khuất được ước lượng. Lớp chỉ gồm phần nhìn thấy ở góc chính diện.|Study build. Hidden surfaces are estimates. Layers contain visible front pixels only."></small></footer>
 <!--XCE_I18N-->
 <script>
@@ -46,7 +59,7 @@ canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:
 const pack=/*PACK*/null;
 const hasQA=/*QA_AVAILABLE*/true;
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d');
-let lang=0,name='female',item,undo=[],redo=[],edit,seq=0,clock=null;
+let lang=0,name='female',item,undo=[],redo=[],edit,seq=0,clock=null,editRevision=0,loadTicket=0;
 const tx=s=>{const [vi,en=vi]=s.split('|');return window.xcePhrase?window.xcePhrase(en,vi):(s.split('|')[lang]||vi)};
 const titles={female:'Golden Female 001',male:'Golden Male 001',creature:'Golden Creature 001',variant:'Variant 01'};
 const real={'real-female':'ui.realFemale','real-male':'ui.realMale'};let blankPreview=false;
@@ -55,6 +68,88 @@ const rigTiers=[20,56,64,96,128,192,256];
 function validRig(value,profile){return rigProfiles.has(profile)&&rigTiers.includes(value)}
 const choices={orbit:'Xoay|Orbit',layer:'Ghép lớp|Layers',portrait:'Chân dung|Portrait',alpha:'Alpha',normals:'Normal',depth:'Độ sâu|Depth',objects:'ID bề mặt|Object ID',parallax:'Thị sai|Parallax'};
 const ranges={wind:['Gió|Wind',0,2],arm:['Tay|Arms',.94,1.06],build:['Bề ngang|Width',.9,1.1],hair_length:['Tóc|Hair',.98,1.14]};
+const walkLabels={"heading":"Chuyển động đi bộ|Walk animation","legacy":"Mặc định|Default","stance":"Bước tại chỗ · giữ bàn chân|In-place walk · planted feet","advanced":"Thông số dáng đi|Walk settings","hint":"Chỉ áp dụng khi dựng lại; hoạt ảnh mẫu gốc không đổi.|Applies to rebuilds only; original sample animation is unchanged.","export":"Xuất preset đi bộ (JSON)|Export walk preset (JSON)","import":"Nạp thông số hoặc preset đi bộ (JSON)|Load settings or walk preset (JSON)","fps":"Khung hình/giây|Frames per second","period":"Thời lượng chu kỳ (giây)|Cycle duration (seconds)","support":"Tỷ lệ chống chân (0–1)|Stance ratio (0–1)","stride":"Hệ số độ dài bước|Stride multiplier","lift":"Hệ số nhấc chân|Foot lift multiplier","sway":"Hệ số chuyển động hông|Pelvis sway multiplier","loaded":"Đã nạp preset đi bộ|Walk preset loaded","invalid":"Preset hoặc thông số không hợp lệ với nhân vật đang chọn.|Invalid preset or settings for the selected character.","invalidValue":"Giá trị nằm ngoài giới hạn.|The value is outside the allowed range."};
+const walkFields={
+ fps:[24,12,60,'fps'],period:[1,.65,3,'period'],stance_ratio:[.6,.5,.8,'support'],
+ stride:[1,.5,1.25,'stride'],lift:[1,.5,1.25,'lift'],pelvis_sway:[1,0,1.25,'sway']
+};
+const editDefaults={motion_from:null,anatomy:0,wind:1,arm:1,build:1,hair_length:1,color:''};
+const walkProfiles=new Set(['female','male','variant',...Object.keys(real)]);
+const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const owns=(value,key)=>Object.hasOwn(value,key);
+function walkText(key){
+ const token='studio.walk'+key[0].toUpperCase()+key.slice(1),value=window.xceT?.(token);
+ return value&&value!==token?value:tx(walkLabels[key])
+}
+function validWalkValue(key,value){
+ const [,min,max]=walkFields[key];
+ return Number.isFinite(value)&&value>=min&&value<=max&&(key!=='fps'||Number.isInteger(value))
+}
+function parseAnimation(value){
+ if(!record(value)||value.version!=='1.0'||Object.keys(value).some(k=>k!=='version'&&k!=='walk'))throw Error();
+ const options=owns(value,'walk')?value.walk:{};
+ if(!record(options)||Object.keys(options).some(k=>k!=='style'&&!owns(walkFields,k))||
+    (owns(options,'style')&&options.style!=='stance'))throw Error();
+ const walk={style:'stance'};
+ for(const [key,[initial]] of Object.entries(walkFields)){
+  const number=owns(options,key)?options[key]:initial;
+  if(!validWalkValue(key,number))throw Error();
+  walk[key]=number
+ }
+ return {version:'1.0',walk}
+}
+function walkSupported(value){return walkProfiles.has(value.profile)&&!value.motion_from}
+function parseEdit(value,profile){
+ if(!record(value)||value.profile!==profile||
+    Object.keys(value).some(k=>!owns(editDefaults,k)&&!['profile','rig_bones','animation'].includes(k)))throw Error();
+ const result={profile,...editDefaults,...value};
+ if(typeof result.color!=='string'||!(/^(#[0-9a-fA-F]{6})?$/).test(result.color)||
+    !Number.isFinite(result.anatomy)||result.anatomy<0||result.anatomy>1||
+    (result.anatomy!==0&&!['male','variant'].includes(profile))||
+    (result.motion_from!==null&&(!['male','variant'].includes(profile)||
+       !['male','variant'].includes(result.motion_from)||result.motion_from===profile)))throw Error();
+ for(const [k,[,min,max]] of Object.entries(ranges)){
+  if(!Number.isFinite(result[k])||result[k]<min||result[k]>max||(profile==='creature'&&k!=='wind'&&result[k]!==1))throw Error()
+ }
+ if(result.rig_bones==null)delete result.rig_bones;
+ else if(!validRig(result.rig_bones,profile))throw Error();
+ if(result.animation==null)delete result.animation;
+ else {
+  if(!walkSupported(result))throw Error();
+  result.animation=parseAnimation(result.animation)
+ }
+ return result
+}
+function replaceEdit(next){undo.push(edit);edit=next;redo=[];editRevision++;controls()}
+function renderWalk(){
+ const supported=walkSupported(edit), animation=supported?edit.animation:null;
+ $('walkControl').hidden=!supported;$('walkPreset').disabled=!supported;
+ $('walkPreset').value=animation?'stance':'default';
+ $('walkOptions').hidden=!animation;$('saveWalk').disabled=!animation;
+ const fields=$('walkFields');fields.replaceChildren();
+ if(!animation)return;
+ for(const [key,[,min,max,word]] of Object.entries(walkFields)){
+  const label=document.createElement('label'),input=document.createElement('input');
+  label.textContent=walkText(word);
+  Object.assign(input,{id:'walk-'+key,type:'number',min,max,step:key==='fps'?'1':'any',value:animation.walk[key]});
+  input.onchange=()=>{
+   const value=input.valueAsNumber;
+   if(!validWalkValue(key,value)){input.value=String(edit.animation.walk[key]);$('msg').textContent=walkText('invalidValue');return}
+   if(value!==edit.animation.walk[key])replaceEdit({...edit,animation:{...edit.animation,walk:{...edit.animation.walk,[key]:value}}});
+   $('msg').textContent=''
+  };
+  label.append(input);fields.append(label)
+ }
+}
+$('walkPreset').onchange=()=>{
+ if(!walkSupported(edit))return;
+ const next={...edit};
+ if($('walkPreset').value==='stance'){
+  if(!next.animation){next.animation=parseAnimation({version:'1.0'});$('walkOptions').open=true}
+ } else delete next.animation;
+ if(next.animation!==edit.animation)replaceEdit(next);
+ $('msg').textContent=''
+};
 function stopPlay(){clearInterval(clock);clock=null;$('play').textContent='▶'}
 function image(k){let img=new Image();img.src=item.images[k];return img.decode().then(()=>img)}
 async function paint(){
@@ -83,23 +178,23 @@ function controls(){
  let label=document.createElement('label'),out=document.createElement('output'),slider=document.createElement('input');
  label.textContent=tx(title);out.textContent=edit[k];Object.assign(slider,{id:k,type:'range',min,max,step:.01,value:edit[k]});
  slider.oninput=()=>out.textContent=slider.value;
- slider.onchange=()=>{undo.push({...edit});redo=[];edit[k]=+slider.value;controls()};
+ slider.onchange=()=>replaceEdit({...edit,[k]:+slider.value});
  label.append(out,slider);$('edits').append(label)
  }
  const rigSupported=rigProfiles.has(name);
  $('rigControl').hidden=!rigSupported;
  $('rigBones').disabled=!rigSupported;$('rigBones').value=String(edit.rig_bones??20);
- $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
+ renderWalk();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
 $('rigBones').onchange=()=>{
  const count=Number($('rigBones').value);
  if(!validRig(count,name))return;
- undo.push({...edit});redo=[];
- if(count===20)delete edit.rig_bones;else edit.rig_bones=count;
- controls()
+ const next={...edit};
+ if(count===20)delete next.rig_bones;else next.rig_bones=count;
+ replaceEdit(next)
 };
 function select(k,reset=true){
- name=k;blankPreview=!pack[k]&&!!real[k];item=blankPreview?{...(pack.male||Object.values(pack)[0]),edit:{...(pack.male||Object.values(pack)[0]).edit,profile:k}}:pack[k];if(reset||!edit){edit={...item.edit};undo=[];redo=[]}
+ name=k;blankPreview=!pack[k]&&!!real[k];item=blankPreview?{...(pack.male||Object.values(pack)[0]),edit:{...(pack.male||Object.values(pack)[0]).edit,profile:k}}:pack[k];if(reset||!edit){edit={...item.edit};undo=[];redo=[];editRevision++}
  $('realStatus').hidden=!real[k];
  $('profiles').replaceChildren();$('layers').replaceChildren();$('mode').replaceChildren();
  for(const id of new Set([...Object.keys(pack),...Object.keys(real)])){let b=document.createElement('button');b.id='preset-'+id;b.textContent=real[id]?(window.xceT?.(real[id])||id):titles[id];b.className=id===k?'active':'';b.onclick=()=>select(id);$('profiles').append(b)}
@@ -116,21 +211,38 @@ function select(k,reset=true){
  else $('native').removeAttribute('href');
  $('load').value='';$('msg').textContent='';controls();mode()
 }
-function translate(){const value=$('mode').value, frame=$('track').value;window.xceLocalePaint?.();document.querySelectorAll('[data-t]').forEach(x=>x.textContent=tx(x.dataset.t));select(name,false);if(value&&[...$('mode').options].some(x=>x.value===value)){$('mode').value=value;mode();$('track').value=Math.min(+frame,+$('track').max);paint()}}
+function translate(){const value=$('mode').value, frame=$('track').value;window.xceLocalePaint?.();document.querySelectorAll('[data-t]').forEach(x=>x.textContent=tx(x.dataset.t));document.querySelectorAll('[data-walk-key]').forEach(e=>e.textContent=walkText(e.dataset.walkKey));select(name,false);if(value&&[...$('mode').options].some(x=>x.value===value)){$('mode').value=value;mode();$('track').value=Math.min(+frame,+$('track').max);paint()}}
 $('mode').onchange=mode;$('track').oninput=paint;
 
 $('zoom').oninput=()=>{canvas.style.height=$('zoom').value+'%';$('scale').textContent=$('zoom').value+'%'};
 $('play').onclick=()=>{if(clock)return stopPlay();$('play').textContent='Ⅱ';clock=setInterval(()=>{$('track').value=(+$('track').value+1)%(+$('track').max+1);paint()},1000*(item.meta.atlas.seconds[$('mode').value]||2.4)/($('mode').value==='orbit'?item.meta.views.length:24))};
 $('png').onclick=()=>save(canvas.toDataURL(),name+'-'+$('mode').value+'-'+$('track').value+'.png');
-$('undo').onclick=()=>{redo.push(edit);edit=undo.pop();controls()};
-$('redo').onclick=()=>{undo.push(edit);edit=redo.pop();controls()};
-$('save').onclick=()=>save('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(edit)),name+'.json');
-$('load').onchange=async()=>{try{let file=$('load').files[0];if(file.size>2048)throw Error();let obj=JSON.parse(await file.text());
- const keys=value=>Object.keys(value).filter(key=>key!=='rig_bones').sort().join();
- if(obj.profile!==name||obj.color!==item.edit.color||keys(obj)!==keys(item.edit)||
-    (Object.hasOwn(obj,'rig_bones')&&!validRig(obj.rig_bones,name)))throw Error();
- for(const [k,[,min,max]] of Object.entries(ranges))if(!Number.isFinite(obj[k])||obj[k]<min||obj[k]>max||(name==='creature'&&k!=='wind'&&obj[k]!==1))throw Error();
- undo.push(edit);edit=obj;redo=[];controls();$('msg').textContent='OK'}catch{$('msg').textContent=tx('Tệp không hợp lệ|Invalid file')}};
+$('undo').onclick=()=>{if(undo.length){redo.push(edit);edit=undo.pop();editRevision++;controls()}};
+$('redo').onclick=()=>{if(redo.length){undo.push(edit);edit=redo.pop();editRevision++;controls()}};
+function saveJson(value,filename){save('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(value,null,2)+'\n'),filename)}
+$('save').onclick=()=>saveJson(edit,name+'.json');
+$('saveWalk').onclick=()=>{if(walkSupported(edit)&&edit.animation)saveJson(parseAnimation(edit.animation),'xce-walk-preset.json')};
+$('load').onchange=async()=>{
+ const picker=$('load'),file=picker.files[0];
+ if(!file)return;
+ picker.value='';
+ const ticket=++loadTicket,revision=editRevision,profile=name;
+ const current=()=>ticket===loadTicket&&revision===editRevision&&profile===name;
+ try{
+  if(file.size>16384)throw Error();
+  const object=JSON.parse(await file.text());
+  if(!current())return;
+  if(record(object)&&!owns(object,'profile')){
+   if(!walkSupported(edit))throw Error();
+   replaceEdit({...edit,animation:parseAnimation(object)});
+   $('walkOptions').open=true;
+   $('msg').textContent=walkText('loaded')
+  } else {
+   replaceEdit(parseEdit(object,profile));
+   $('msg').textContent=window.xceT?.('studio.loaded')||tx('Đã nạp thông số|Settings loaded')
+  }
+ }catch{if(current())$('msg').textContent=walkText('invalid')}
+};
 const localStudio = window.location.protocol==='http:' &&
  window.location.hostname==='127.0.0.1' && window.location.pathname.endsWith('/demo/Studio.html');
 let latestBuild=null, outputDir='', pending=false, buildTimer;

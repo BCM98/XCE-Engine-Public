@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Check": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "NOT_RUN",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "evidence": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "metrics": {
+          "patternProperties": {
+            "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            }
+          },
+          "title": "Metrics",
+          "type": "object"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "Check",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "kind": {
+      "const": "xce.acceptance",
+      "title": "Kind",
+      "type": "string"
+    },
+    "operation": {
+      "enum": [
+        "formula-catalog",
+        "reference-research",
+        "asset-library",
+        "cutout-2d",
+        "render-2d",
+        "character-3d",
+        "animation",
+        "locomotion",
+        "studio",
+        "handoff",
+        "workspace-queue",
+        "setup",
+        "release-update"
+      ],
+      "title": "Operation",
+      "type": "string"
+    },
+    "recipe_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Recipe Sha256",
+      "type": "string"
+    },
+    "build": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Build",
+      "type": "string"
+    },
+    "platform": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Platform",
+      "type": "string"
+    },
+    "tools": {
+      "minProperties": 1,
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+          "type": "string"
+        }
+      },
+      "title": "Tools",
+      "type": "object"
+    },
+    "artifacts": {
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "title": "Artifacts",
+      "type": "object"
+    },
+    "checks": {
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "$ref": "#/$defs/Check"
+        }
+      },
+      "title": "Checks",
+      "type": "object"
+    },
+    "art": {
+      "default": "ART_REVIEW_REQUIRED",
+      "enum": [
+        "NOT_APPLICABLE",
+        "ART_REVIEW_REQUIRED",
+        "PASS",
+        "FAIL"
+      ],
+      "title": "Art",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "kind",
+    "operation",
+    "recipe_sha256",
+    "build",
+    "platform",
+    "tools",
+    "checks"
+  ],
+  "title": "Acceptance",
+  "type": "object"
+}

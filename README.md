@@ -41,6 +41,13 @@ Requirements: Python 3.12, Godot 4.7.2, a Linux OpenGL 3.3/EGL-compatible sessio
 
 The production JSON provides the master directory, inventory hash, GLB and handoff hashes. Run **xce master3d MASTER_DIRECTORY --sha256 INVENTORY_HASH** to verify. Use an isolated workspace; do not overwrite source inputs. Use **python -m pytest -q** after installing pytest and jsonschema to run the included public-source checks.
 
+### Repeatable workflows (source builds only)
+
+See the [shared workflow and acceptance standard](docs/v43/REPEATABLE_WORKFLOWS.md)
+and the [reusable Walk preset](docs/v43/ANIMATION_PRESETS.md). The same preset
+can be run independently without sharing a workspace or permissions.
+Run `xce workflow-standard list-gates` for the check IDs by operation.
+
 ### Rig tiers (source builds only)
 
 Use `--rig-bones 20` (the original rig), `56`, `64`, `96`, `128`, `192` or `256` when building a human preset. Omitting it preserves the original rig: 20 joints for humans and 7 for the creature. The creature does not accept an explicit human tier. These are actual joints in the exported GLB skin, not animation-track or vertex counts. The added joints have skin weights and can be posed in an editor; existing XCE clips keep their original motion. Higher tiers add more joints and can increase file size and playback work. The already-published Windows preview.5 and macOS preview.4 do not include these options.

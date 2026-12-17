@@ -1,0 +1,76 @@
+{
+  "$defs": {
+    "WalkPreset": {
+      "additionalProperties": false,
+      "properties": {
+        "fps": {
+          "default": 24,
+          "maximum": 60,
+          "minimum": 12,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "lift": {
+          "default": 1.0,
+          "maximum": 1.25,
+          "minimum": 0.5,
+          "title": "Lift",
+          "type": "number"
+        },
+        "pelvis_sway": {
+          "default": 1.0,
+          "maximum": 1.25,
+          "minimum": 0.0,
+          "title": "Pelvis Sway",
+          "type": "number"
+        },
+        "period": {
+          "default": 1.0,
+          "maximum": 3.0,
+          "minimum": 0.65,
+          "title": "Period",
+          "type": "number"
+        },
+        "stance_ratio": {
+          "default": 0.6,
+          "maximum": 0.8,
+          "minimum": 0.5,
+          "title": "Stance Ratio",
+          "type": "number"
+        },
+        "stride": {
+          "default": 1.0,
+          "maximum": 1.25,
+          "minimum": 0.5,
+          "title": "Stride",
+          "type": "number"
+        },
+        "style": {
+          "const": "stance",
+          "default": "stance",
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "title": "WalkPreset",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "walk": {
+      "$ref": "#/$defs/WalkPreset"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "title": "AnimationPreset",
+  "type": "object"
+}

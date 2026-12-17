@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Input": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "license": {
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "License",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "license"
+      ],
+      "title": "Input",
+      "type": "object"
+    },
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "kind": {
+      "const": "xce.recipe",
+      "title": "Kind",
+      "type": "string"
+    },
+    "operation": {
+      "enum": [
+        "formula-catalog",
+        "reference-research",
+        "asset-library",
+        "cutout-2d",
+        "render-2d",
+        "character-3d",
+        "animation",
+        "locomotion",
+        "studio",
+        "handoff",
+        "workspace-queue",
+        "setup",
+        "release-update"
+      ],
+      "title": "Operation",
+      "type": "string"
+    },
+    "revision": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$",
+      "title": "Revision",
+      "type": "string"
+    },
+    "parameters": {
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "$ref": "#/$defs/JsonValue"
+        }
+      },
+      "title": "Parameters",
+      "type": "object"
+    },
+    "inputs": {
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$": {
+          "$ref": "#/$defs/Input"
+        }
+      },
+      "title": "Inputs",
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "kind",
+    "operation",
+    "revision",
+    "parameters"
+  ],
+  "title": "Recipe",
+  "type": "object"
+}

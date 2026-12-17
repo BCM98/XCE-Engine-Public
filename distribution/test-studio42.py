@@ -219,11 +219,42 @@ def browser_smoke(url, executable, wanted_hash):
                 viewer.locator("#stage canvas").wait_for(timeout=15_000)
             except Exception as e:
                 raise AssertionError((viewer.locator("#status").inner_text(), errors)) from e
-            assert viewer.locator("#animation option").count() > 0
+            clips = viewer.locator("#animation option").count()
+            assert clips >= 2
             assert viewer.locator("#status").inner_text().endswith("Animated 3D geometry")
+            viewer.locator("#speed").select_option("2")
+            viewer.locator("#loop").uncheck()
+            seek = viewer.locator("#seek")
+            for index in (0, clips - 1):
+                viewer.locator("#animation").select_option(index=index)
+                seek.press("End")
+                duration = float(seek.get_attribute("max"))
+                assert duration > 0 and abs(float(seek.input_value()) - duration) < 1e-12
+                assert seek.get_attribute("aria-valuetext")
+                assert viewer.locator("#pause").inner_text() == "Play"
+                seek.evaluate("""input => {
+                    input.value = Number(input.max) * 0.7;
+                    input.dispatchEvent(new Event('input', {bubbles:true}));
+                }""")
+                viewer.locator("#pause").click()
+                viewer.wait_for_function("""() => {
+                    const seek = document.getElementById('seek');
+                    return Math.abs(Number(seek.value)-Number(seek.max)) < 1e-12 &&
+                        document.getElementById('pause').textContent === 'Play';
+                }""")
+            viewer.locator("#loop").check()
+            seek.evaluate("""input => {
+                input.value = Number(input.max) * 0.9;
+                input.dispatchEvent(new Event('input', {bubbles:true}));
+            }""")
+            viewer.locator("#pause").click()
+            viewer.wait_for_function("""() => {
+                const seek = document.getElementById('seek');
+                return Number(seek.value) < Number(seek.max) * 0.6;
+            }""")
             assert not errors, errors
             viewer.close()
-            print("PASS: browser edit, build, GLB download, WebGL canvas and animation clips")
+            print("PASS: browser edit, build, GLB download, WebGL and playback speed/loop/end seek")
         finally:
             browser.close()
 

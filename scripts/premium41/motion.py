@@ -161,14 +161,15 @@ def contacts(ch):
             lo, hi = [np.interp(y[overlap], r[:, 1], r[:, 2]) for r in rails.transpose(1, 0, 2)]
             inside.append(float(max(0, (lo - z[overlap]).max(), (z[overlap] - hi).max())))
         if name in ("Walk", "Trot"):
-            offsets = np.zeros((len(above), 3), np.float32)
-            offsets[:, 1] = -np.min(above, axis=1)
-            clip["root_delta"] = offsets
-            result["largest_root_compensation_m"] = float(np.max(abs(offsets)))
-            above = [
-                [float(skin(m, ch.matrices(name, i), slice(None))[:, 1].min()) for m in shoes]
-                for i in range(len(above))
-            ]
+            if "stance" not in clip:
+                offsets = np.zeros((len(above), 3), np.float32)
+                offsets[:, 1] = -np.min(above, axis=1)
+                clip["root_delta"] = offsets
+                above = [
+                    [float(skin(m, ch.matrices(name, i), slice(None))[:, 1].min()) for m in shoes]
+                    for i in range(len(above))
+                ]
+            result["largest_root_compensation_m"] = float(np.max(abs(clip["root_delta"])))
         result["lowest_sole_m"] = float(np.min(above))
         result["largest_both_off_ground_m"] = max(0, float(np.min(above, axis=1).max()))
         if human:

@@ -17,6 +17,7 @@ from zipfile import BadZipFile
 from premium41.master import RIG_BONE_TIERS, ROOT, Edit, Plan, inventory, verify
 from pydantic import ValidationError
 
+from xce.animation_preset import load_preset
 from xce.assets import digest, fingerprint
 from xce.handoff42 import ARCHIVE
 from xce.handoff42 import create as create_handoff
@@ -85,29 +86,36 @@ class EditInputError(ValueError):
     """Safe, generic edit-validation message for the CLI."""
 
 
-def resolve_edit(profile, raw, rig_bones=None):
+def resolve_edit(profile, raw, rig_bones=None, animation=None):
     try:
         edit = Edit.model_validate_json(raw) if raw is not None else Edit(profile=profile)
     except ValidationError as exc:
         raise EditInputError(
-            "Invalid edit JSON. rig_bones must be an allowed integer and can only be used for humanoids."
+            "Invalid edit JSON. Rig and motion settings must use supported values for the profile."
         ) from exc
     if edit.profile != profile:
         raise EditInputError("Edit JSON profile does not match the selected profile.")
-    if rig_bones is None:
-        return edit, raw
-    try:
-        resolved = edit.with_rig_bones(rig_bones)
-    except ValidationError as exc:
-        raise EditInputError(
-            "Choose an allowed humanoid rig tier; creatures use their default rig."
-        ) from exc
-    except ValueError as exc:
-        raise EditInputError("--rig-bones must match rig_bones in the edit JSON.") from exc
-    # A matching explicit value needs no rewrite of the already verified input file.
-    if edit.rig_bones == rig_bones:
-        return resolved, raw
-    return resolved, resolved.model_dump_json().encode("utf-8")
+    resolved = edit
+    if rig_bones is not None:
+        try:
+            resolved = resolved.with_rig_bones(rig_bones)
+        except ValidationError as exc:
+            raise EditInputError(
+                "Choose an allowed humanoid rig tier; creatures use their default rig."
+            ) from exc
+        except ValueError as exc:
+            raise EditInputError("--rig-bones must match rig_bones in the edit JSON.") from exc
+    if animation is not None:
+        try:
+            resolved = resolved.with_animation(animation)
+        except ValidationError as exc:
+            raise EditInputError(
+                "Use animation presets only for non-retargeted humanoid production."
+            ) from exc
+        except ValueError as exc:
+            raise EditInputError("--animation-preset must match animation in the edit JSON.") from exc
+    # Forward unchanged validated bytes or the canonical merged configuration, never a live input.
+    return resolved, raw if edit == resolved else resolved.model_dump_json().encode("utf-8")
 
 
 def broken(stage, exc):
@@ -155,11 +163,16 @@ def store_root(path):
 def execute(a):
     started = time.monotonic()
     root = store_root(a.store)
-    for path in (a.reference, a.models, a.config, a.edit):
+    animation_path = getattr(a, "animation_preset", None)
+    for path in (a.reference, a.models, a.config, a.edit, animation_path):
         if path and (root.is_relative_to(path.resolve()) or path.resolve().is_relative_to(root)):
             raise ValueError("store overlaps source")
     edit_raw = a.edit.read_bytes() if a.edit else None
-    edit, resolved_raw = resolve_edit(a.profile, edit_raw, getattr(a, "rig_bones", None))
+    try:
+        animation = load_preset(animation_path) if animation_path is not None else None
+    except (ValueError, OSError) as exc:
+        raise EditInputError("Check the local animation preset JSON.") from exc
+    edit, resolved_raw = resolve_edit(a.profile, edit_raw, getattr(a, "rig_bones", None), animation)
     female = a.profile == "female"
     real_head = None
     if a.profile in ("real-female", "real-male"):
@@ -338,9 +351,13 @@ def execute(a):
             raise ValueError("edit input changed")
         if record.parameters.rig_bones != edit.rig_bones:
             raise ValueError("master rig tier does not match the requested tier")
+        if record.parameters.animation != edit.animation:
+            raise ValueError("master animation differs from the requested preset")
         if record.render["renderer"] != renderer["GL_RENDERER"]:
             raise ValueError("render backend changed")
         tier = {"rig_bones": len(record.skeleton)} if edit.rig_bones is not None else {}
+        if edit.animation is not None:
+            tier["animation"] = record.parameters.animation.model_dump(mode="json")
         if not workbench:
             stage = "sprites"
             return {**check(master, paths["sprites"] / "views", record, pin), **tier}
@@ -393,6 +410,7 @@ def make_parser():
         "--rig-bones", type=int, choices=RIG_BONE_TIERS,
         help="override the humanoid rig tier; default rigs remain unchanged",
     )
+    parser.add_argument("--animation-preset", type=Path, help="local XCE animation preset JSON")
     parser.add_argument(
         "--delivery",
         choices=("all", "3d"),

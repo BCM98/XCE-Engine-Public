@@ -12,7 +12,7 @@ from .core import REGISTRY, Engine, verify
 from .universal import inspect
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(prog="xce")
     p.add_argument("--root", type=Path, default=Path(".xce"))
     sub = p.add_subparsers(dest="action", required=True)
@@ -43,18 +43,59 @@ def main():
     sdk = sub.add_parser("master3d")
     sdk.add_argument("directory", type=Path)
     sdk.add_argument("--sha256", required=True)
+    handoff = sub.add_parser("verify-handoff", help="Verify a copied XCE 3D ZIP")
+    handoff.add_argument("bundle", type=Path)
+    handoff.add_argument("--receipt", required=True, type=Path)
     sub.add_parser("doctor")
     production = sub.add_parser("produce", add_help=False, help="Premium41 → Character40")
     production.add_argument("options", nargs=argparse.REMAINDER)
+    standard = sub.add_parser("workflow-standard", add_help=False,
+                              help="Inspect gates or verify repeatability evidence")
+    standard.add_argument("options", nargs=argparse.REMAINDER)
     sub.add_parser("audit")
+    animation = sub.add_parser("animation-preset", help="Print a starter or normalized animation preset")
+    animation.add_argument("file", type=Path, nargs="?")
+    review = sub.add_parser("review-animation", help="Review animation tracks in a local GLB")
+    review.add_argument("file", type=Path)
+    review.add_argument("--require-loop", action="append", default=[], metavar="NAME")
+    review.add_argument("--gap-seconds", type=float, metavar="SECONDS")
     formula = sub.add_parser("formula").add_subparsers(dest="operation", required=True)
     for name in ("list", "verify", "rebuild-registry"):
         formula.add_parser(name)
     formula.add_parser("inspect").add_argument("identifier")
-    args, unknown = p.parse_known_args()
-    if unknown and (args.action != "produce" or unknown != ["--help"]):
+    args, unknown = p.parse_known_args(argv)
+    if unknown and (args.action not in ("produce", "workflow-standard") or unknown != ["--help"]):
         p.error("unrecognized arguments")
     try:
+        if args.action == "workflow-standard":
+            from .reproducibility import main as repeatability
+
+            return repeatability([*unknown, *args.options])
+        if args.action == "verify-handoff":
+            from .handoff_review import main as review_handoff
+
+            return review_handoff([str(args.bundle), "--receipt", str(args.receipt)])
+        if args.action == "verify":
+            print(verify(args.folder).model_dump_json())
+            return 0
+        if args.action == "recipes":
+            print(json.dumps([entry[0].model_dump() for entry in REGISTRY.values()]))
+            return 0
+        if args.action == "animation-preset":
+            from .animation_preset import AnimationPreset, load_preset
+
+            preset = load_preset(args.file) if args.file else AnimationPreset(version="1.0")
+            print(preset.model_dump_json(indent=2))
+            return 0
+        if args.action == "review-animation":
+            from .animation_review import main as review_animation
+
+            options = [str(args.file)]
+            for name in args.require_loop:
+                options.extend(("--require-loop", name))
+            if args.gap_seconds is not None:
+                options.extend(("--gap-seconds", str(args.gap_seconds)))
+            return review_animation(options)
         if args.action == "master3d":
             from .sdk42 import open_master
 
@@ -152,10 +193,6 @@ def dispatch(a, db):
         return db.find(a.text)
     if a.action == "history":
         return db.history(a.id)
-    if a.action == "recipes":
-        return [x[0].model_dump() for x in REGISTRY.values()]
-    if a.action == "verify":
-        return verify(a.folder).model_dump()
     if a.action == "drain":
         return engine.drain()
     if a.action == "resume":

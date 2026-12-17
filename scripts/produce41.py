@@ -21,6 +21,7 @@ from premium41.rig_tiers import TIERS, expand_rig
 from reference import RULES, dump
 from sheets30 import external
 
+from xce.animation_preset import load_preset
 from xce.assets import digest, fingerprint
 from xce.platform42 import executable, peak_kib
 
@@ -46,6 +47,29 @@ def godot(out):
             timeout=60,
             env=env,
         )
+
+
+def apply_animation_preset(character, preset):
+    """Replace the Walk lower-body tracks, keeping remaining tracks phase-aligned."""
+    from scipy.spatial.transform import Rotation, Slerp
+
+    from premium41.gait import humanoid_walk
+
+    original = character.clips["Walk"]
+    gait = humanoid_walk(character, **preset.walk.gait_options())
+    times = gait["time"]
+    source_times = original["time"]
+    phase_times = (times.astype(float) / float(times[-1])) * float(source_times[-1])
+    channels = dict(gait["channels"])
+    for joint, quaternions in original["channels"].items():
+        if joint not in channels:
+            channels[joint] = Slerp(source_times, Rotation.from_quat(quaternions))(
+                phase_times
+            ).as_quat().astype("float32")
+    # Exact semantic closure without a quaternion sign flip on the last segment.
+    for track in channels.values():
+        track[-1] = track[0] if track[-2] @ track[0] >= 0 else -track[0]
+    character.clips["Walk"] = {**gait, "channels": channels}
 
 
 def build(target, edit, plan, reference=None, pin=None, config=None, models=None):
@@ -114,10 +138,35 @@ def build(target, edit, plan, reference=None, pin=None, config=None, models=None
             source["motion_from"] = edit.motion_from
         else:
             animate(ch, edit.wind)
+        if edit.animation is not None:
+            apply_animation_preset(ch, edit.animation)
         physics = contacts(ch)
         if edit.rig_bones not in (None, 20):
             expand_rig(ch, edit.rig_bones)
         loops = stress(ch)
+        animation_quality = {}
+        if edit.animation is not None:
+            from premium41.foot_contact import measure_foot_contact
+
+            stance = measure_foot_contact(ch, "Walk", contact_m=0.001, loop=True)
+            limit = 0.001
+            passed = stance["stance_source"] == "authored" and (
+                loops["Walk"]["matrix_loop_max"] <= 1e-5
+            ) and all(
+                foot["max_stance_drift_m"] is not None
+                and foot["max_stance_drift_m"] <= limit
+                and foot["missed_contact_samples"] == 0
+                and foot["max_penetration_m"] <= limit
+                and foot["loop_stance_repeats"]
+                and foot["loop_seam_error_m"] <= limit
+                for foot in stance["feet"].values()
+            )
+            if not passed:
+                raise ValueError("Walk failed the authored foot-contact or loop quality gate")
+            animation_quality["Walk"] = {
+                "status": "PASS", "max_allowed_drift_m": limit,
+                "max_allowed_penetration_m": limit, "foot_contact": stance,
+            }
         geometry = ch.qa()
         glb(ch, out / "master.glb")
         built = time.perf_counter()
@@ -153,6 +202,7 @@ def build(target, edit, plan, reference=None, pin=None, config=None, models=None
                 "status": "ART_REVIEW_REQUIRED",
                 "code": code,
                 "loops": loops,
+                **({"animation_quality": animation_quality} if animation_quality else {}),
                 "relative_targets_before_ground_correction": adaptation,
                 "hinges": bend_probe(ch),
                 "topology": {m["name"]: topology(m) for m in ch.meshes},
@@ -186,11 +236,17 @@ if __name__ == "__main__":
     parser.add_argument("--count", type=int, default=32)
     parser.add_argument("--size", type=int, default=512)
     parser.add_argument("--rig-bones", type=int, choices=TIERS)
+    parser.add_argument("--animation-preset", type=Path, help="local XCE animation preset JSON")
     a = parser.parse_args()
     edit = Edit.model_validate(read(a.edit)) if a.edit else Edit(profile=a.profile)
     if edit.profile != a.profile:
         parser.error("wrong profile")
-    edit = edit.with_rig_bones(a.rig_bones)
+    try:
+        edit = edit.with_rig_bones(a.rig_bones)
+        if a.animation_preset is not None:
+            edit = edit.with_animation(load_preset(a.animation_preset))
+    except (ValueError, OSError):
+        parser.error("invalid or conflicting rig or animation preset")
     print(
         build(
             a.target,

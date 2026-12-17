@@ -6,6 +6,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from xce.animation_preset import AnimationPreset
 from xce.assets import digest, fingerprint
 from xce.contracts import ID, CharacterSpec, Hash
 
@@ -45,6 +46,7 @@ class Edit(Strict):
     hair_length: float = Field(default=1, ge=0.98, le=1.14)
     color: str = Field(default="", pattern=r"^(#[0-9a-fA-F]{6})?$")
     rig_bones: RigBoneTier | None = Field(default=None, exclude_if=lambda value: value is None)
+    animation: AnimationPreset | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @field_validator("rig_bones", mode="before")
     @classmethod
@@ -57,6 +59,8 @@ class Edit(Strict):
     def validate_rig_tier_profile(self):
         if self.rig_bones is not None and self.profile == "creature":
             raise ValueError("rig_bones only applies to humanoids")
+        if self.animation is not None and (self.profile == "creature" or self.motion_from):
+            raise ValueError("animation presets require non-retargeted humanoid production")
         return self
 
     def receipt(self):
@@ -69,6 +73,13 @@ class Edit(Strict):
         if self.rig_bones is not None and self.rig_bones != bones:
             raise ValueError("--rig-bones does not match the edit JSON tier")
         return type(self).model_validate({**self.receipt(), "rig_bones": bones})
+
+    def with_animation(self, preset: AnimationPreset | None):
+        if preset is None:
+            return self
+        if self.animation is not None and self.animation != preset:
+            raise ValueError("--animation-preset does not match animation in the edit JSON")
+        return type(self).model_validate({**self.receipt(), "animation": preset.model_dump(mode="json")})
 
     def apply(self, config):
         values = dict(config)
