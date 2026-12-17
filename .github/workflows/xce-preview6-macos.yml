@@ -1,85 +1,11 @@
-name: XCE preview.6 macOS native QA (unsigned candidates only)
+name: XCE preview.6 macOS • exact same-media native retest
 on: [create]
 permissions:
   contents: read
-concurrency:
-  group: xce-preview6-macos-final-native
-  cancel-in-progress: false
-env:
-  XCE_SOURCE: 4fd5d6f26197e236443c86ef899b34785a8078f2
-  XCE_TREE: f44b5c230b2c9bd5c0dad3a451b5365b85fdf2a8
-  XCE_STOCK: b87c10a36045aebc2fed6008b8db48f93126f45a
+  actions: read
 jobs:
-  rebuild:
-    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/qa/xce-preview6-macos-final' && github.event.ref_type == 'branch' && github.run_attempt == 1
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    outputs:
-      receipt_sha256: ${{ steps.digest.outputs.receipt_sha256 }}
-    steps:
-      - name: Checkout exact public source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ env.XCE_SOURCE }}
-          path: source
-          persist-credentials: false
-      - name: Checkout four known public stock fixtures
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ env.XCE_STOCK }}
-          path: stock
-          sparse-checkout: .ci/xce-preview3/fixtures
-          persist-credentials: false
-      - name: Checkout exact QA recipe
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.sha }}
-          path: quality
-          sparse-checkout: .ci/xce-preview6
-          persist-credentials: false
-      - name: Set up exact CPython
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.12.16'
-      - name: Prepare verified public inputs and build both unsigned archives
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git -C quality rev-parse HEAD)" = "$GITHUB_SHA"
-          command -v zstd
-          qa=quality/.ci/xce-preview6
-          data="$RUNNER_TEMP/inputs"
-          stage="$RUNNER_TEMP/stage"
-          result="$RUNNER_TEMP/candidates"
-          python -I -B "$qa/prepare-ci.py" source stock "$data"
-          python -I -B -m pip --isolated install --no-cache-dir --no-input --disable-pip-version-check \
-            --only-binary=:all: --require-hashes --no-deps --no-compile \
-            --index-url https://pypi.org/simple --target "$RUNNER_TEMP/host-core" -r source/requirements.lock
-          PYTHONHASHSEED=0 PYTHONPATH="$RUNNER_TEMP/host-core" python -B source/distribution/public43/stage.py \
-            "$data/samples" "$data/three" "$data/wheels" "$stage" --commit "$XCE_SOURCE" --tree-pin "$XCE_TREE"
-          python -I -B "$qa/assemble.py" source "$XCE_SOURCE" "$XCE_TREE" "$data/samples" "$stage" "$result" "$data"
-      - name: Pass immutable build receipt digest to the native jobs
-        id: digest
-        shell: bash
-        run: |
-          set -euo pipefail
-          sha="$(sha256sum "$RUNNER_TEMP/candidates/mac-qa-pins.json" | cut -d ' ' -f 1)"
-          [[ "$sha" =~ ^[a-f0-9]{64}$ ]]
-          printf 'receipt_sha256=%s\n' "$sha" >> "$GITHUB_OUTPUT"
-      - name: Retain this run's unsigned QA-only candidates for one day
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: QA-UNSIGNED-XCE-4.3.0-preview.6-MACOS
-          path: |
-            ${{ runner.temp }}/candidates/mac-qa-pins.json
-            ${{ runner.temp }}/candidates/arm64/*.zip
-            ${{ runner.temp }}/candidates/x64/*.zip
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 1
-  macos:
-    needs: [rebuild]
-    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/qa/xce-preview6-macos-final' && github.event.ref_type == 'branch' && github.run_attempt == 1
+  native:
+    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/qa/xce-preview6-macos-native-retest' && github.event.ref_type == 'branch' && github.run_attempt == 1
     strategy:
       fail-fast: false
       matrix:
@@ -91,37 +17,46 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
-      - name: Checkout exact QA recipe
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: .ci/xce-preview6
-      - name: Set up exact CPython
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12.10'
-      - name: Receive archive and receipt only from this run
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: QA-UNSIGNED-XCE-4.3.0-preview.6-MACOS
-          path: ${{ runner.temp }}/candidates
-      - name: Check this exact archive, CLI, four offline samples and real default browser
+      - name: Retrieve artifact pinned by authenticated GitHub metadata and verify its SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CPU: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/stock.zip"
+          gh api repos/BCM98/XCE-Engine-Public/actions/artifacts/17100725234/zip > "$archive"
+          echo "76c9c5043c33e89dfa5c53ee02ea7e0e713ee4f8365cce8e6f6f1b553b532ea6  $archive" | shasum -a 256 -c -
+          python -I -B - "$archive" "$RUNNER_TEMP/candidates" "$CPU" <<'PY'
+          from pathlib import Path
+          import json, shutil, sys, zipfile
+          source, dest, arch = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+          assert arch in {"x64","arm64"}
+          dest.mkdir()
+          name=f"XCE-4.3.0-preview.6-macOS-{arch}-Unsigned.zip"
+          with zipfile.ZipFile(source) as z:
+              receipt=z.read("mac-qa-pins.json")
+              p=json.loads(receipt)
+              assert p["commit"]=="4fd5d6f26197e236443c86ef899b34785a8078f2" and p["tree"]=="f44b5c230b2c9bd5c0dad3a451b5365b85fdf2a8"
+              assert z.getinfo(arch+"/"+name).file_size==p["media"][arch]["bytes"]<100000000
+              (dest/"mac-qa-pins.json").write_bytes(receipt)
+              with z.open(arch+"/"+name) as a, (dest/name).open("xb") as b:
+                  shutil.copyfileobj(a,b)
+          PY
+      - name: Verify exact app on native desktop
         env:
           CPU: ${{ matrix.arch }}
           RUNNER_KIND: ${{ runner.environment }}
-          RECEIPT_SHA: ${{ needs.rebuild.outputs.receipt_sha256 }}
-        shell: bash
         run: |
           set -euo pipefail
           test "$RUNNER_KIND" = github-hosted
-          if [ "$(stat -f %u /dev/console)" != "$(id -u)" ]; then
-            echo 'NOT_RUN: no matching Aqua console user'; exit 3
-          fi
-          receipt="$RUNNER_TEMP/candidates/mac-qa-pins.json"
-          [[ "$RECEIPT_SHA" =~ ^[a-f0-9]{64}$ ]]
-          printf '%s  %s\n' "$RECEIPT_SHA" "$receipt" | shasum -a 256 -c -
-          python -I -B -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["commit"]==sys.argv[2] and p["tree"]==sys.argv[3]' "$receipt" "$XCE_SOURCE" "$XCE_TREE"
-          python -I -B .ci/xce-preview6/native-smoke.py "$receipt" "$CPU" \
-            "$RUNNER_TEMP/candidates/$CPU/XCE-4.3.0-preview.6-macOS-$CPU-Unsigned.zip"
-
+          test "$(stat -f %u /dev/console)" = "$(id -u)"
+          python -I -B .ci/xce-preview6/native-smoke.py "$RUNNER_TEMP/candidates/mac-qa-pins.json" "$CPU" \
+            "$RUNNER_TEMP/candidates/XCE-4.3.0-preview.6-macOS-$CPU-Unsigned.zip"

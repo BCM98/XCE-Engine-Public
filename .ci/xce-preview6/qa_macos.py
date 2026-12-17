@@ -188,6 +188,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def launcher(folder, env, manifest, *, injected=None):
+    global STAGE
     args = [str(folder / LAUNCH)] if injected is None else injected
     with subprocess.Popen(
         args,
@@ -199,6 +200,7 @@ def launcher(folder, env, manifest, *, injected=None):
         stderr=subprocess.PIPE,
     ) as process:
         try:
+            STAGE = "launch native binary"
             base, origin = read_origin(process)
             opener = urllib.request.build_opener(
                 urllib.request.ProxyHandler({}), NoRedirect()
@@ -234,10 +236,12 @@ def launcher(folder, env, manifest, *, injected=None):
 
             html = read("")
             gate(b"XCE" in html and b"window.XCE_LOCALES" in html)
+            STAGE = "offline Studio and GitHub link"
             studio = read("demo/Studio.html")
             gate(b"window.XCE_LOCALES" in studio)
             gate(b'id="githubSupport" href="https://github.com/BCM98/XCE-Engine-Public"' in studio)
             gate(b"window.XCE_LOCALES" in read("demo/preview3d.html"))
+            STAGE = "launcher status and update lock"
             pref = api("status")
             gate(
                 pref["version"] == COMMIT[:10]
@@ -248,9 +252,11 @@ def launcher(folder, env, manifest, *, injected=None):
                 and pref["updates"]["canInstall"] is False
             )
             read("updates-check", {"check": True}, 400)
+            STAGE = "locale roundtrip"
             for lang in ("vi", "en", "zh-Hans"):
                 gate(api("locale-set", {"locale": lang}) == {"locale": lang})
                 gate(api("locale-get") == {"locale": lang})
+            STAGE = "four packaged GLB checksums"
             for name, expected in SAMPLES.items():
                 route = "demo/" + name + "/master.glb"
                 payload = read(route)
@@ -258,13 +264,14 @@ def launcher(folder, env, manifest, *, injected=None):
                     payload[:4] == b"glTF"
                     and h(payload) == expected == manifest["files"][route]
                 )
+            STAGE = "Factory consent plan versus public lock"
             plan = api("factory-plan")
             lock_path = "distribution/locks/" + manifest["target"] + ".json"
             lock_bytes = (folder / APP / lock_path).read_bytes()
             gate(h(lock_bytes) == manifest["files"][lock_path])
             expected = [
                 {k: row[k] for k in ("file", "url", "sha256", "bytes")}
-                for row in json.loads(lock_bytes)["wheels"] if row["profile"] == "FACTORY"
+                for row in json.loads(lock_bytes)["wheels"] if row["profile"] == "3D FACTORY"
             ]
             gate(
                 len(expected) == 5
@@ -275,6 +282,7 @@ def launcher(folder, env, manifest, *, injected=None):
                 and plan["ready"] is False
                 and isinstance(plan["godot_manual"], bool)
             )
+            STAGE = "Factory refusal and cancellation"
             read("factory-install", {"plan": plan["plan"], "consent": False}, 400)
             plan = api("factory-plan")
             gate(plan["plan"] is not None)
@@ -284,6 +292,7 @@ def launcher(folder, env, manifest, *, injected=None):
                     Path(env["HOME"]) / "Library/Application Support/XCE-Public"
                 ).exists()
             )
+            STAGE = "quit and verify normal exit"
             gate(api("quit") == {})
             gate(process.wait(timeout=15) == 0)
         finally:
