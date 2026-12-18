@@ -1,0 +1,92 @@
+name: XCE • publish the Windows Preview 6 test installer
+on: [create]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: xce-preview6-windows-test-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'BCM98/XCE-Engine-Public' && !github.event.repository.private && github.ref == 'refs/heads/release/publish-xce-preview6-windows' && github.event.ref_type == 'branch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the exact candidate, append it to Preview 6, and verify the public bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=repos/BCM98/XCE-Engine-Public
+          asset=XCE-4.3.0-preview.6-Windows-x64-Unsigned-Setup.exe
+          tag=v4.3.0-preview.6
+          gh api "$root/actions/artifacts/17098927752" > artifact.json
+          gh api "$root/releases/486127789" > before.json
+          gh api "$root/git/ref/tags/$tag" > tag.json
+          gh api "$root/actions/artifacts/17098927752/zip" > candidate.zip
+          python -I -B - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          def read(name): return json.loads(Path(name).read_bytes())
+          commit="4fd5d6f26197e236443c86ef899b34785a8078f2"
+          asset="XCE-4.3.0-preview.6-Windows-x64-Unsigned-Setup.exe"
+          sha="912d6f811718f1bcb36f6b19fb25ba229467ff4e95a594d77aad557b8eb40fda"
+          archive_sha="f774349377b579793daaaa966e4b320c003c9b05d20485cd50c3aced4ca0a150"
+          m=read("artifact.json")
+          assert m["id"]==17098927752 and m["workflow_run"]["id"]==50020337922 and not m["expired"]
+          assert m["size_in_bytes"]==16143839 and m["digest"]=="sha256:"+archive_sha
+          raw=Path("candidate.zip").read_bytes()
+          assert len(raw)==16143839 and hashlib.sha256(raw).hexdigest()==archive_sha
+          with zipfile.ZipFile("candidate.zip") as z:
+              assert sorted(z.namelist())==[asset,"result.json"]
+              p=json.loads(z.read("result.json"))
+              assert (p["commit"],p["file"],p["signature"],p["native"],p["size"],p["sha256"])==(commit,asset,"UNSIGNED","NOT_RUN",16142142,sha)
+              assert p["bundled_cpython"] is False and p["bundled_wheels"] is False
+              b=z.read(asset)
+              assert b.startswith(b"MZ") and len(b)==16142142 and hashlib.sha256(b).hexdigest()==sha
+              Path(asset).write_bytes(b)
+          tag=read("tag.json")
+          assert tag["object"]["type"]=="commit" and tag["object"]["sha"]==commit
+          r=read("before.json")
+          assert r["tag_name"]=="v4.3.0-preview.6" and r["target_commitish"]==commit and r["prerelease"] and not r["draft"]
+          assert r["name"]=="XCE Public 4.3.0-preview.6 · macOS"
+          assert {a["name"]:(a["size"],a["digest"],a["state"]) for a in r["assets"]}=={
+              "XCE-4.3.0-preview.6-macOS-arm64-Unsigned.zip":(42447041,"sha256:0acab4536d127d68642bc6ba41c00b63f08d75d42e96fb88c42064a8e36c98eb","uploaded"),
+              "XCE-4.3.0-preview.6-macOS-x64-Unsigned.zip":(42866388,"sha256:cff4f5f9364512ef17fb8131915a984642b8c6e7daf54ab18bd6eed066b33202","uploaded"),
+              "XCE-4.3.0-preview.6-macOS-Third-Party-Notices.txt":(173336,"sha256:fbca5532312b6a7c3a44828087a55084f166d96bc8a7528821759ea2dbdc360a","uploaded"),
+          }
+          old="Windows vẫn dùng [preview.5 riêng](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.5)."
+          assert r["body"].count(old)==1 and asset not in r["body"],r["body"]
+          new=("**Windows x64:** [Tải bộ cài Preview 6](https://github.com/BCM98/XCE-Engine-Public/releases/download/v4.3.0-preview.6/"+asset+"). "
+               "Đây là bản thử chưa ký số. Đã kiểm tra tệp và nội dung bộ cài; chưa xác nhận quy trình cài, chạy và gỡ trên Windows bằng tài khoản thường. "
+               "Cần cài riêng Python 3.12 x64. Nếu Windows chặn, đừng tắt tính năng bảo vệ hệ thống. "
+               "[Windows Preview 5 vẫn có thể tải lại](https://github.com/BCM98/XCE-Engine-Public/releases/tag/v4.3.0-preview.5).")
+          total=r["body"].replace(old,"\n\n"+new).rstrip()+"\n- `"+sha+"` · `"+asset+"` · 16142142 bytes\n"
+          Path("patch.json").write_text(json.dumps({"name":"XCE Public 4.3.0-preview.6 · Windows & macOS","body":total}))
+          PY
+          gh release upload "$tag" "$asset" --repo BCM98/XCE-Engine-Public
+          gh api "$root/releases/486127789" > uploaded.json
+          python -I -B - <<'PY'
+          import json
+          from pathlib import Path
+          b,a=(json.loads(Path(x).read_bytes()) for x in ("before.json","uploaded.json"))
+          assets=lambda r: {v["name"]:(v["id"],v["size"],v["digest"],v["state"]) for v in r["assets"]}
+          new=assets(a)
+          v=new.pop("XCE-4.3.0-preview.6-Windows-x64-Unsigned-Setup.exe")
+          assert v[1:]==(16142142,"sha256:912d6f811718f1bcb36f6b19fb25ba229467ff4e95a594d77aad557b8eb40fda","uploaded")
+          assert assets(b)==new
+          PY
+          curl --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 75 "https://github.com/BCM98/XCE-Engine-Public/releases/download/$tag/$asset" --output public.exe
+          printf '%s  public.exe\n' 912d6f811718f1bcb36f6b19fb25ba229467ff4e95a594d77aad557b8eb40fda | sha256sum -c -
+          gh api --method PATCH "$root/releases/486127789" --input patch.json >/dev/null
+          gh api "$root/releases/486127789" > after.json
+          python -I -B - <<'PY'
+          import json
+          from pathlib import Path
+          a,b,p=(json.loads(Path(x).read_bytes()) for x in ("after.json","uploaded.json","patch.json"))
+          assert all(a[k]==v for k,v in p.items())
+          for k in ("id","tag_name","target_commitish","draft","prerelease","published_at","assets"):
+              assert a[k]==b[k],k
+          print("Verified public Windows Preview 6 bytes and preserved the existing Mac assets and prerelease tag.")
+          PY
