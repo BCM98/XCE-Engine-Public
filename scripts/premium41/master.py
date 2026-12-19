@@ -10,6 +10,9 @@ from xce.animation_preset import AnimationPreset
 from xce.assets import digest, fingerprint
 from xce.contracts import ID, CharacterSpec, Hash
 
+from .face_reference import FaceReferenceChoice
+from .proportion_config import ProportionRecipe
+
 ROOT = Path(__file__).resolve().parents[2]
 RECIPE = json.loads((ROOT / "recipes/production41.json").read_text())
 RigBoneTier = Literal[20, 56, 64, 96, 128, 192, 256]
@@ -53,6 +56,8 @@ class Edit(Strict):
     rig_bones: RigBoneTier | None = Field(default=None, exclude_if=lambda value: value is None)
     animation: AnimationPreset | None = Field(default=None, exclude_if=lambda value: value is None)
     identity: IdentityPreset | None = Field(default=None, exclude_if=lambda value: value is None)
+    proportions: ProportionRecipe | None = Field(default=None, exclude_if=lambda value: value is None)
+    face_reference: FaceReferenceChoice | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @field_validator("rig_bones", mode="before")
     @classmethod
@@ -63,6 +68,10 @@ class Edit(Strict):
 
     @model_validator(mode="after")
     def validate_rig_tier_profile(self):
+        if self.face_reference is not None and self.profile != "real-female":
+            raise ValueError("this face reference requires the real-female adult profile")
+        if self.proportions is not None and self.profile not in IDENTITY_PROFILES:
+            raise ValueError("proportion edits require an anatomical adult profile")
         if self.identity is not None and self.profile not in IDENTITY_PROFILES:
             raise ValueError("identity presets require an anatomical adult profile")
         if self.rig_bones is not None and self.profile == "creature":
@@ -91,6 +100,20 @@ class Edit(Strict):
         if self.identity is not None and self.identity != identity:
             raise ValueError("--identity does not match the edit JSON preset")
         return type(self).model_validate({**self.receipt(), "identity": identity})
+
+    def with_proportions(self, recipe: ProportionRecipe | None):
+        if recipe is None:
+            return self
+        if self.proportions is not None and self.proportions != recipe:
+            raise ValueError("--proportions distances must match the edit JSON recipe")
+        return type(self).model_validate({**self.receipt(), "proportions": recipe.model_dump()})
+
+    def with_face_reference(self, choice: str | None):
+        if choice is None:
+            return self
+        if self.face_reference is not None and self.face_reference != choice:
+            raise ValueError("--face-reference must match the edit JSON reference")
+        return type(self).model_validate({**self.receipt(), "face_reference": choice})
 
     def with_animation(self, preset: AnimationPreset | None):
         if preset is None:

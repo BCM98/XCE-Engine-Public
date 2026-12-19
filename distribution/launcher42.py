@@ -88,6 +88,12 @@ class Workspace:
                 raise ValueError("invalid locale")
             save(self.locale, payload)
             return payload
+        if key == "toolchain-status":
+            from xce.toolchain_runtime import read_toolchain
+
+            if payload is not None:
+                raise ValueError("toolchain inventory doesn't accept files or install instructions")
+            return read_toolchain(target=self.info.get("target", "source"), probe_blender=True)
         if key == "tools-status":
             if not isinstance(payload, dict) or set(payload) != {"workflow"}:
                 raise ValueError("invalid tool check")
@@ -348,7 +354,7 @@ def _serve(root, info):
                     self.server.done = True
                     return self.respond(b"{}")
                 payload = None
-                if action in {"studio-build", "factory", "locale-set", "tools-status", "tools-install",
+                if action in {"studio-build", "factory", "locale-set", "tools-status", "tools-install", "toolchain-status",
                               "updates-auto", "updates-on-quit", "updates-check", "updates-download", "updates-reveal", "browser-ready"}:
                     length = int(self.headers.get("Content-Length", "0"))
                     if (

@@ -19,6 +19,8 @@ from premium41.master import IDENTITY_PRESETS, RECIPE, ROOT, Edit, Master, Plan,
 from premium41.mesh import glb
 from premium41.motion import animate, contacts, stress
 from premium41.realhuman import REAL_PROFILES, licensed, shape
+from premium41.face_reference import FACE_CHOICES, FACE_REF, RECIPE as FACE_RECIPE, effective_edit, spec as face_spec
+from premium41.proportion_config import load_proportion_recipe
 from premium41.retarget import transfer
 from premium41.rig_tiers import TIERS, expand_rig
 from reference import RULES, dump
@@ -88,6 +90,7 @@ def producer_code():
             Path(__file__).resolve(),
             *sorted((ROOT / "scripts/premium41").glob("*.py")),
             ROOT / "adapters/godot/read_master41.gd",
+            FACE_RECIPE,
         ]
     }
 
@@ -156,10 +159,23 @@ def prepare_geometry(out, edit, reference=None, pin=None, config=None, models=No
     elif any([reference, pin, config, models]):
         raise ValueError("no model or board in procedural mode")
     defaults = {**(s.config if s else {}), **spec["dna"]}
-    if edit.identity is not None:
+    if edit.identity is not None or edit.proportions is not None:
         from premium41.identity_body import identity_dna
 
-        defaults = identity_dna(defaults, edit.identity)
+        if edit.proportions is not None and edit.proportions.body:
+            defaults = identity_dna(defaults, edit.identity, body_features=edit.proportions.body)
+        elif edit.identity is not None:
+            defaults = identity_dna(defaults, edit.identity)
+    anatomy_identity = edit.identity
+    ref = None
+    if edit.face_reference == FACE_REF:
+        ref, fitted = face_spec()
+        if edit.proportions != fitted:
+            raise ValueError("face reference must be resolved to its fitted controls")
+        anatomy_identity = ref["face_base_identity"]
+        source["face_reference"] = {"id": FACE_REF, "version": ref["version"],
+                                    "label": ref["label_vi"], "photo_reconstruction": False}
+    if edit.identity is not None:
         source["identity_preset"] = edit.identity
         source["identity_method"] = "authored procedural proportions on pinned adult anatomy"
     dna = edit.apply(defaults)
@@ -169,10 +185,8 @@ def prepare_geometry(out, edit, reference=None, pin=None, config=None, models=No
     ch = fox(dna) if profile == "creature" else human(dna, s, look=look, real_profile=(profile if real_asset is not None else None))
     ch.look = look
     if real_asset is not None:
-        if edit.identity is None:
-            shape(ch, profile, real_asset)
-        else:
-            shape(ch, profile, real_asset, identity=edit.identity)
+        shape(ch, profile, real_asset, identity=anatomy_identity,
+              features=edit.proportions.face if edit.proportions else None)
     if edit.anatomy:
         refine(ch, edit.anatomy)
     adaptation = None
@@ -247,6 +261,7 @@ def prepare_geometry(out, edit, reference=None, pin=None, config=None, models=No
         "hinges": bend_probe(ch),
         "topology": {m["name"]: topology(m) for m in ch.meshes},
         "contacts": physics,
+        **({"face_target_check": face_target_check(ch, profile, ref)} if ref is not None else {}),
         "scope": "development examples only",
         "windows": "NOT_TESTED",
         "rtx": "NOT_TESTED",
@@ -262,6 +277,12 @@ def prepare_geometry(out, edit, reference=None, pin=None, config=None, models=No
     }
     verify_engine(out, ch, data)
     return ch, data
+
+
+def face_target_check(ch, profile, ref):
+    from premium41.face_target_audit import measure_face_targets
+
+    return measure_face_targets(ch, profile, ref["targets"], tolerance_mm=ref["tolerance_mm"])
 
 
 def verify_engine(out, ch, data):
@@ -423,6 +444,8 @@ if __name__ == "__main__":
     parser.add_argument("--size", type=int, default=512)
     parser.add_argument("--rig-bones", type=int, choices=TIERS)
     parser.add_argument("--identity", choices=IDENTITY_PRESETS, help="versioned adult character preset")
+    parser.add_argument("--proportions", type=Path, help="local versioned proportion recipe JSON")
+    parser.add_argument("--face-reference", choices=FACE_CHOICES, help="adult female reference or legacy bypass")
     parser.add_argument("--animation-preset", type=Path, help="local XCE animation preset JSON")
     a = parser.parse_args()
     edit = Edit.model_validate(read(a.edit)) if a.edit else Edit(profile=a.profile)
@@ -432,6 +455,9 @@ if __name__ == "__main__":
         edit = edit.with_rig_bones(a.rig_bones).with_identity(a.identity)
         if a.animation_preset is not None:
             edit = edit.with_animation(load_preset(a.animation_preset))
+        if a.proportions is not None:
+            edit = edit.with_proportions(load_proportion_recipe(a.proportions))
+        edit = effective_edit(edit.with_face_reference(a.face_reference), fresh=a.edit is None)
     except (ValueError, OSError):
         parser.error("invalid or conflicting rig, identity or animation preset")
     if (a.geometry is None) != (a.geometry_pin is None):

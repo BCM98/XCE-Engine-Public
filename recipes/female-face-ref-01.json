@@ -1,0 +1,62 @@
+{
+  "id": "female-face-ref-01",
+  "version": "1.0",
+  "label_vi": "Mặt nữ châu Á – tham chiếu 01",
+  "profile": "real-female",
+  "scope": "One fictional adult design; face only. No population, ancestry, clinical or attractiveness claim.",
+  "photo_reconstruction": false,
+  "fit_stature_m": 1.7,
+  "face_base_identity": "mist-wanderer-v1",
+  "proportions": {
+    "version": "1.0",
+    "face": {
+      "eye_spacing": -0.75,
+      "eye_width": 1.0,
+      "eye_aperture": 1.0
+    },
+    "body": {}
+  },
+  "targets": {
+    "eye_width_mm": 32,
+    "eye_height_mm": 14,
+    "inner_eye_gap_mm": 32,
+    "nose_width_mm": 30,
+    "nose_height_mm": 40,
+    "mouth_width_mm": 48,
+    "mouth_height_mm": 18,
+    "ear_width_mm": 32,
+    "ear_height_mm": 56
+  },
+  "tolerance_mm": {
+    "eye_width_mm": 2,
+    "eye_height_mm": 2,
+    "inner_eye_gap_mm": 2
+  },
+  "design_guides": {
+    "soft": "Approximate vertical thirds; mouth width about 1.5 times inner-eye gap, nose width about the gap.",
+    "not_enforced": [
+      "Ambiguous D:R 1:1.36",
+      "Ambiguous nose-tip to chin 1.618 comparison"
+    ]
+  },
+  "supplement_reference": {
+    "scope": "Additional proposed seed, kept as separate provenance. No private attachment stored and no coordinates applied.",
+    "landmarks": 290,
+    "axis_rows": 870,
+    "editable_flags": 840,
+    "derived_seed_definitions": 29,
+    "body_targets": 36,
+    "requested_morph_names": 52,
+    "source_frame_mm": {
+      "x": "character left",
+      "y": "anterior",
+      "z": "superior"
+    },
+    "non_equivalences": [
+      "Additional proposed inner-eye coordinate reference 30 mm, chart guide approximately 32 mm.",
+      "Additional same-side vermilion definition 17 mm, chart mouth height 18 mm.",
+      "Additional nasion-to-subnasale 57 mm is not the chart’s unspecified 40 mm nose height.",
+      "Additional tragus-to-helix depth 29 mm is not chart front ear width 32 mm."
+    ]
+  }
+}

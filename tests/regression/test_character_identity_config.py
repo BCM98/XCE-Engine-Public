@@ -29,8 +29,9 @@ def test_cli_identity_and_legacy_serialization(modules):
             edit, raw = flow.resolve_edit(profile, None, parsed.rig_bones, identity=parsed.identity)
             assert (edit.identity, edit.rig_bones) == (identity, 56)
             assert json.loads(raw)["identity"] == identity
-    edit, raw = flow.resolve_edit("real-female", None)
-    assert raw is None and "identity" not in edit.receipt()
+    legacy = b'{"profile":"real-female"}'
+    edit, raw = flow.resolve_edit("real-female", legacy)
+    assert raw is legacy and "identity" not in edit.receipt()
     same = b'{"profile":"real-female","identity":null}'
     edit, raw = flow.resolve_edit("real-female", same)
     assert raw is same and "identity" not in edit.receipt()

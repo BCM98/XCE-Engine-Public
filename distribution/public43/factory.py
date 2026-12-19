@@ -144,28 +144,43 @@ class FactorySetup:
         self.factory, self.tools, self.active = factory, tools, active
         self.batch = None
 
-    def plan(self):
+    def plan(self, *, include_blender=False):
+        if type(include_blender) is not bool:
+            raise ValueError("invalid optional authoring selection")
         self.batch = None
         status = self.tools.status("factory", required_only=True)
         godot = status["tools"]["godot"]
         wheels = None if self.factory.valid else self.factory.plan()
         rows = list(wheels["wheels"]) if wheels else []
-        if godot["plan"]:
-            rows.append({
-                "file": godot["url"].rsplit("/", 1)[-1],
-                **{key: godot[key] for key in ("url", "sha256", "bytes")},
-            })
+        blender = (self.tools.status("authoring", required_only=True)["tools"]["blender"]
+                   if include_blender else None)
+        candidates = [("godot", godot)] + ([("blender", blender)] if blender is not None else [])
+        tool_tokens = []
+        for name, row in candidates:
+            if row["plan"] and row["state"] != "present":
+                rows.append({
+                    "file": row["url"].rsplit("/", 1)[-1],
+                    **{key: row[key] for key in ("url", "sha256", "bytes")},
+                })
+                tool_tokens.append((name, row["plan"]))
+        identities = {(row["file"], row["sha256"]) for row in rows}
+        if len(identities) != len(rows) or len({row["file"] for row in rows}) != len(rows):
+            raise ValueError("duplicate setup artifact")
         token = None
         if rows:
             token = secrets.token_urlsafe(24)
             self.batch = (
-                token, time.monotonic() + 300, wheels["plan"] if wheels else None, godot["plan"]
+                token, time.monotonic() + 300, wheels["plan"] if wheels else None,
+                tuple(tool_tokens), include_blender,
             )
         return {
             "plan": token,
             "files": rows,
             "bytes": sum(row["bytes"] for row in rows),
             "godot_manual": godot["state"] != "present" and not godot["plan"],
+            "blender_requested": include_blender,
+            "blender_manual": blender is not None and blender["state"] != "present" and not blender["plan"],
+            "blender_ready": None if blender is None else blender["state"] == "present",
             "opengl_unavailable": status["opengl"]["state"] == "unavailable",
             "restart": self.factory.valid and not self.active,
             "ready": self.active and status["ready"],
@@ -184,14 +199,16 @@ class FactorySetup:
             or payload != {"plan": batch[0], "consent": True}
         ):
             raise PermissionError("Explicit Factory setup consent required")
-        _, _, wheel_token, godot_token = batch
-        # Consume both scoped approvals before either download. An approved
-        # wheel transfer cannot cause the separate Godot authorization to expire.
+        _, _, wheel_token, tool_tokens, include_blender = batch
+        # Lock every separate provider approval before any network transfer.
         if wheel_token:
             self.factory.approve({"plan": wheel_token, "consent": True})
-        tool = None
-        if godot_token:
-            tool = self.tools.approve({"tool": "godot", "plan": godot_token, "consent": True})
+        tools = []
+        for expected, plan in tool_tokens:
+            tool = self.tools.approve({"tool": expected, "plan": plan, "consent": True})
+            if tool != expected:
+                raise PermissionError("changed setup provider")
+            tools.append(tool)
 
         failed = []
         errors = (OSError, ValueError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile)
@@ -200,22 +217,25 @@ class FactorySetup:
                 self.factory.install_approved()
             except errors:
                 failed.append("wheels")
-        if tool:
+        for tool in tools:
             try:
                 self.tools.install_approved(tool)
             except errors:
-                failed.append("godot")
+                failed.append(tool)
         try:
             status = self.tools.status("factory", required_only=True)
             godot_ready = status["tools"]["godot"]["state"] == "present"
             opengl_unavailable = status["opengl"]["state"] == "unavailable"
+            blender_ready = (self.tools.status("authoring", required_only=True)["tools"]["blender"]["state"]
+                             == "present") if include_blender else None
             probe_failed = False
         except errors:
-            godot_ready, opengl_unavailable, probe_failed = False, False, True
+            godot_ready, opengl_unavailable, blender_ready, probe_failed = False, False, None, True
         return {
             "failed": failed,
             "restart": self.factory.valid and not self.active,
             "godot_ready": godot_ready,
+            "blender_ready": blender_ready,
             "opengl_unavailable": opengl_unavailable,
             "probe_failed": probe_failed,
         }

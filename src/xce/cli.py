@@ -47,6 +47,27 @@ def main(argv=None):
     handoff.add_argument("bundle", type=Path)
     handoff.add_argument("--receipt", required=True, type=Path)
     sub.add_parser("doctor")
+    blender_review = sub.add_parser("blender-face-review", help="Open a verified XCE master in Blender with the attached measurement table")
+    blender_review.add_argument("master", type=Path)
+    blender_review.add_argument("--sha256", required=True, help="XCE master inventory SHA-256")
+    blender_review.add_argument("--output", required=True, type=Path, help="new .blend path")
+    blender_review.add_argument("--blender", type=Path, help="compatible Blender executable already installed")
+    toolchain = sub.add_parser("toolchain", help="Read local tool discovery and compatible setup routes")
+    toolchain.add_argument("--select", action="append", metavar="TOOL",
+                           help="Repeat to choose workflows/tools; aliases are deduplicated")
+    toolchain.add_argument("--probe-blender", action="store_true", help="Performs an offline Blender version/manifest probe")
+    gltf = sub.add_parser("validate-glb", help="Offline Khronos review of a single self-contained GLB")
+    gltf.add_argument("file", type=Path)
+    gltf.add_argument("--khronos-package", required=True, type=Path,
+                      help="Already local immutable Khronos npm archive; not downloaded")
+    asset = sub.add_parser("verify-external-asset", help="Verify metadata and bytes of a local licensed raster material")
+    asset.add_argument("manifest", type=Path, help="individual local asset manifest")
+    asset.add_argument("--asset-root", required=True, type=Path)
+    asset.add_argument("--redistribute", action="store_true", help="check redistribution eligibility; never publishes")
+    pack = sub.add_parser("audit-face-reference", help="Audit a local ZIP and matching standalone reference JSON+CSV")
+    pack.add_argument("zip", type=Path)
+    pack.add_argument("json", type=Path)
+    pack.add_argument("csv", type=Path)
     production = sub.add_parser("produce", add_help=False, help="Premium41 → Character40")
     production.add_argument("options", nargs=argparse.REMAINDER)
     standard = sub.add_parser("workflow-standard", add_help=False,
@@ -67,6 +88,47 @@ def main(argv=None):
     if unknown and (args.action not in ("produce", "workflow-standard") or unknown != ["--help"]):
         p.error("unrecognized arguments")
     try:
+        if args.action == "verify-external-asset":
+            from .external_asset_policy import verify_local_asset
+
+            def unique(rows):
+                out = {}
+                for key, value in rows:
+                    if key in out:
+                        raise ValueError("duplicate asset manifest field")
+                    out[key] = value
+                return out
+
+            with args.manifest.open("rb") as file:
+                data = file.read(65537)
+            if not 0 < len(data) <= 65536:
+                raise ValueError("invalid asset manifest size")
+            print(json.dumps(verify_local_asset(args.asset_root, json.loads(data, object_pairs_hook=unique),
+                                                redistribute=args.redistribute)))
+            return 0
+        if args.action == "blender-face-review":
+            from .blender_face_handoff import blender_face_review
+
+            print(json.dumps(blender_face_review(args.master, args.sha256, args.output, blender=args.blender), ensure_ascii=False))
+            return 0
+        if args.action == "toolchain":
+            from .catalog import ROOT
+            from .toolchain_runtime import read_toolchain
+
+            config = ROOT / "manifest.json"
+            target = json.loads(config.read_bytes()).get("target", "source") if config.is_file() else "source"
+            print(json.dumps(read_toolchain(target=target, selected=args.select, probe_blender=args.probe_blender)))
+            return 0
+        if args.action in ("validate-glb", "audit-face-reference"):
+            import subprocess
+            from .catalog import ROOT
+
+            script = ROOT / "scripts" / "premium41"
+            if args.action == "validate-glb":
+                command = [script / "gltf_validator.py", args.file, "--khronos-package", args.khronos_package]
+            else:
+                command = [script / "reference_pack.py", args.zip, args.json, args.csv]
+            return subprocess.run([sys.executable, "-B", *command], check=False).returncode
         if args.action == "workflow-standard":
             from .reproducibility import main as repeatability
 

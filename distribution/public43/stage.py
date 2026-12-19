@@ -14,12 +14,49 @@ import sys
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1]
 # Public 4.3 application inputs excluding these packaging recipes; refresh after source review.
-INPUT_PIN = "2765442b58d576e4757eae4f7bbffc96e44ab0bcd3e85e0e7770e4edf6a0a83b"
+INPUT_PIN = "c145cd6690862bfafa2615acb190cc2b7220c4d51b6832307987e77c390d5dc6"
 PLATFORMS = ("Windows-x64", "macOS-arm64", "macOS-x64")
 
 
 def git(*args):
     return subprocess.check_output(["git", "-C", SOURCE, *args]).decode().strip()
+
+
+def input_inventory(rev="HEAD"):
+    """Exact runtime inventory, excluding the packaging recipes themselves."""
+    if rev != "HEAD" and not re.fullmatch("[a-f0-9]{40}", rev):
+        raise ValueError("Use HEAD or a full Git commit/tree SHA")
+    raw = subprocess.check_output(["git", "-C", SOURCE, "ls-tree", "-rz", rev])
+    files = {}
+    for entry in raw.split(b"\0"):
+        if not entry:
+            continue
+        meta, name_bytes = entry.split(b"\t", 1)
+        mode, kind, blob = meta.decode("ascii").split()
+        name = name_bytes.decode("utf-8")
+        if kind != "blob" or mode not in ("100644", "100755"):
+            raise ValueError("Unsafe source entry: " + name)
+        if not name.startswith("distribution/public43/"):
+            files[name] = blob
+    return files
+
+
+def input_pin(files):
+    return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def source_gate(rev="HEAD"):
+    files = input_inventory(rev)
+    actual = input_pin(files)
+    return {
+        "state": "PASS" if actual == INPUT_PIN else "INPUT_PIN_MISMATCH",
+        "revision": git("rev-parse", rev),
+        "tree": git("rev-parse", rev+"^{tree}"),
+        "expected": INPUT_PIN,
+        "actual": actual,
+        "files": len(files),
+        "installer_built": False,
+    }
 
 
 def stage(samples, three, deps, out, commit=None, tree_pin=None):
@@ -38,17 +75,9 @@ def stage(samples, three, deps, out, commit=None, tree_pin=None):
             raise ValueError("Remote commit and tree verification required")
     else:
         commit = head
-    files = {}
-    for entry in git("ls-tree", "-r", "HEAD").splitlines():
-        meta, name = entry.split("\t", 1)
-        mode, kind, blob = meta.split()
-        if kind != "blob" or mode not in ("100644", "100755"):
-            raise ValueError("Unsafe source entry")
-        if not name.startswith("distribution/public43/"):
-            files[name] = blob
-    pin = hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-    if pin != INPUT_PIN:
-        raise ValueError("Application inputs changed; review the public source manifest")
+    gate = source_gate()
+    if gate["state"] != "PASS":
+        raise ValueError(f"Application input pin mismatch: {gate['actual']} (expected {gate['expected']}); review the public source inventory")
     out.mkdir(parents=True)
     app = out/"base"
     subprocess.run([sys.executable,"-B",SOURCE/"distribution/build43_public.py",samples,three,app],
@@ -75,10 +104,32 @@ def stage(samples, three, deps, out, commit=None, tree_pin=None):
     print("Public app source",commit,"tree",tree)
 
 
-if __name__=="__main__":
+def main():
     cli=argparse.ArgumentParser(description=__doc__)
     for key in ("samples","three","deps","out"):
-        cli.add_argument(key,type=lambda v:Path(v).resolve())
+        cli.add_argument(key, nargs="?", type=lambda v:Path(v).resolve())
     cli.add_argument("--commit")
     cli.add_argument("--tree-pin")
-    stage(**vars(cli.parse_args()))
+    modes=cli.add_mutually_exclusive_group()
+    modes.add_argument("--check-source-pin", action="store_true", help="print exact Git inventory result, fail closed on a mismatch")
+    modes.add_argument("--print-input-pin", action="store_true", help="calculate source digest without rewriting the pinned recipe")
+    cli.add_argument("--revision", default="HEAD", help="HEAD or full commit/tree SHA for a read-only pin command")
+    args=cli.parse_args()
+    staging=(args.samples,args.three,args.deps,args.out)
+    if args.check_source_pin or args.print_input_pin:
+        if any(staging) or args.commit or args.tree_pin:
+            cli.error("pin commands take no staging inputs")
+        gate=source_gate(args.revision)
+        if args.print_input_pin:
+            print(gate["actual"])
+            return 0
+        print(json.dumps(gate, sort_keys=True))
+        return 0 if gate["state"] == "PASS" else 1
+    if None in staging or args.revision != "HEAD":
+        cli.error("staging requires samples, three, deps, out")
+    stage(*staging, commit=args.commit, tree_pin=args.tree_pin)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

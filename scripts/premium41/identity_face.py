@@ -78,17 +78,20 @@ class FaceWarp:
 
     def skin(self, p, tri):
         q = self.points(p).astype(np.float32)
-        # Rebuild area-weighted normals on the original geometric vertex welds,
-        # rather than averaging across disconnected UV chart seams or moving UVs.
-        # Source coordinates are pinned float32 data; use exact matching, not epsilon.
-        _, weld = np.unique(p, axis=0, return_inverse=True)
-        a, b, c = tri.T
-        cross = np.cross(q[b] - q[a], q[c] - q[a])
-        totals = np.zeros((int(weld.max()) + 1, 3), dtype=np.float64)
-        for corner in (a, b, c):
-            np.add.at(totals, weld[corner], cross)
-        totals = totals[weld]
-        sizes = np.linalg.norm(totals, axis=1, keepdims=True)
-        if np.any(sizes < 1e-14):
-            raise ValueError("degenerate identity face normal")
-        return q, (totals / sizes).astype(np.float32)
+        return q, face_normals(p, q, tri)
+
+def face_normals(p, q, tri):
+    # Rebuild area-weighted normals on the original geometric vertex welds,
+    # rather than averaging across disconnected UV chart seams or moving UVs.
+    # Source coordinates are pinned float32 data; use exact matching, not epsilon.
+    _, weld = np.unique(p, axis=0, return_inverse=True)
+    a, b, c = tri.T
+    cross = np.cross(q[b] - q[a], q[c] - q[a])
+    totals = np.zeros((int(weld.max()) + 1, 3), dtype=np.float64)
+    for corner in (a, b, c):
+        np.add.at(totals, weld[corner], cross)
+    totals = totals[weld]
+    sizes = np.linalg.norm(totals, axis=1, keepdims=True)
+    if np.any(sizes < 1e-14):
+        raise ValueError("degenerate identity face normal")
+    return (totals / sizes).astype(np.float32)

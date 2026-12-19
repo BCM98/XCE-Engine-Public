@@ -131,6 +131,9 @@ def human(d, s=None, look="legacy", real_profile=None):
     hip_ratio = d.get("hip_ratio", 1.0)
     hem_ratio = d.get("hem_ratio", 1.0)
     cuff_ratio = d.get("cuff_ratio", 1.0)
+    upper_arm = d.get("upper_arm_ratio", 1.0)
+    leg_girth = d.get("leg_girth_ratio", 1.0)
+    lower_robe = 1 + .35 * max(leg_girth - 1, 0)
     waist_width, hip_width = width * waist_ratio, width * hip_ratio
     tone = d["skin"]
     hair = np.float32(d["hair"])
@@ -294,9 +297,9 @@ def human(d, s=None, look="legacy", real_profile=None):
             (top + 0.009, 0, 0, shoulder + 0.009, 0.049),
             (0.251, 0, 0, 0.068 * width, depth(0.251, 0.056)),
             (waist, 0, 0, 0.054 * waist_width, depth(waist, 0.046 * waist_ratio)),
-            (0.45, 0, 0, 0.084 * hip_width, depth(0.45, 0.066 * hip_ratio)),
-            (0.68, 0, 0, 0.117 * width * ((1 + hem_ratio) / 2), depth(0.68, 0.096 * ((1 + hem_ratio) / 2))),
-            (hem, 0, 0, 0.174 * width * hem_ratio, depth(hem, 0.112 * hem_ratio)),
+            (0.45, 0, 0, 0.084 * hip_width * lower_robe, depth(0.45, 0.066 * hip_ratio * lower_robe)),
+            (0.68, 0, 0, 0.117 * width * ((1 + hem_ratio) / 2) * lower_robe, depth(0.68, 0.096 * ((1 + hem_ratio) / 2) * lower_robe)),
+            (hem, 0, 0, 0.174 * width * hem_ratio * lower_robe, depth(hem, 0.112 * hem_ratio * lower_robe)),
         ],
         110,
         128,
@@ -359,9 +362,9 @@ def human(d, s=None, look="legacy", real_profile=None):
             "ArmBase" + side,
             loft(
                 [
-                    (top, a * shoulder, 0, 0.016, 0.019),
-                    (top + 0.04, a * shoulder, 0.003, 0.019, 0.021),
-                    (elbow, a * (shoulder + reach) / 2, 0.016, 0.014, 0.017),
+                    (top, a * shoulder, 0, 0.016 * upper_arm, 0.019 * upper_arm),
+                    (top + 0.04, a * shoulder, 0.003, 0.019 * upper_arm, 0.021 * upper_arm),
+                    (elbow, a * (shoulder + reach) / 2, 0.016, 0.014 * upper_arm, 0.017 * upper_arm),
                     (wrist - 0.085, a * reach, 0.038, 0.015, 0.016),
                     (wrist + 0.016, a * reach, 0.086, 0.009, 0.008),
                 ]
@@ -379,9 +382,9 @@ def human(d, s=None, look="legacy", real_profile=None):
         sleeve = loft(
             [
                 (top - 0.013, a * (shoulder - 0.012), 0, 0.007, 0.013),
-                (top + 0.002, a * (shoulder - 0.002), 0, 0.022, 0.029),
-                (top + 0.023, a * shoulder, 0, 0.028, 0.042),
-                (elbow, a * (shoulder + reach) / 2, 0.016, 0.035, 0.045),
+                (top + 0.002, a * (shoulder - 0.002), 0, 0.022 * upper_arm, 0.029 * upper_arm),
+                (top + 0.023, a * shoulder, 0, 0.028 * upper_arm, 0.042 * upper_arm),
+                (elbow, a * (shoulder + reach) / 2, 0.016, 0.035 * upper_arm, 0.045 * upper_arm),
                 (wrist, a * reach, cuff_z, 0.042 * cuff_ratio, 0.047 * cuff_ratio),
                 (wrist + 0.026, a * (reach + 0.011), cuff_z, 0.045 * cuff_ratio, 0.042 * cuff_ratio),
             ],
@@ -449,10 +452,10 @@ def human(d, s=None, look="legacy", real_profile=None):
             "Leg" + side,
             loft(
                 [
-                    (0.427, a * 0.033 * hip_width, 0, 0.03, 0.033),
-                    (0.65, a * 0.034 * hip_width, 0, 0.025, 0.026),
-                    (0.73, a * 0.034 * hip_width, 0, 0.02, 0.023),
-                    (0.814, a * 0.033 * hip_width, 0, 0.024, 0.024),
+                    (0.427, a * 0.033 * hip_width, 0, 0.03 * leg_girth, 0.033 * leg_girth),
+                    (0.65, a * 0.034 * hip_width, 0, 0.025 * leg_girth, 0.026 * leg_girth),
+                    (0.73, a * 0.034 * hip_width, 0, 0.02 * leg_girth, 0.023 * leg_girth),
+                    (0.814, a * 0.033 * hip_width, 0, 0.024 * leg_girth, 0.024 * leg_girth),
                     (0.98, a * 0.028 * hip_width, 0, 0.017, 0.017),
                 ]
             ),

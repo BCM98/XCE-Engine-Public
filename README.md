@@ -63,6 +63,10 @@ and the [reusable Walk preset](docs/v43/ANIMATION_PRESETS.md). The same preset
 can be run independently without sharing a workspace or permissions.
 Run `xce workflow-standard list-gates` for the check IDs by operation.
 
+### Production toolchain (source candidate)
+
+See the [repeatable toolchain, face reference and verified handoffs](docs/v43/PRODUCTION_TOOLCHAIN.md).
+
 ### Adult character presets (source preview)
 
 See [versioned adult face, body and outfit presets](docs/v43/CHARACTER_IDENTITIES.md) for Studio and CLI use.

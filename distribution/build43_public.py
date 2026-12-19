@@ -52,11 +52,14 @@ def studio(app, assets):
             "clips": m["motion"],
             "source": m["source"]["mode"],
         }
+    face_ref = json.loads((app / "recipes/female-face-ref-01.json").read_bytes())
+    saved_reference = {"id": face_ref["id"], "proportions": face_ref["proportions"]}
     html = (
         (app / "studio/study41.html")
         .read_text(encoding="utf8")
         .replace("name='female'", "name='male'")
         .replace("/*PACK*/null", json.dumps(data).replace("<", "\\u003c"))
+        .replace("/*FACE_REFERENCE_SETTINGS*/null", json.dumps(saved_reference))
         .replace("Golden Male 001", "Male · Study")
         .replace("Golden Creature 001", "Creature · Study")
     )

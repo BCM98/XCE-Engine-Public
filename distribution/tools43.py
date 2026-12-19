@@ -58,9 +58,27 @@ class Tools:
         if os.name!="nt":
             return None
         root=Path(os.getenv("ProgramFiles", r"C:\Program Files"))
-        name=("Blender Foundation/Blender 5.3/blender.exe" if tool=="blender" else
-              "Godot/Godot_v4.7.2-stable_win64.exe")
-        candidate=safe(root/name)
+        if tool=="blender":
+            # Recognize compatible editions in the standard vendor directory,
+            # not just the version selected for optional portable installs.
+            vendor=safe(root/"Blender Foundation")
+            if not vendor.is_dir():
+                return None
+            choices=[]
+            for directory in vendor.glob("Blender *"):
+                version=re.fullmatch(r"Blender (\d{1,2})\.(\d{1,2})",directory.name)
+                if not version:
+                    continue
+                major_minor=tuple(int(n) for n in version.groups())
+                if (4,3)<=major_minor<(6,0):
+                    try:
+                        candidate=safe(directory/"blender.exe")
+                    except ValueError:
+                        continue
+                    if candidate.is_file():
+                        choices.append((major_minor,candidate.resolve()))
+            return max(choices)[1] if choices else None
+        candidate=safe(root/"Godot/Godot_v4.7.2-stable_win64.exe")
         return candidate.resolve() if candidate.is_file() else None
 
     @staticmethod

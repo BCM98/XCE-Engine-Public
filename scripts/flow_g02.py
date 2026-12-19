@@ -15,6 +15,8 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 from premium41.master import IDENTITY_PRESETS, RIG_BONE_TIERS, ROOT, Edit, Plan, inventory, verify
+from premium41.face_reference import FACE_CHOICES, FACE_REF, effective_edit
+from premium41.proportion_config import load_proportion_recipe
 from pydantic import ValidationError
 
 from xce.animation_preset import load_preset
@@ -104,7 +106,8 @@ class EditInputError(ValueError):
     """Safe, generic edit-validation message for the CLI."""
 
 
-def resolve_edit(profile, raw, rig_bones=None, animation=None, identity=None):
+def resolve_edit(profile, raw, rig_bones=None, animation=None, identity=None, proportions=None,
+                 face_reference=None):
     try:
         edit = Edit.model_validate_json(raw) if raw is not None else Edit(profile=profile)
     except ValidationError as exc:
@@ -139,6 +142,11 @@ def resolve_edit(profile, raw, rig_bones=None, animation=None, identity=None):
             ) from exc
         except ValueError as exc:
             raise EditInputError("--animation-preset must match animation in the edit JSON.") from exc
+    try:
+        resolved = effective_edit(resolved.with_proportions(proportions).with_face_reference(face_reference),
+                                  fresh=raw is None)
+    except (ValueError, OSError) as exc:
+        raise EditInputError("Check adult proportions, face reference and legacy/explicit choices.") from exc
     # Forward unchanged validated bytes or the canonical merged configuration, never a live input.
     return resolved, raw if edit == resolved else resolved.model_dump_json().encode("utf-8")
 
@@ -197,7 +205,8 @@ def execute(a):
     started = time.monotonic()
     root = store_root(a.store)
     animation_path = getattr(a, "animation_preset", None)
-    for path in (a.reference, a.models, a.config, a.edit, animation_path):
+    proportion_path = getattr(a, "proportions", None)
+    for path in (a.reference, a.models, a.config, a.edit, animation_path, proportion_path):
         if path and (root.is_relative_to(path.resolve()) or path.resolve().is_relative_to(root)):
             raise ValueError("store overlaps source")
     edit_raw = a.edit.read_bytes() if a.edit else None
@@ -205,8 +214,13 @@ def execute(a):
         animation = load_preset(animation_path) if animation_path is not None else None
     except (ValueError, OSError) as exc:
         raise EditInputError("Check the local animation preset JSON.") from exc
+    try:
+        proportions = load_proportion_recipe(proportion_path) if proportion_path is not None else None
+    except (OSError, ValueError) as exc:
+        raise EditInputError("Check the local versioned proportion recipe JSON.") from exc
     edit, resolved_raw = resolve_edit(
-        a.profile, edit_raw, getattr(a, "rig_bones", None), animation, getattr(a, "identity", None)
+        a.profile, edit_raw, getattr(a, "rig_bones", None), animation, getattr(a, "identity", None),
+        proportions, getattr(a, "face_reference", None),
     )
     female = a.profile == "female"
     licensed_profile = a.profile in ("real-female", "real-male")
@@ -231,6 +245,8 @@ def execute(a):
             raise ValueError("edit input changed")
         if animation_path is not None and load_preset(animation_path) != animation:
             raise ValueError("animation preset changed")
+        if proportion_path is not None and load_proportion_recipe(proportion_path) != proportions:
+            raise ValueError("proportion recipe changed")
         sources = {
             str(p.relative_to(ROOT)): digest(p)
             for pattern in (
@@ -412,6 +428,10 @@ def execute(a):
         tier = {"rig_bones": len(record.skeleton)} if edit.rig_bones is not None else {}
         if edit.identity is not None:
             tier["identity"] = record.parameters.identity
+        if edit.face_reference == FACE_REF:
+            tier["face_reference"] = record.source["face_reference"]
+        if edit.proportions is not None:
+            tier["proportions"] = record.parameters.proportions.model_dump(mode="json")
         if edit.animation is not None:
             tier["animation"] = record.parameters.animation.model_dump(mode="json")
         if not workbench:
@@ -469,6 +489,8 @@ def make_parser():
         help="override the humanoid rig tier; default rigs remain unchanged",
     )
     parser.add_argument("--identity", choices=IDENTITY_PRESETS, help="versioned adult character preset")
+    parser.add_argument("--proportions", type=Path, help="local versioned proportion recipe JSON")
+    parser.add_argument("--face-reference", choices=FACE_CHOICES, help="adult female reference or legacy bypass")
     parser.add_argument("--animation-preset", type=Path, help="local XCE animation preset JSON")
     parser.add_argument(
         "--delivery",

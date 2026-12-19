@@ -124,6 +124,22 @@ $('updateInstall').onchange=event=>updateAction('on-quit',{enabled:event.target.
 $('updateCheck').onclick=()=>updateAction('check',{check:true});
 $('updateDownload').onclick=()=>updateAction('download',{token:updateInfo.token,consent:true});
 $('updateReveal').onclick=()=>updateAction('reveal',{token:updateInfo.token,consent:true});
+const catalogButton=document.createElement('button');
+catalogButton.type='button';
+catalogButton.textContent=document.documentElement.lang==='vi'?'Kiểm tra danh mục công cụ XCE':'Check XCE toolchain';
+const catalogOut=document.createElement('pre');
+catalogOut.hidden=true;catalogOut.setAttribute('role','status');
+document.getElementById('setupTools').append(catalogButton,catalogOut);
+catalogButton.onclick=async()=>{
+ catalogButton.disabled=true;catalogOut.hidden=false;
+ catalogOut.textContent='...';
+ try{
+  const data=await call('toolchain-status');
+  if(!Array.isArray(data.rows))throw Error();
+  catalogOut.textContent=data.rows.map(row=>row.title+' · '+(row.readiness??row.state)+' · '+row.reason).join('\n');
+ }catch{catalogOut.textContent='Toolchain inventory unavailable.'}
+ finally{catalogButton.disabled=false}
+};
 xceLocaleConnect(call,()=>{renderTools();refresh()});
 
 // Confirm a visible UI only after the first successful authenticated status.

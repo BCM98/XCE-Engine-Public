@@ -27,7 +27,7 @@ canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:
 <div id="stage"><canvas id="view"></canvas></div>
 <div class="row"><button id="play">▶</button><input id="track" aria-label="Frame" type="range" min="0" value="0"><span id="idx"></span></div>
 <label><span data-t="Thu phóng|Zoom"></span><output id="scale">100%</output><input id="zoom" type="range" min="50" max="240" value="100"></label>
-<section id="builtPanel" hidden><h3 data-t="Bản 3D vừa dựng|Last rebuilt 3D result"></h3><p id="builtRigBones" role="status"></p><p id="builtIdentity" hidden></p><img id="builtImage" alt="" style="max-width:100%;max-height:260px"><div class="row"><a id="builtView" target="_blank" rel="noopener" data-t="Xem 3D và chuyển động|View live 3D and animation"></a><a id="builtGlb" download="master.glb" data-t="Tải GLB vừa dựng|Download rebuilt GLB"></a><a id="builtHandoff" download="XCE-3D-Handoff.zip" data-t="Tải gói cho Godot / Unity|Download Godot / Unity handoff"></a></div><details><summary data-t="Mã SHA-256 của gói|Package SHA-256"></summary><code id="builtHandoffSha" style="overflow-wrap:anywhere"></code></details></section></article><aside>
+<section id="builtPanel" hidden><h3 data-t="Bản 3D vừa dựng|Last rebuilt 3D result"></h3><p id="builtRigBones" role="status"></p><p id="builtIdentity" hidden></p><p id="builtFaceReference" hidden></p><details id="builtFaceReview" hidden><summary data-t="Bảng đối chiếu mặt (mm) · Blender|Face comparison (mm) · Blender"></summary><pre id="builtFaceRows" style="white-space:pre-wrap"></pre><small data-t="Số chiếu từ mặt lưới xem thẳng; ô trống là chưa có mốc đo tương đương.|Front projection from mesh; a blank means a matching landmark was not available."></small><p><code id="builtBlenderCommand" style="overflow-wrap:anywhere"></code></p></details><img id="builtImage" alt="" style="max-width:100%;max-height:260px"><div class="row"><a id="builtView" target="_blank" rel="noopener" data-t="Xem 3D và chuyển động|View live 3D and animation"></a><a id="builtGlb" download="master.glb" data-t="Tải GLB vừa dựng|Download rebuilt GLB"></a><a id="builtHandoff" download="XCE-3D-Handoff.zip" data-t="Tải gói cho Godot / Unity|Download Godot / Unity handoff"></a></div><details><summary data-t="Mã SHA-256 của gói|Package SHA-256"></summary><code id="builtHandoffSha" style="overflow-wrap:anywhere"></code></details></section></article><aside>
 <h3 data-t="Lớp trước · 2D|Front layers · 2D"></h3><div id="layers"></div>
 <h3 data-t="Thông số dựng lại|Rebuild parameters"></h3>
 <small data-t="Khung trên là ảnh dựng sẵn của mẫu gốc. Dùng Dựng bản 3D để xem kết quả mới; nếu chạy độc lập, lưu JSON rồi dựng bằng Factory.|The upper view shows stock images. Build a 3D variant to see changes; in standalone mode, save the JSON and rebuild in Factory."></small>
@@ -40,6 +40,14 @@ canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:
 <option value="ember-guard-v1" data-identity-key="ember">Hộ vệ Lửa</option>
 <option value="mist-wanderer-v1" data-identity-key="mist">Lữ khách Sương</option>
 </select></label><small id="identityHelp" data-identity-key="hint">Đổi khuôn mặt, tỷ lệ và mẫu áo khi dựng lại; không cần ảnh chân dung.</small>
+</div>
+<div id="faceReferenceControl" hidden>
+<label for="faceReference"><span data-t="Tham chiếu khuôn mặt|Face reference"></span>
+<select id="faceReference" aria-describedby="faceReferenceHelp">
+<option value="auto" data-t="Tự động khi không có tỷ lệ riêng|Automatic when no specific settings are entered"></option>
+<option value="female-face-ref-01">Mặt nữ châu Á – tham chiếu 01</option>
+<option value="legacy" data-t="Giữ mặt gốc hoặc chỉnh riêng|Keep original or custom face"></option>
+</select></label><small id="faceReferenceHelp" data-t="Đây là một mẫu hư cấu. Tùy chọn tự động không thay lựa chọn hoặc tỷ lệ đã cung cấp.|One fictional design. Automatic mode never replaces a chosen identity or custom proportions."></small>
 </div>
 <div id="rigControl" hidden>
 <label for="rigBones"><span data-xce-key="studio.rigTier">Rig bones</span>
@@ -85,6 +93,41 @@ function identityText(key){
  return value&&value!==token?value:tx(identityLabels[key])
 }
 function validIdentity(value,profile){return owns(real,profile)&&identityOpts.has(value)}
+const faceRefId='female-face-ref-01',faceRefLabel='Mặt nữ châu Á – tham chiếu 01';
+const bundledFaceReference=/*FACE_REFERENCE_SETTINGS*/null;
+const proportionKeys={"face": ["eye_spacing", "eye_elevation", "eye_width", "eye_aperture", "eye_outer_tilt", "brow_height", "nasal_root_depth", "nasal_bridge_depth", "nasal_bridge_width", "nasal_tip_projection", "nasal_tip_height", "nasal_alar_width", "nasal_base_height", "ear_projection", "ear_height", "ear_length", "ear_lobe_length", "mouth_width", "upper_lip_fullness", "lower_lip_fullness", "philtrum_length", "mouth_corner_height", "cheek_width", "cheek_projection", "maxilla_projection", "jaw_width", "chin_projection", "chin_height"], "body": ["shoulder_width", "waist_width", "hip_width", "upper_arm_girth", "leg_girth"]};
+function parseFaceRecipe(recipe) {
+ if(!record(recipe)||recipe.version!=='1.0'||Object.keys(recipe).some(k=>!['version','face','body'].includes(k)))throw Error();
+ const out={version:'1.0',face:{},body:{}};
+ for(const part of ['face','body']) {
+  const fields=owns(recipe,part)?recipe[part]:{};
+  if(!record(fields))throw Error();
+  for(const key of Object.keys(fields).sort()){
+   const n=fields[key];
+   if(!proportionKeys[part].includes(key)||typeof n!=='number'||!Number.isFinite(n)||n<-1||n>1)throw Error();
+   if(n!==0)out[part][key]=n
+  }
+ }
+ return out
+}
+function isBundledFaceSnapshot(value){
+ return Boolean(value?.proportions&&bundledFaceReference)&&
+   JSON.stringify(parseFaceRecipe(value.proportions))===JSON.stringify(parseFaceRecipe(bundledFaceReference.proportions))
+}
+function persistentSettings(value){
+ const out={...value};
+ const auto=out.profile==='real-female'&&out.face_reference==='auto'&&!out.identity&&!out.proportions;
+ if((auto||out.face_reference===faceRefId)&&!out.proportions&&bundledFaceReference){
+  out.face_reference=faceRefId;
+  out.proportions=parseFaceRecipe(bundledFaceReference.proportions)
+ }
+ return out
+}
+function freshSettings(value,profile){
+ const out={...value};
+ if(profile==='real-female'&&!out.identity&&!out.proportions&&!out.face_reference)out.face_reference='auto';
+ return out
+}
 const rigProfiles=new Set(['male',...Object.keys(real)]);
 const rigTiers=[20,56,64,96,128,192,256];
 function validRig(value,profile){return rigProfiles.has(profile)&&rigTiers.includes(value)}
@@ -135,7 +178,7 @@ function parseAnimation(value){
 function walkSupported(value){return walkProfiles.has(value.profile)&&!value.motion_from}
 function parseEdit(value,profile){
  if(!record(value)||value.profile!==profile||
-    Object.keys(value).some(k=>!owns(editDefaults,k)&&!['profile','rig_bones','animation','identity'].includes(k)))throw Error();
+    Object.keys(value).some(k=>!owns(editDefaults,k)&&!['profile','rig_bones','animation','identity','face_reference','proportions'].includes(k)))throw Error();
  const result={profile,...editDefaults,...value};
  if(typeof result.color!=='string'||!(/^(#[0-9a-fA-F]{6})?$/).test(result.color)||
     !Number.isFinite(result.anatomy)||result.anatomy<0||result.anatomy>1||
@@ -144,6 +187,13 @@ function parseEdit(value,profile){
        !retargetProfiles.has(result.motion_from)||result.motion_from===profile)))throw Error();
  for(const [k,[,min,max]] of Object.entries(ranges)){
   if(!Number.isFinite(result[k])||result[k]<min||result[k]>max||(profile==='creature'&&k!=='wind'&&result[k]!==1))throw Error()
+ }
+ if(result.face_reference==null)delete result.face_reference;
+ else if(profile!=='real-female'||!['auto','legacy',faceRefId].includes(result.face_reference))throw Error();
+ if(result.proportions==null)delete result.proportions;
+ else{
+  if(!owns(real,profile))throw Error();
+  result.proportions=parseFaceRecipe(result.proportions)
  }
  if(result.identity==null)delete result.identity;
  else if(!validIdentity(result.identity,profile))throw Error();
@@ -248,6 +298,9 @@ function controls(){
  slider.onchange=()=>replaceEdit({...edit,[k]:+slider.value});
  label.append(out,slider);$('edits').append(label)
  }
+ const referenceSupported=name==='real-female';
+ $('faceReferenceControl').hidden=!referenceSupported;$('faceReference').disabled=!referenceSupported;
+ $('faceReference').value=edit.face_reference??'legacy';
  const identitySupported=owns(real,name);
  $('identityControl').hidden=!identitySupported;
  $('identityPreset').disabled=!identitySupported;
@@ -257,10 +310,24 @@ function controls(){
  $('rigBones').disabled=!rigSupported;$('rigBones').value=String(edit.rig_bones??20);
  renderWalk();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
+$('faceReference').onchange=()=>{
+ if(name!=='real-female')return;
+ const value=$('faceReference').value,next={...edit};
+ if(!['auto','legacy',faceRefId].includes(value))return;
+ if(next.face_reference===faceRefId&&isBundledFaceSnapshot(next))delete next.proportions;
+ next.face_reference=value;
+ replaceEdit(next)
+};
 $('identityPreset').onchange=()=>{
  const value=$('identityPreset').value,next={...edit};
  if(!value)delete next.identity;
- else if(validIdentity(value,name))next.identity=value;
+ else if(validIdentity(value,name)){
+  next.identity=value;
+  if(next.face_reference===faceRefId){
+   if(isBundledFaceSnapshot(next))delete next.proportions;
+   delete next.face_reference
+  }
+ }
  else return;
  replaceEdit(next)
 };
@@ -278,7 +345,7 @@ $('rigBones').onchange=()=>{
  replaceEdit(next)
 };
 function select(k,reset=true){
- name=k;blankPreview=!pack[k]&&!!real[k];item=blankPreview?{...(pack.male||Object.values(pack)[0]),edit:{...(pack.male||Object.values(pack)[0]).edit,profile:k}}:pack[k];if(reset||!edit){edit={...item.edit};undo=[];redo=[];editRevision++}
+ name=k;blankPreview=!pack[k]&&!!real[k];item=blankPreview?{...(pack.male||Object.values(pack)[0]),edit:{...(pack.male||Object.values(pack)[0]).edit,profile:k}}:pack[k];if(reset||!edit){edit=freshSettings(item.edit,k);undo=[];redo=[];editRevision++}
  $('realStatus').hidden=!real[k];
  $('profiles').replaceChildren();$('layers').replaceChildren();$('mode').replaceChildren();
  for(const id of new Set([...Object.keys(pack),...Object.keys(real)])){let b=document.createElement('button');b.id='preset-'+id;b.textContent=real[id]?(window.xceT?.(real[id])||id):titles[id];b.className=id===k?'active':'';b.onclick=()=>select(id);$('profiles').append(b)}
@@ -316,7 +383,7 @@ $('png').onclick=()=>save(canvas.toDataURL(),name+'-'+$('mode').value+'-'+$('tra
 $('undo').onclick=()=>{if(undo.length){redo.push(edit);edit=undo.pop();editRevision++;controls()}};
 $('redo').onclick=()=>{if(redo.length){undo.push(edit);edit=redo.pop();editRevision++;controls()}};
 function saveJson(value,filename){save('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(value,null,2)+'\n'),filename)}
-$('save').onclick=()=>saveJson(edit,name+'.json');
+$('save').onclick=()=>saveJson(persistentSettings(edit),name+'.json');
 $('saveWalk').onclick=()=>{if(walkSupported(edit)&&edit.animation)saveJson(parseAnimation(edit.animation),'xce-walk-preset.json')};
 $('load').onchange=async()=>{
  const picker=$('load'),file=picker.files[0];
@@ -379,6 +446,19 @@ function showBuild(state){
    const builtIdentity=identityOpts.get(job.identity);
    $('builtIdentity').hidden=!builtIdentity;
    $('builtIdentity').textContent=builtIdentity?identityText(builtIdentity):'';
+   $('builtFaceReference').hidden=job.face_reference!==faceRefId;
+   $('builtFaceReference').textContent=job.face_reference===faceRefId?tx('Mặt tham chiếu đã áp dụng: |Applied face reference: ')+faceRefLabel:'';
+   const review=job.face_review,readyRef=job.face_reference===faceRefId&&review?.unit==='mm'&&Array.isArray(review.rows);
+   $('builtFaceReview').hidden=!readyRef;
+   const faceRows={eye_width_mm:'Ngang mắt|Eye width', eye_height_mm:'Cao mắt|Eye height',
+    inner_eye_gap_mm:'Hở giữa mắt|Inner-eye gap', nose_width_mm:'Ngang mũi|Nose width', nose_height_mm:'Cao mũi|Nose height',
+    mouth_width_mm:'Ngang môi|Mouth width', mouth_height_mm:'Cao môi|Mouth height',
+    ear_width_mm:'Ngang tai|Ear width', ear_height_mm:'Cao tai|Ear height'};
+   const fm=readyRef?new Intl.NumberFormat(document.documentElement?.lang||'vi',{maximumFractionDigits:2}):null;
+   $('builtFaceRows').textContent=readyRef?review.rows.filter(x=>owns(faceRows,x.id)).map(x=>
+    tx(faceRows[x.id])+': '+fm.format(x.target)+' / '+(Number.isFinite(x.projected)?fm.format(x.projected):'—')).join('\n'):'';
+   $('builtBlenderCommand').textContent=readyRef&&/^[a-f0-9]{64}$/.test(review.inventory)&&typeof review.master==='string'?
+      'xce blender-face-review '+JSON.stringify(review.master)+' --sha256 '+review.inventory+' --output Face-Review.blend':'';
    $('builtPanel').hidden=false;
  }else {
    $('builtPanel').hidden=true;

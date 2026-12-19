@@ -31,7 +31,10 @@ else:
         runtime = Factory(root,info["target"])
         self.external = FactorySetup(runtime, self.tools, "FACTORY" in info["modules"])''')
     edit(app/"launcher42.py",'if key == "tools-status":','''if key == "factory-plan":
-            return self.external.plan()
+            if payload is not None and (not isinstance(payload, dict) or set(payload) != {"include_blender"}
+                                        or type(payload["include_blender"]) is not bool):
+                raise ValueError("invalid Factory selection")
+            return self.external.plan(include_blender=payload["include_blender"] if payload is not None else False)
         if key == "factory-cancel":
             return self.external.cancel(payload)
         if key == "factory-install":
@@ -87,14 +90,16 @@ else:
     assert digest(logo)=="fcb6326b3303ca9d8fed663a8d44a47dc83eb974ffc60d459e62f55f10f0683f"
     edit(ui,"<header><b>XCE · 4.3","<header><b><img width='36' height='36' alt='' style='vertical-align:middle' src='data:image/png;base64,"+base64.b64encode(logo.read_bytes()).decode()+"'> XCE · "+VERSION)
     edit(ui,'<div id="factory">','''<section id="addon"><p data-xce-key="addon.info"></p>
+<label><input type="checkbox" id="addonBlender"> <span data-xce-key="addon.blenderOptional"></span></label>
 <button id="addonPlan" data-xce-key="addon.plan"></button>
 <p role="status" id="addonState"></p>
 <dialog id="addonConfirm"><p data-xce-key="addon.consent"></p><pre id="addonList"></pre>
 <button id="addonNo" data-xce-key="dependency.decline" autofocus></button>
 <button id="addonYes" data-xce-key="ui.yesInstall"></button></dialog></section>
 <div id="factory">''')
-    # Public Factory users always review missing Godot in the same setup action.
-    edit(ui,"if(row.plan){","if(row.plan&&row.tool!=='godot'){")
+    # Packaged users review both providers in the one optional Factory setup dialog.
+    # The existing authoring API remains compatible; do not show a duplicate install button.
+    edit(ui,"if(row.plan){","if(row.plan&&row.tool!=='godot'&&row.tool!=='blender'){")
     edit(ui,"$('setupTools').scrollIntoView({block:'nearest'})","$('addon').scrollIntoView({block:'nearest'})")
     edit(ui,"xceLocaleConnect(call,",r"""let addonRequest;
 let addonPrerequisites=[];
@@ -103,8 +108,9 @@ $('addonPlan').onclick=async()=>{
  const button=$('addonPlan');button.disabled=true;
  addonPrerequisites=[];
  try{
-  const p=await call('factory-plan');if(p.error)throw Error();
+  const p=await call('factory-plan',{include_blender:$('addonBlender').checked});if(p.error)throw Error();
   if(p.godot_manual)addonPrerequisites.push('addon.manualGodot');
+  if(p.blender_manual)addonPrerequisites.push('addon.manualBlender');
   if(p.opengl_unavailable)addonPrerequisites.push('addon.openGL');
   if(p.restart)addonPrerequisites.push('addon.restart');
   if(!p.plan){
@@ -135,7 +141,8 @@ $('addonYes').onclick=async()=>{
   const result=await call('factory-install',{plan,consent:true});
   if(!Array.isArray(result.failed))throw Error();
   const notices=new Set();
-  for(const component of result.failed)notices.add(component==='godot'?'addon.godotError':'addon.wheelsError');
+  for(const component of result.failed)notices.add(component==='godot'?'addon.godotError':
+    component==='blender'?'addon.blenderError':'addon.wheelsError');
   if(result.restart)notices.add('addon.restart');
   if(result.opengl_unavailable)notices.add('addon.openGL');
   if(result.probe_failed)notices.add('addon.error');
@@ -158,6 +165,8 @@ xceLocaleConnect(call,""")
             "ready","installed","godotError","wheelsError"
         ],values):
             langs[k]["addon."+key]=val
+    for language, values in {'vi': ['Thêm Blender portable nếu thiếu (tùy chọn)', 'Cài hoặc liên kết Blender bản tương thích bằng tay; không có gói tự động cho hệ này.', 'Chưa cài được Blender. Xem lại bộ tệp được duyệt hoặc liên kết bản tương thích.'], 'en': ['Include portable Blender if missing (optional)', 'Install or link compatible Blender manually; no automatic package for this host.', 'Blender could not be installed. Review the batch or link a compatible copy.'], 'zh-Hans': ['缺少时包含便携 Blender（可选）', '请手动安装或关联兼容 Blender；此平台不支持自动安装。', '未能安装 Blender。请检查文件清单或关联兼容版本。']}.items():
+        langs[language].update(zip(("addon.blenderOptional", "addon.manualBlender", "addon.blenderError"),values))
     (config/"locales43.json").write_text(json.dumps(langs,indent=2,ensure_ascii=False)+"\n",encoding="utf8")
     for f in ("launcher.html","start.py","tools43.py","launcher42.py"):
         shutil.copy2(app/f,config/f)

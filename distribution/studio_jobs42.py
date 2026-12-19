@@ -32,12 +32,13 @@ def settings(payload, *, factory=False):
     if not isinstance(profile, str) or profile not in allowed:
         raise ValueError("unsupported Studio sample")
     from premium41.master import Edit, RIG_BONE_TIERS
+    from premium41.face_reference import effective_edit
 
     if "rig_bones" in data:
         count = data["rig_bones"]
         if profile == "creature" or type(count) is not int or count not in RIG_BONE_TIERS:
             raise ValueError("unsupported Studio rig tier")
-    edit = Edit.model_validate(data)
+    edit = effective_edit(Edit.model_validate(data))
     edit.apply({key: 1.0 for key in ("arm", "build", "length")})
     # Keep Python-mode default values so legacy Studio job IDs do not change.
     return edit.model_dump(), preset
@@ -137,6 +138,9 @@ class StudioJob:
             "elapsed_seconds": self.elapsed,
             "rig_bones": self.rig_bones,
             **({"identity": self.edits["identity"]} if "identity" in self.edits else {}),
+            **({"face_reference": self.edits["face_reference"], "proportions": self.edits["proportions"],
+                "face_review": self.face_review}
+               if self.edits.get("face_reference") == "female-face-ref-01" else {}),
         }
 
     def verify(self):
@@ -176,6 +180,18 @@ class StudioJob:
         self.rig_bones = checked_rig_count(master / "master.glb", opened["master"]["skeleton"])
         if "rig_bones" in self.edits and self.rig_bones != self.edits["rig_bones"]:
             raise ValueError("result rig does not match preset")
+        if self.edits.get("face_reference") == "female-face-ref-01":
+            qa = json.loads(safe(master / "qa.json").read_bytes())["face_target_check"]
+            if qa["schema"] != "xce.face-target-measurements/1" or qa["unit"] != "mm":
+                raise ValueError("unexpected face reference measurement report")
+            allowed = ("eye_width_mm", "eye_height_mm", "inner_eye_gap_mm", "nose_width_mm",
+                       "nose_height_mm", "mouth_width_mm", "mouth_height_mm", "ear_width_mm", "ear_height_mm")
+            self.face_review = {
+                "unit": "mm", "inventory": receipt["inventory"], "master": str(master),
+                "rows": [{"id":k, "target":qa["measurements"][k]["target_mm"],
+                          "projected":(qa["measurements"][k].get("projected_outline") or {}).get("value_mm"),
+                          "status":qa["measurements"][k]["status"]} for k in allowed],
+            }
         result = {}
         for key, name in ASSETS.items():
             if (

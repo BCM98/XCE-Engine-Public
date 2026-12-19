@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-from .identity_face import FaceWarp
+from .face_controls import FeatureWarp, check_face_surface, validate_features
+from .identity_face import FaceWarp, face_normals
 from .mesh import egg
 from .ocular import ocular_albedo
 from .scalp_clip import clip_scalp
@@ -63,7 +64,7 @@ def indexed(ch, name, p, n, uv, triangles, texture, material, source):
     })
 
 
-def shape(ch, profile, raw, *, identity=None):
+def shape(ch, profile, raw, *, identity=None, features=None):
     with np.load(io.BytesIO(raw), allow_pickle=False) as data:
         arrays=("position","normal","uv","indices","eyes","eye_scale","base_color")
         if set(data.files) != set(arrays):
@@ -72,9 +73,18 @@ def shape(ch, profile, raw, *, identity=None):
     if not 8000 < len(tri) < 8800 or len(p)>7800 or albedo.shape!=(768,768,3):
         raise ValueError("anatomical geometry outside budget")
     base_p = p
+    features = validate_features(features)
     warp = FaceWarp(profile, identity, eyes, eye_radii) if identity is not None else None
     if warp is not None:
         p, n = warp.skin(base_p, tri)
+    edit = None
+    if features:
+        fitted_eyes = warp.points(eyes) if warp is not None else eyes
+        edit = FeatureWarp(profile, features, fitted_eyes, eye_radii)
+        candidate = edit.points(p).astype(np.float32)
+        check_face_surface(p, candidate, tri)
+        p = candidate
+        n = face_normals(base_p, p, tri)
     ch.meshes[:]=[m for m in ch.meshes if m["name"] not in {"Face", "NeckBase"}]
     indexed(ch,"Face",p,n,u,tri,albedo,"skin","MPFB adult anatomy CC0; original XCE pigment")
     skin=ch.meshes[-1]
@@ -106,6 +116,8 @@ def shape(ch, profile, raw, *, identity=None):
         globe = egg(location,eye_radii,18,30)
         if warp is not None:
             globe = warp.points(globe)
+        if edit is not None:
+            globe = edit.points(globe, globe=True)
         ch.surface("Ocular"+suffix,globe,[255,255,255],
                    "Head",irises,"eye","XCE original 3D eyes fitted to morphed MPFB sockets")
     for m in ch.meshes:
