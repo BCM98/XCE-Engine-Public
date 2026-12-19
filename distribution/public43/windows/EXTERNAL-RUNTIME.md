@@ -1,5 +1,7 @@
 # Windows x64 external-runtime preview source
 
+> Historical Preview 6 packaging. For the new private-runtime candidate and migration steps, see [Windows Setup with private Python](PRIVATE-RUNTIME.md).
+
 This Windows-only source does not change the published macOS preview. The public
 Windows preview is unsigned, does not auto-update, and does not bundle CPython,
 the VC runtime, Core wheels, Factory libraries, Godot, Blender or an AI service.

@@ -30,9 +30,11 @@ To test refusal, nonce expiry, replay prevention, activation and inventory check
 
     python3.12 -I -B distribution/public43/verify_factory.py WHEELS
 
-For the Windows x64 successor, see [external-runtime packaging](windows/EXTERNAL-RUNTIME.md). Use a Linux x86-64 builder and the pinned Debian nsis (amd64) and nsis-common (all) packages, both 3.11-1, plus the exact reviewed `windows-external-notices.txt` input in WIN_INPUTS. Do not supply or redistribute a Python ZIP or wheel binaries with the installer. The wrapper verifies input hashes. Use a fresh output directory outside the checkout, the reviewed COMMIT from the checkout, and the independently verified SHA-256 of OUT/Windows-x64/manifest.json:
+For the Windows x64 preview.7 private QA candidate, see [Setup with private Python](windows/PRIVATE-RUNTIME.md). The previous [Preview 6 external-runtime packaging](windows/EXTERNAL-RUNTIME.md) is historical. Use a Linux x86-64 builder, the exact pinned Debian NSIS inputs (nsis amd64 and nsis-common all, 3.11-1), and the exact reviewed Astral Windows x64 runtime archive. The input-lock/manifest hashes are rechecked; the Windows wrapper retains six extracted, pinned Core distributions and leaves optional packages out. It does not update public Preview 6 or Mac packages.
 
-    python3.12 -B distribution/public43/windows/build.py --app OUT/Windows-x64 --source . --commit COMMIT --app-pin SHA256_OF_APP_MANIFEST --deps WHEELS --inputs WIN_INPUTS --icons distribution/public43/icons --output FRESH_DIR
+    python3.12 -B distribution/public43/windows/build.py --app OUT/Windows-x64 --source . --commit COMMIT --app-pin SHA256_OF_APP_MANIFEST --deps WHEELS --inputs WIN_INPUTS --runtime REVIEWED_ASTRAL_ARCHIVE --icons distribution/public43/icons --output FRESH_DIR --acknowledge-runtime-review
+
+This output is for private QA only. Keep its receipt labeled native NOT_RUN until exact Windows evidence exists. Do not distribute the bundle until the runtime redistribution review is complete.
 
 For Intel and Apple Silicon see [macOS packaging](macos/README.md). Keep each platform's SHA-256 inventory and test record alongside the candidate. A dry run on the builder does not replace native testing.
 

@@ -8,9 +8,15 @@ import unittest
 from unittest.mock import patch
 
 import stage
+from xce.catalog import catalog
 
 
 class StagePinContract(unittest.TestCase):
+    def test_formula_registry_classifies_bundled_face_reference_as_data(self):
+        row = next(item for item in catalog(stage.SOURCE)["entries"] if item["id"] == "female-face-ref-01")
+        self.assertEqual((row["kind"], row["status"], row["version"]), ("data", "DATA_ONLY", "1.0"))
+        self.assertNotIn("entry", row)
+
     def test_stage_gate_pins_real_tracked_content_and_not_recipe_or_scratch(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

@@ -1,23 +1,23 @@
 """Build a pinned Windows x64 NSIS preview from a public-only app tree and pins.
-Usage: python3.12 -B build.py --app <app> --source <public source> --commit <Git SHA> --app-pin <manifest SHA-256> --deps <wheel cache> --inputs <NSIS> --icons <approved icons> --output <fresh build folder>
-Requires Linux x86_64 dpkg-deb, Python 3.12. Never downloads files or executes Windows binaries.
+Usage: python3.12 -B build.py --app <app> --source <public source> --commit <Git SHA> --app-pin <manifest SHA-256> --deps <wheel cache> --runtime <pinned CPython archive> --inputs <NSIS> --icons <approved icons> --output <fresh build folder>
+Requires Linux x86_64 dpkg-deb, Python 3.12. Never downloads files or executes Windows binaries. This produces a private QA candidate only; review upstream redistribution rights before sharing.
 """
 from pathlib import Path
 import argparse, hashlib, json, os, re, shutil, stat, struct, subprocess, sys, zipfile
 
 HERE=Path(__file__).resolve().parent
 TARGET='Windows-x64'
-VER='4.3.0-preview.6'
-SOURCE_VER=VER
+VER='4.3.0-preview.7'
+SOURCE_VER='4.3.0-preview.6'
+CORE_NAMES=frozenset({'annotated-types','pillow','pydantic','pydantic-core','typing-extensions','typing-inspection'})
 OUT='XCE-'+VER+'-Windows-x64-Unsigned-Setup.exe'
 PINS={
     'nsis_3.11-1_amd64.deb':'e6eb6ffb70f0df09e95dedb2d2cf55ad3c2679f7c2ae357d0c00cc4c83178690',
     'nsis-common_3.11-1_all.deb':'103a3284c1a5356efa0aba90fdfc391c3cde8e7df8726377cef0f98471584047',
     'xce.ico':'103d23751954131fd554d0b2d20024d45801160e1cd65eb4fbf18f48247f0494',
     'xce-setup.ico':'e175ab3923a9c2a14a4b8e234fe33b6baa99f46271b91973fbc9ee11b62566b4',
-    'public-tree.json':'80c00a6233e5774384954cf6a8f651a0d2edd66be07c10177ccb3fbd8a329f86',
+    'public-tree.json':'110cbfd5d78be1d26c9befa3c06f77444fb59772828066003692915b856b2efc',
     'Windows-x64.json':'c551310343a5bb5599101a77260d53f6e289f440927732d0ed904381c370c821',
-    'windows-external-notices.txt':'eb638bd6dc5bb3b7cd28cfbfee5cf7abe148be89ed1dc3c0e414f95b9195891a',
 }
 def require(test, msg):
     if not test: raise ValueError(msg)
@@ -54,7 +54,7 @@ def verify_base(source,commit,tree_pin):
     else:
         require(git('rev-parse','HEAD')==commit,'wrong git commit')
     public = read_json(check_file(HERE/'public-tree.json'))
-    require(len(public)==165, 'public tree size')
+    require(bool(public) and all(re.fullmatch(r'[a-f0-9]{40}', v) for v in public.values()), 'malformed source inventory')
     tracked={}
     for row in git('ls-tree','-rz','HEAD').strip('\0').split('\0'):
         meta,name=row.split('\t',1)
@@ -85,7 +85,9 @@ def verify_input(app, src, deps, commit, tree_pin, app_pin):
         'start.py','studio_jobs42.py','tools43.py','vendor_bootstrap.py',
     }
     generated.update('demo/three/'+line.split()[1] for line in (src/'adapters/web40/modules.sha256').read_text().splitlines())
-    generated.update('demo/'+n+'/'+f for n in ('real-male','real-female','male','creature') for f in ('master.glb','native.png'))
+    demos=('real-male','real-female','male','creature')
+    generated.update('demo/'+name+'/master.glb' for name in demos)
+    generated.update('demo/'+name+'/native.png' for name in demos if 'demo/'+name+'/native.png' in files)
     require({k for k in files if not k.startswith('core/')}==set(public)|generated,'unexpected payload composition')
     overlays={'distribution/launcher.html','distribution/launcher42.py','distribution/locales43.json',
         'distribution/start.py','distribution/tools43.py','distribution/updates43.py','scripts/flow_g02.py','src/xce/cli.py'}
@@ -101,66 +103,54 @@ def verify_input(app, src, deps, commit, tree_pin, app_pin):
         require(expect in (app/f).read_text(),'missing updater lock: '+f)
     wheels=read_json(check_file(app/'distribution/locks/Windows-x64.json'))['wheels']
     core={}
+    required_distributions=set()
+    core_names=set()
     for row in wheels:
         if row['profile']!='CORE':continue
+        name=row['file'].split('-', 1)[0].lower().replace('_','-')
+        require(name not in core_names, 'duplicate Core wheel')
+        core_names.add(name)
         wheel=deps/row['file']
-        require(digest(wheel)==row['sha256'] and row['sha256'] in (src/'requirements.lock').read_text(),'wheel lock mismatch')
+        require(wheel.is_file() and not wheel.is_symlink() and wheel.stat().st_size==row['bytes'] and
+                digest(wheel)==row['sha256'] and row['sha256'] in (src/'requirements.lock').read_text(),'wheel lock mismatch')
+        required_distributions.add(name)
         with zipfile.ZipFile(wheel) as z:
             for item in z.infolist():
                 if item.is_dir():continue
                 key='core/'+item.filename
                 require(key not in core, 'overlapping core files')
                 core[key]=sha(z.read(item))
+    require(required_distributions==CORE_NAMES,'incorrect Core wheel scope')
     require(core=={k:v for k,v in files.items() if k.startswith('core/')},'not a clean runtime core')
+    require_core_notices(core, required_distributions)
     for line in (src/'adapters/web40/modules.sha256').read_text().splitlines():
         check,rel=line.split()
         require(files['demo/three/'+rel]==check,'Three runtime mismatch')
     for name in ('real-male','real-female','male','creature'):require('demo/'+name+'/master.glb' in files,'missing sample')
     return manifest
-def set_windows_runtime(media, reviewed):
-    """Keep only public app/docs; verified wheel bytes are not redistributed."""
-    core={k.removeprefix('core/'):v for k,v in reviewed['files'].items() if k.startswith('core/')}
-    require(bool(core),'missing core wheel inventory')
-    write_json(media/'core-local43.json',{
-        'factory_files':len(core),
-        'factory_pin':sha(json.dumps(core,sort_keys=True,separators=(',',':')).encode()),
-    })
-    shutil.rmtree(media/'core')
-    shutil.copyfile(HERE/'core_local43.py',media/'core_local43.py')
+def require_core_notices(core, names):
+    """Require at least one upstream license/notice shipped with each exact wheel."""
+    classifiers={name:False for name in names}
+    for relative in core:
+        parts=relative.lower().split('/')
+        if len(parts)<3 or parts[0]!='core' or not parts[1].endswith('.dist-info'):
+            continue
+        project=parts[1].split('-',1)[0].replace('_','-')
+        if project in classifiers and (parts[2]=='licenses' or 'license' in parts[-1] or 'notice' in parts[-1]):
+            classifiers[project]=True
+    require(all(classifiers.values()),'missing bundled wheel licenses: '+repr(sorted(k for k,v in classifiers.items() if not v)))
 
+
+def configure_windows_media(media):
+    """Change only the Windows package identity and enforce isolated child Python."""
     def edit(rel, old, new):
         path=media/rel
-        data=path.read_text(encoding='utf-8')
-        require(data.count(old)==1,'unexpected bootstrap anchor: '+rel)
-        path.write_text(data.replace(old,new),encoding='utf-8')
+        text=path.read_text(encoding='utf-8')
+        require(text.count(old)==1,'unexpected bootstrap anchor: '+rel)
+        path.write_text(text.replace(old,new),encoding='utf-8')
 
-    # Windows-only changes to the verified staging tree. Mac inputs stay untouched.
-    for rel in ('start.py','distribution/start.py'):
-        edit(rel,'sys.path[:0] = paths',
-             'sys.path[:0] = paths\nfrom core_local43 import ready as core_ready\n'
-             'paths.append(str(core_ready(root)))\nsys.path.insert(0, paths[-1])')
-    edit('public_worker.py','from public_factory import Factory',
-         'from core_local43 import ready as core_ready\n'
-         'sys.path.insert(0, str(core_ready(root)))\nfrom public_factory import Factory')
-
-    for rel in ('tools43.py','distribution/tools43.py'):
-        edit(
-            rel,
-            '"sys.path.append(sys.argv[2]);"\n'
-            '                  "sys.path[:0]=[sys.argv[1]+\'/\'+x for x in (\'src\',\'scripts\',\'core\',\'factory\')];"',
-            '"from pathlib import Path;"\n'
-            '                  "root=Path(sys.argv[1]).resolve(strict=True);"\n'
-            '                  "sys.path[:0]=[str(root),str(root/\'src\'),str(root/\'scripts\')];"\n'
-            '                  "from core_local43 import ready as core_ready;"\n'
-            '                  "sys.path.insert(0,str(core_ready(root)));"\n'
-            '                  "sys.path.append(sys.argv[2]);"',
-        )
-
-    disabled='This Windows preview uses the installed XCE shortcut, XCE Setup, and Windows Installed Apps.'
+    disabled='Use the installed XCE shortcut, XCE Setup and Windows Installed Apps.'
     for rel in ('manage.py','distribution/manage.py'):
-        edit(rel,
-             '    return str(path / "runtime/python.exe") if os.name == "nt" else sys.executable',
-             '    raise RuntimeError('+repr(disabled)+')')
         edit(rel,
              'def change(base, action, pin=None, profiles=None, channel="preview", source=ROOT, *, auto=False):\n'
              '    base = safe(Path(os.path.abspath(base)))',
@@ -173,10 +163,7 @@ def set_windows_runtime(media, reviewed):
              '    if a.action != "verify":\n'
              '        p.error('+repr(disabled)+' + " Only the read-only verify command is supported.")\n')
     edit('distribution/manage.py','ROOT = Path(__file__).resolve().parent','ROOT = Path(__file__).resolve().parents[1]')
-    for rel in ('vendor_bootstrap.py','distribution/vendor_bootstrap.py'):
-        edit(rel,'"python":"BUNDLED_SETUP"','"python":"EXTERNAL_PYTHON_ORG_SETUP"')
 
-    # Preserve isolated startup when the tool spawns externally installed CPython.
     for rel in ('launcher42.py','distribution/launcher42.py','tools43.py',
                 'distribution/tools43.py','scripts/flow_g02.py','src/xce/cli.py'):
         path=media/rel
@@ -184,73 +171,57 @@ def set_windows_runtime(media, reviewed):
         hardened=re.sub(r'(sys\.executable,\s*"-I",\s*)("-B")',r'\1"-S", \2',data)
         path.write_text(hardened,encoding='utf-8')
 
+    # The platform-neutral public staging may still use the published preview.6
+    # identity. Only this final Windows .7 media changes it, not source or Mac.
     for rel in ('launcher.html','distribution/launcher.html','distribution/updates43.py','BINARY-NOTICES.md'):
         path=media/rel
         data=path.read_text(encoding='utf-8')
-        require(VER in data,'missing expected preview version: '+rel)
-    edit('BINARY-NOTICES.md',
-         'Six Python core dependencies retain their complete licenses in core/*.dist-info/licenses. CPython includes its own license in the companion runtime.',
-         'Windows setup does not redistribute CPython, Visual C++ runtime files or Python wheels. The separately installed official CPython retains its upstream terms. After consent, files are fetched directly from the exact PyPI upstream URLs in distribution/locks/Windows-x64.json; they retain their upstream terms and published license files.')
-    copied=inventory(media)
-    require(not any(k.startswith(('runtime/','core/')) or k.lower().endswith(
-        ('.exe','.dll','.pyd','.so','.dylib','.whl','.msi','.cat','.cab'))
-        for k in copied),'native dependency in Windows payload')
-    reviewed['version']=VER
+        require(SOURCE_VER in data or VER in data,'missing expected preview version: '+rel)
+        path.write_text(data.replace(SOURCE_VER,VER),encoding='utf-8')
 
 
-def make_media(app, src, deps, inp, icons, root, commit,tree_pin,app_pin):
+def make_media(app, src, deps, inp, icons, root, commit,tree_pin,app_pin,runtime):
+    from runtime_bundle import embed_runtime
+
     manifest=verify_input(app,src,deps,commit,tree_pin,app_pin)
     media=root/'media'
     shutil.copytree(app,media)
     shutil.copyfile(check_file(icons/'xce.ico'),media/'xce.ico')
     shutil.copyfile(check_file(icons/'xce-setup.ico'),root/'setup.ico')
-    set_windows_runtime(media,manifest)
-    notice=check_file(inp/'windows-external-notices.txt').read_bytes()
-    draft=b'XCE Windows x64 - External dependency license reference (review draft)\n'
-    require(notice.startswith(draft),'unexpected external notice format')
-    (media/'CORE-EXTERNAL-NOTICES.txt').write_bytes(
-        b'XCE Windows x64 - External dependency license reference\n'+notice[len(draft):])
+    configure_windows_media(media)
+    receipt=embed_runtime(runtime,media/'runtime')
+    require(receipt.get('redistribution_status')=='REVIEW_REQUIRED_BEFORE_DISTRIBUTION','missing runtime redistribution review gate')
+    require((media/'runtime/python.exe').is_file() and (media/'runtime/LICENSE.txt').is_file(), 'runtime entry or license missing')
+    write_json(media/'WINDOWS-RUNTIME-RECEIPT.json',receipt)
+
     copyright_path=root/'nsis/usr/share/doc/nsis/copyright'
     require(digest(copyright_path)=='d2b03d11801736ff4fda2a1e215a13c324dca7fd76eb948ae7d835000fe339d3','NSIS legal notice changed')
     shutil.copyfile(copyright_path,media/'NSIS-COPYRIGHT.txt')
     (media/'WINDOWS-NOTICES.txt').write_text(
       "XCE Public "+VER+" for Windows x64 (unsigned test preview; automatic upgrade off).\n"
-      "Derived from https://github.com/BCM98/XCE-Engine-Public/tree/"+commit+"\n"
-      "This build adds the public launcher integration, an offline Studio preview, a per-user installer, and a user-authorized optional Factory setup.\n"
-      "See LICENSE, NOTICE and THIRD_PARTY_NOTICES.md for XCE source terms. This Windows package, unlike the source-only checkout, also includes:\n"
-      "Requires separately installed official Python.org CPython 3.12 x64. The Windows installer does not contain CPython, Visual C++ runtime DLLs or Python wheels.\n"
-      "Three.js r187 (MIT): demo/three/LICENSE. Six Core Python packages are downloaded from their exact upstream PyPI URLs only after consent. Their notices are retained in the separate local core cache.\n"
-      "Pinned dependencies/provenance: distribution/locks/Windows-x64.json and CORE-EXTERNAL-NOTICES.txt. License evidence for CPython is included with its separately distributed, official installer.\n"
+      "Source: https://github.com/BCM98/XCE-Engine-Public/tree/"+commit+"\n"
+      "See LICENSE, NOTICE and THIRD_PARTY_NOTICES.md for original XCE terms.\n"
+      "App-private CPython: runtime/LICENSE.txt and accompanying runtime notices; archive metadata in WINDOWS-RUNTIME-RECEIPT.json.\n"
+      "Six pinned Core Python distributions retain their upstream wheel license notices in core/*.dist-info/. The original pins and URLs are in distribution/locks/Windows-x64.json.\n"
+      "Three.js r187 (MIT): demo/three/LICENSE.\n"
       "NSIS 3.11-1 installer and uninstaller, including System and LZMA: NSIS-COPYRIGHT.txt; corresponding source: https://sources.debian.org/src/nsis/3.11-1/ .\n"
-      "No bundled AI models, Godot, Blender, OpenCV, or optional Factory Python packages. Workspace, projects and optional per-user tools are separate and retained on uninstall.\n",
+      "No bundled AI models, Godot, Blender, OpenCV or any optional Factory wheels. Additional packages only after the existing Factory review. Projects and separately installed optional components are retained on uninstall.\n",
       encoding='utf-8')
+    manifest['version']=VER
     manifest['files']=inventory(media)
     manifest['files'].pop('manifest.json')
     write_json(media/'manifest.json',manifest)
     return media
+
+
 def prerequisites(media, root):
-    lock=read_json(media/'distribution/locks/Windows-x64.json')
-    rows=[r for r in lock['wheels'] if r['profile']=='CORE']
-    total=sum(r['bytes'] for r in rows)
     wording={
-        'vi': (
-            "Đồng ý tải 6 gói Python cần thiết cho XCE từ PyPI chính thức nếu chưa có bản đã xác minh. "
-            "XCE kiểm từng tệp bằng dung lượng và SHA-256, giải nén riêng cho tài khoản hiện tại "
-            "và không đổi PATH, không cần quyền quản trị. Không có gói tùy chọn nào được tải ở bước này. "
-            "Hủy để không thực hiện tải hoặc cài XCE."),
-        'en': (
-            "Allow XCE to fetch six required packages from official PyPI if a verified local copy is missing. "
-            "XCE checks size and SHA-256, extracts for this user only, and does not modify PATH or use admin rights. "
-            "No optional package is downloaded on this page. Cancel to stop without downloading or installing XCE."),
-        'zh-Hans': (
-            "若本地没有已验证的副本，请允许 XCE 从官方 PyPI 下载所需的六个 Python 软件包。"
-            "XCE 验证文件大小和 SHA-256，仅为当前用户解压，不修改 PATH 或请求管理员权限。"
-            "此步骤不会下载可选软件包。取消后不会下载或安装 XCE。"),
+        'vi': 'Cài XCE cho tài khoản hiện tại. Python riêng và sáu thư viện Core đã có trong bộ cài; không cần tải thêm, đổi PATH hay quyền quản trị. Thành phần Factory tùy chọn cần đồng ý riêng trong XCE. Hủy để không cài.',
+        'en': 'Install XCE for the current account. This setup already contains private Python and six Core libraries; no network, PATH changes or administrator rights are needed. Optional Factory components have their own review in XCE. Cancel to stop without installing.',
+        'zh-Hans': '仅为当前帐户安装 XCE。此安装程序包含专用 Python 和六个核心库；不需要联网、修改 PATH 或管理员权限。可选 Factory 组件需要在 XCE 中另行确认。取消时不会安装。',
     }
-    lines=[f"{r['file']} ({r['bytes']} B)\n{r['url']}\nSHA-256: {r['sha256']}" for r in rows]
     for lang, paragraph in wording.items():
-        text=paragraph+f"\n\nPyPI · {total} B\n\n"+"\n\n".join(lines)+"\n"
-        # UTF-16 LE BOM is the native Unicode NSIS license-page input.
+        text=paragraph+"\n\nXCE \u00b7 "+VER+"\nLICENSE, NOTICE, WINDOWS-NOTICES.txt\n"
         (root/('prerequisites-'+lang+'.txt')).write_bytes(text.encode('utf-16'))
 
 
@@ -273,7 +244,9 @@ def include(media):
     lines.extend(['!macroend','!macro RemoveMedia'])
     lines.extend('  !insertmacro NoJunction "$INSTDIR\\app'+win(d)+'"' for d in ordered)
     lines.append('  ClearErrors')
-    lines.extend('  Delete "$INSTDIR\\app'+win(Path(p))+'"' for p in paths)
+    for path in paths:
+        exact='"$INSTDIR\\app'+win(Path(path))+'"'
+        lines.extend(('  IfFileExists '+exact+' 0 +2','  Delete '+exact))
     lines.extend(['  IfErrors 0 removed','  SetErrorLevel 58','  Abort','  removed:'])
     lines.extend('  RMDir "$INSTDIR\\app'+win(d)+'"' for d in reversed(ordered))
     lines.append('!macroend')
@@ -283,7 +256,28 @@ def unpack_nsis(root,inp):
     inputs=root/'nsis'
     for n in PINS:
         if n.endswith('.deb'): subprocess.run(['dpkg-deb','-x',str(check_file(inp/n)),str(inputs)],check=True)
-def build(root):
+def verify_media_ready(media):
+    """Before an installer receipt, rebind exact media, Core notices and runtime."""
+    info=read_json(media/'manifest.json')
+    digest_map=inventory(media)
+    digest_map.pop('manifest.json')
+    require(info.get('version')==VER and info.get('target')==TARGET and info.get('channel')=='preview' and
+            info.get('optional')==["FACTORY"] and set(info.get('modules',()))=={'CORE','STUDIO','SDK'} and
+            digest_map==info.get('files'),'incorrect private Windows package inventory')
+    require_core_notices(digest_map,CORE_NAMES)
+    required={'runtime/python.exe','runtime/python312.dll','runtime/python312._pth','runtime/LICENSE.txt',
+              'start.py','WINDOWS-RUNTIME-RECEIPT.json','WINDOWS-NOTICES.txt','NSIS-COPYRIGHT.txt'}
+    require(required <= digest_map.keys() and not any(k.startswith(('factory/','ai/')) for k in digest_map),
+            'incomplete private runtime or unexpected optional modules')
+    receipt=read_json(media/'WINDOWS-RUNTIME-RECEIPT.json')
+    require(receipt.get('cpython')=='3.12.16' and receipt.get('target')==TARGET and
+            receipt.get('python_relpath')=='runtime/python.exe' and
+            receipt.get('redistribution_status')=='REVIEW_REQUIRED_BEFORE_DISTRIBUTION',
+            'private CPython receipt mismatch')
+    return info,receipt
+
+
+def compile_nsis(root):
     inputs=root/'nsis'
     for name in ('prepare.py','xce.nsi'):shutil.copyfile(HERE/name,root/name)
     prerequisites(root/'media',root)
@@ -299,23 +293,32 @@ def build(root):
     require(raw[:2]==b'MZ' and raw[off:off+4]==b'PE\0\0' and b'NullsoftInst' in raw,'bad installer')
     require(struct.unpack_from('<II',raw,off+24+96+8*4)==(0,0),'unexpected signature')
     require(b'<requestedExecutionLevel level="asInvoker"' in raw or b'level="asInvoker"' in raw,'unexpected privilege')
-    evidence={'file':OUT,'size':setup.stat().st_size,'sha256':sha(raw),'commit':read_json(root/'media/manifest.json')['commit'],'manifest':paths['manifest.json'],'files':len(paths)-1,
-              'payload_bytes':sum((root/'media'/p).stat().st_size for p in paths),'pins':PINS,'nsis':digest(root/'xce.nsi'),'helper':digest(root/'prepare.py'),'builder':digest(HERE/'build.py'),'native':'NOT_RUN','signature':'UNSIGNED','bundled_cpython':False,'bundled_wheels':False}
+    return setup,raw,paths
+
+def build(root):
+    manifest,runtime=verify_media_ready(root/'media')
+    setup,raw,paths=compile_nsis(root)
+    evidence={'file':OUT,'size':setup.stat().st_size,'sha256':sha(raw),'commit':manifest['commit'],'manifest':paths['manifest.json'],'files':len(paths)-1,
+              'payload_bytes':sum((root/'media'/p).stat().st_size for p in paths),'pins':PINS,'nsis':digest(root/'xce.nsi'),'helper':digest(root/'prepare.py'),'builder':digest(HERE/'build.py'),'native':'NOT_RUN','signature':'UNSIGNED','scope':'PRIVATE_QA_ONLY','redistribution':'REVIEW_REQUIRED','bundled_cpython':True,'bundled_core_distributions':6,'bundled_wheel_archives':False,'runtime':runtime}
     write_json(root/'result.json',evidence)
     print(json.dumps(evidence))
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    for name in ('app','source','deps','inputs','icons','output'):parser.add_argument('--'+name,type=Path,required=True)
+    for name in ('app','source','deps','runtime','inputs','icons','output'):parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--commit',required=True)
     parser.add_argument('--app-pin',required=True)
     parser.add_argument('--tree-pin')
+    parser.add_argument('--acknowledge-runtime-review',action='store_true',
+                        help='required: build privately for QA; upstream redistribution review is still pending')
     args=parser.parse_args()
+    if not args.acknowledge_runtime_review:
+        parser.error('pass --acknowledge-runtime-review for a private QA candidate only')
     a={k:v.resolve() for k,v in vars(args).items() if isinstance(v,Path)}
     require(sys.version_info[:2]==(3,12),'Python 3.12 required')
     root=a['output']
     require(not any(root.is_relative_to(v) for k,v in a.items() if k!='output'),'use separate scratch output')
     root.mkdir()
     unpack_nsis(root,a['inputs'])
-    make_media(a['app'],a['source'],a['deps'],a['inputs'],a['icons'],root,args.commit,args.tree_pin,args.app_pin)
+    make_media(a['app'],a['source'],a['deps'],a['inputs'],a['icons'],root,args.commit,args.tree_pin,args.app_pin,a['runtime'])
     build(root)
 if __name__=='__main__':main()

@@ -14,7 +14,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1]
 # Public 4.3 application inputs excluding these packaging recipes; refresh after source review.
-INPUT_PIN = "c145cd6690862bfafa2615acb190cc2b7220c4d51b6832307987e77c390d5dc6"
+INPUT_PIN = "1b65849f34398197ade2a2a3eb4385a0301701cac422a60813bdac3a1e1cab6c"
 PLATFORMS = ("Windows-x64", "macOS-arm64", "macOS-x64")
 
 
@@ -59,7 +59,7 @@ def source_gate(rev="HEAD"):
     }
 
 
-def stage(samples, three, deps, out, commit=None, tree_pin=None):
+def stage(samples, three, deps, out, commit=None, tree_pin=None, platform=None):
     if not __debug__ or sys.version_info[:2] != (3, 12):
         raise RuntimeError("Use Python 3.12 without optimization")
     if out.is_relative_to(SOURCE) or out.exists():
@@ -85,7 +85,7 @@ def stage(samples, three, deps, out, commit=None, tree_pin=None):
     # Build recipes, binary icon inputs and platform-specific wrappers do not
     # belong inside the runtime. Preserve the exact recipe for local review.
     (app/"distribution/public43").rename(out/"recipe")
-    for platform in PLATFORMS:
+    for platform in (PLATFORMS if platform is None else (platform,)):
         filename = platform+".json"
         lock = HERE/"locks"/filename
         data = json.loads(lock.read_bytes())
@@ -110,6 +110,7 @@ def main():
         cli.add_argument(key, nargs="?", type=lambda v:Path(v).resolve())
     cli.add_argument("--commit")
     cli.add_argument("--tree-pin")
+    cli.add_argument("--platform", choices=PLATFORMS, help="stage only one target, leaving default multi-platform behavior unchanged")
     modes=cli.add_mutually_exclusive_group()
     modes.add_argument("--check-source-pin", action="store_true", help="print exact Git inventory result, fail closed on a mismatch")
     modes.add_argument("--print-input-pin", action="store_true", help="calculate source digest without rewriting the pinned recipe")
@@ -127,7 +128,7 @@ def main():
         return 0 if gate["state"] == "PASS" else 1
     if None in staging or args.revision != "HEAD":
         cli.error("staging requires samples, three, deps, out")
-    stage(*staging, commit=args.commit, tree_pin=args.tree_pin)
+    stage(*staging, commit=args.commit, tree_pin=args.tree_pin, platform=args.platform)
     return 0
 
 

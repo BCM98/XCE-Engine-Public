@@ -1,0 +1,39 @@
+{
+  "asset_id": 887276075,
+  "bytes": 47572318,
+  "companion": {
+    "bytes": 44183645,
+    "filename": "cpython-3.12.16+20261215-x86_64-pc-windows-msvc-pgo-full.tar.zst",
+    "matching_native_sha256": {
+      "python.exe": "5bff730b858d8d56d764e77b289ce85531fb9a009e2aff22565a45db347a0c70",
+      "python312.dll": "16f6f436c9a38e14bbaa6f7689718e65b88080879808aa5edf29246593c1cd82",
+      "vcruntime140.dll": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+      "vcruntime140_1.dll": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+    },
+    "release": "20261215",
+    "sha256": "87475d9bc1e8ede9fb01ccca6682302bc57ef2a8ea8e63cc489303a36b8f0e58"
+  },
+  "cpython": "3.12.16",
+  "filename": "cpython-3.12.16+20261215-x86_64-pc-windows-msvc-install_only.tar.gz",
+  "license_sha256": "886a0ead2d89030ee62dbff52b04e47ab91998341295bb9c56fb952b4e081c7a",
+  "notice_bytes": 56780,
+  "notices": {
+    "LICENSE.bzip2.txt": "bd5628cc76fb0ebf9c657d1dd4d1a240a1a7b216c31663e7bbf1131c0b70a910",
+    "LICENSE.cpython.txt": "8fe98bf9822926d854f56ffd8d97877d8b942617aa44eb7ea77fd99e22f2537e",
+    "LICENSE.expat.txt": "8a9cfe4b5924f4b25881aa0c9f5e4561c5f31065d0c4a13cdcdbcf917edf39aa",
+    "LICENSE.libffi.txt": "9afb8970cd29fc1031fa647278e4bef613399e2e3468a1e3a397f4d158c6101c",
+    "LICENSE.liblzma.txt": "d87d218dd908b3243ec4cbc72af400e5b7437513ea9d9229291d0812b8464fec",
+    "LICENSE.mpdecimal.txt": "f094277cd46e1f6e4d87916cc4b51e22f613d45eb81f48231c3cb7caf8fc8a6a",
+    "LICENSE.openssl-3.txt": "ed72ce2b51ee58f117e5a021e2e04af158857f40269fbc03491f0b2a99dbcc96",
+    "LICENSE.sqlite.txt": "d8eb9aba7ef6b5ed06cb3ec19a7242316af2e5933c638eb67fb781c13884e01d",
+    "LICENSE.zlib-ng.txt": "608fa5505ed17a5353e71ce74abec88569c3dc69515ff9a6f286f53bce4393cd",
+    "LICENSE.zlib.txt": "439c75ab12b340c5362b9d4b08ff05ec3a4d0eb7667a6fff49a9b16d8795c78e"
+  },
+  "provider": "Astral python-build-standalone",
+  "redistribution_status": "REVIEW_REQUIRED_BEFORE_DISTRIBUTION",
+  "release": "20261215",
+  "schema": "xce.windows.private-cpython-source/1",
+  "sha256": "b5bd28026facbca690b9bd546d98e638a1fa9351298de0896f0d31073c4e7a81",
+  "target": "Windows-x64",
+  "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-pc-windows-msvc-install_only.tar.gz"
+}

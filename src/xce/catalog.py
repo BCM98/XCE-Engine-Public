@@ -22,6 +22,7 @@ BINDINGS = {
 }
 DATA = {"agent-real-human"}
 REAL_HUMAN_ASSETS = Path("recipes/real-human/manifest.json")
+FEMALE_FACE_REFERENCE = Path("recipes/female-face-ref-01.json")
 
 
 def catalog(root: Path) -> dict[str, Any]:
@@ -100,6 +101,11 @@ def catalog(root: Path) -> dict[str, Any]:
         raw = json.loads(path.read_bytes())
         if path.relative_to(root) == REAL_HUMAN_ASSETS:
             register(path, {"id": "xce.real-human.assets.v1"}, "data", None)
+            continue
+        if path.relative_to(root) == FEMALE_FACE_REFERENCE:
+            if raw.get("id") != FEMALE_FACE_REFERENCE.stem or not isinstance(raw.get("version"), str) or not raw["version"]:
+                raise ValueError("missing or incorrect female reference catalog metadata")
+            register(path, raw, "data", None)
             continue
         if path.stem in seen:
             raise ValueError("ambiguous recipe")
