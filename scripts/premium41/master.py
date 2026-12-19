@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 RECIPE = json.loads((ROOT / "recipes/production41.json").read_text())
 RigBoneTier = Literal[20, 56, 64, 96, 128, 192, 256]
 RIG_BONE_TIERS = get_args(RigBoneTier)
+IdentityPreset = Literal["jade-scholar-v1", "ember-guard-v1", "mist-wanderer-v1"]
+IDENTITY_PRESETS = get_args(IdentityPreset)
+IDENTITY_PROFILES = ("real-female", "real-male")
 MotionRetargetProfile = Literal["male", "variant", "real-male", "real-female"]
 MOTION_RETARGET_PROFILES = get_args(MotionRetargetProfile)
 
@@ -49,6 +52,7 @@ class Edit(Strict):
     color: str = Field(default="", pattern=r"^(#[0-9a-fA-F]{6})?$")
     rig_bones: RigBoneTier | None = Field(default=None, exclude_if=lambda value: value is None)
     animation: AnimationPreset | None = Field(default=None, exclude_if=lambda value: value is None)
+    identity: IdentityPreset | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @field_validator("rig_bones", mode="before")
     @classmethod
@@ -59,6 +63,8 @@ class Edit(Strict):
 
     @model_validator(mode="after")
     def validate_rig_tier_profile(self):
+        if self.identity is not None and self.profile not in IDENTITY_PROFILES:
+            raise ValueError("identity presets require an anatomical adult profile")
         if self.rig_bones is not None and self.profile == "creature":
             raise ValueError("rig_bones only applies to humanoids")
         if self.animation is not None and (self.profile == "creature" or self.motion_from):
@@ -78,6 +84,13 @@ class Edit(Strict):
         if self.rig_bones is not None and self.rig_bones != bones:
             raise ValueError("--rig-bones does not match the edit JSON tier")
         return type(self).model_validate({**self.receipt(), "rig_bones": bones})
+
+    def with_identity(self, identity: str | None):
+        if identity is None:
+            return self
+        if self.identity is not None and self.identity != identity:
+            raise ValueError("--identity does not match the edit JSON preset")
+        return type(self).model_validate({**self.receipt(), "identity": identity})
 
     def with_animation(self, preset: AnimationPreset | None):
         if preset is None:

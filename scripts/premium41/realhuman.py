@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
+from .identity_face import FaceWarp
 from .mesh import egg
 from .ocular import ocular_albedo
 from .scalp_clip import clip_scalp
@@ -62,7 +63,7 @@ def indexed(ch, name, p, n, uv, triangles, texture, material, source):
     })
 
 
-def shape(ch, profile, raw):
+def shape(ch, profile, raw, *, identity=None):
     with np.load(io.BytesIO(raw), allow_pickle=False) as data:
         arrays=("position","normal","uv","indices","eyes","eye_scale","base_color")
         if set(data.files) != set(arrays):
@@ -70,10 +71,14 @@ def shape(ch, profile, raw):
         p,n,u,tri,eyes,eye_radii,albedo=(data[k] for k in arrays)
     if not 8000 < len(tri) < 8800 or len(p)>7800 or albedo.shape!=(768,768,3):
         raise ValueError("anatomical geometry outside budget")
+    base_p = p
+    warp = FaceWarp(profile, identity, eyes, eye_radii) if identity is not None else None
+    if warp is not None:
+        p, n = warp.skin(base_p, tri)
     ch.meshes[:]=[m for m in ch.meshes if m["name"] not in {"Face", "NeckBase"}]
     indexed(ch,"Face",p,n,u,tri,albedo,"skin","MPFB adult anatomy CC0; original XCE pigment")
     skin=ch.meshes[-1]
-    t=np.clip((p[:,1]-.838)/.045,0,1)
+    t=np.clip((base_p[:,1]-.838)/.045,0,1)
     t=t*t*(3-2*t)
     skin["joints"][:,1]=list(ch.joints).index("Neck")
     skin["weights"][:,0]=t
@@ -82,9 +87,9 @@ def shape(ch, profile, raw):
     # Scalp surface follows the existing 3D cranial shape, not pigment painted on the skin.
     # The vertex contour sweeps asymmetrically into the unchanged animated back tresses.
     eye_y=float(eyes[1,1])
-    front=np.clip((p[:,2]+.028)/.090,0,1)
-    hairline=eye_y-.050+.095*front**.65+.005*np.sin(48*p[:,0]+.65)
-    scalp_p, scalp_n, scalp_uv, scalp_tri=clip_scalp(p,n,u,tri,(p[:,1]-hairline).copy())
+    front=np.clip((base_p[:,2]+.028)/.090,0,1)
+    hairline=eye_y-.050+.095*front**.65+.005*np.sin(48*base_p[:,0]+.65)
+    scalp_p, scalp_n, scalp_uv, scalp_tri=clip_scalp(p,n,u,tri,(base_p[:,1]-hairline).copy())
     rich_hair=np.zeros((272,320,3),dtype=float)
     y,x=np.mgrid[:272,:320]; grain=np.sin(.41*x+.071*y+1.3*np.sin(y*.025))
     sheen=4*np.exp(-((y-120-18*np.sin(.025*x))/48)**2)
@@ -98,7 +103,10 @@ def shape(ch, profile, raw):
     irises=np.roll(ocular_albedo("#674832" if profile=="real-female" else "#50382F", size=256),128,axis=1)
     irises[:,0]=irises[:,-1]
     for suffix,location in zip(("L","R"),eyes):
-        ch.surface("Ocular"+suffix,egg(location,eye_radii,18,30),[255,255,255],
+        globe = egg(location,eye_radii,18,30)
+        if warp is not None:
+            globe = warp.points(globe)
+        ch.surface("Ocular"+suffix,globe,[255,255,255],
                    "Head",irises,"eye","XCE original 3D eyes fitted to morphed MPFB sockets")
     for m in ch.meshes:
         if m["material"]=="silk" and m["texture"] is not None:
@@ -135,7 +143,8 @@ def garment_seams(ch, profile):
     body=(robe["position"].reshape(111,129,3)/ch.height).astype(float)
     angles=np.linspace(-np.pi,np.pi,129)
     rows=body[:,64,1]
-    binding=[("Neck",.158),("Chest",.202),("Spine",.35),("Pelvis",.46),("Drape",.75)]
+    from .forms import torso_binding
+    binding = torso_binding() + [("Drape", .75)]
     female=profile=="real-female"
     for s in (-1,1):
         tt=np.linspace(0,1,54)

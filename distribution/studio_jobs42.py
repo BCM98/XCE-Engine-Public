@@ -136,6 +136,7 @@ class StudioJob:
             "steps": self.steps,
             "elapsed_seconds": self.elapsed,
             "rig_bones": self.rig_bones,
+            **({"identity": self.edits["identity"]} if "identity" in self.edits else {}),
         }
 
     def verify(self):

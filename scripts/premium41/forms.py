@@ -110,6 +110,11 @@ def authored_face(x, y, z, front, tone, hair, brow):
     return col
 
 
+def torso_binding(waist=0.35):
+    """Use the same normalized skin anchors on torso, outer robe and woven trim."""
+    return [("Neck", 0.158), ("Chest", 0.22), ("Spine", waist), ("Pelvis", 0.46)]
+
+
 def human(d, s=None, look="legacy", real_profile=None):
     from .hair_sweep import strand_albedo, sweep_tress
     male = s is None
@@ -121,6 +126,12 @@ def human(d, s=None, look="legacy", real_profile=None):
     ch.look = look if male else "legacy"
     width = d["build"]
     arm = d["arm"]
+    shoulder_ratio = d.get("shoulder_ratio", 1.0)
+    waist_ratio = d.get("waist_ratio", 1.0)
+    hip_ratio = d.get("hip_ratio", 1.0)
+    hem_ratio = d.get("hem_ratio", 1.0)
+    cuff_ratio = d.get("cuff_ratio", 1.0)
+    waist_width, hip_width = width * waist_ratio, width * hip_ratio
     tone = d["skin"]
     hair = np.float32(d["hair"])
     cloth = d["silk"]
@@ -131,6 +142,8 @@ def human(d, s=None, look="legacy", real_profile=None):
     reach = s.config["wrist_offset"] / s.scale if s else 0.143
     reach *= width
     shoulder = (s.config["shoulder_offset"] / s.scale if s else 0.102) * width
+    reach += shoulder * (shoulder_ratio - 1.0)
+    shoulder *= shoulder_ratio
     wrist = top + (wrist - top) * arm
     elbow = (top + wrist) / 2
     chin = s.chin_t if s else 0.148
@@ -144,9 +157,9 @@ def human(d, s=None, look="legacy", real_profile=None):
         joint("Arm" + side, "Chest", (a * shoulder, 1 - top, 0))
         joint("Elbow" + side, "Arm" + side, (a * (reach + shoulder) / 2, 1 - elbow, 0.023))
         joint("Hand" + side, "Elbow" + side, (a * reach, 1 - wrist, 0.065))
-        joint("Thigh" + side, "Pelvis", (a * 0.036 * width, 0.532, 0))
-        joint("Knee" + side, "Thigh" + side, (a * 0.034 * width, 0.278, 0))
-        joint("Foot" + side, "Knee" + side, (a * 0.028 * width, 0.051, 0))
+        joint("Thigh" + side, "Pelvis", (a * 0.036 * hip_width, 0.532, 0))
+        joint("Knee" + side, "Thigh" + side, (a * 0.034 * hip_width, 0.278, 0))
+        joint("Foot" + side, "Knee" + side, (a * 0.028 * hip_width, 0.051, 0))
         ch.sockets["Grip" + side] = ("Hand" + side, [0, -0.042, 0.01])
     joint("HairRoot", "Head", (0, 0.87, -0.065))
     joint("HairTip", "HairRoot", (0, 0.67, -0.12))
@@ -156,7 +169,7 @@ def human(d, s=None, look="legacy", real_profile=None):
         {"joint": "Chest", "type": "sphere", "radius": 0.069 * h},
         {"joint": "Pelvis", "type": "sphere", "radius": 0.079 * h},
     ]
-    body = [("Neck", 0.158), ("Chest", 0.22), ("Spine", waist), ("Pelvis", 0.46)]
+    body = torso_binding(waist)
     ch.surface(
         "NeckBase",
         loft(
@@ -172,9 +185,9 @@ def human(d, s=None, look="legacy", real_profile=None):
             [
                 (0.189, 0, 0, 0.042, 0.025),
                 (0.235, 0, 0, 0.051 * width, 0.037),
-                (0.34, 0, 0, 0.043 * width, 0.033),
-                (0.443, 0, 0, 0.063 * width, 0.044),
-                (0.48, 0, 0, 0.05, 0.033),
+                (0.34, 0, 0, 0.043 * waist_width, 0.033 * waist_ratio),
+                (0.443, 0, 0, 0.063 * hip_width, 0.044 * hip_ratio),
+                (0.48, 0, 0, 0.05 * hip_ratio, 0.033 * hip_ratio),
             ]
         ),
         cloth,
@@ -280,10 +293,10 @@ def human(d, s=None, look="legacy", real_profile=None):
             (top - 0.012, 0, 0, shoulder * 0.93, 0.048),
             (top + 0.009, 0, 0, shoulder + 0.009, 0.049),
             (0.251, 0, 0, 0.068 * width, depth(0.251, 0.056)),
-            (waist, 0, 0, 0.054 * width, depth(waist, 0.046)),
-            (0.45, 0, 0, 0.084 * width, depth(0.45, 0.066)),
-            (0.68, 0, 0, 0.117 * width, depth(0.68, 0.096)),
-            (hem, 0, 0, 0.174 * width, depth(hem, 0.112)),
+            (waist, 0, 0, 0.054 * waist_width, depth(waist, 0.046 * waist_ratio)),
+            (0.45, 0, 0, 0.084 * hip_width, depth(0.45, 0.066 * hip_ratio)),
+            (0.68, 0, 0, 0.117 * width * ((1 + hem_ratio) / 2), depth(0.68, 0.096 * ((1 + hem_ratio) / 2))),
+            (hem, 0, 0, 0.174 * width * hem_ratio, depth(hem, 0.112 * hem_ratio)),
         ],
         110,
         128,
@@ -319,8 +332,8 @@ def human(d, s=None, look="legacy", real_profile=None):
             "Sash",
             loft(
                 [
-                    (waist - 0.024, 0, 0, 0.071 * width, 0.057),
-                    (waist + 0.018, 0, 0, 0.071 * width, 0.057),
+                    (waist - 0.024, 0, 0, 0.071 * waist_width, 0.057 * waist_ratio),
+                    (waist + 0.018, 0, 0, 0.071 * waist_width, 0.057 * waist_ratio),
                 ]
             ),
             [58, 46, 60],
@@ -328,7 +341,7 @@ def human(d, s=None, look="legacy", real_profile=None):
         )
         ch.surface(
             "Medallion",
-            egg([0, 1 - waist, 0.06], [0.021, 0.021, 0.009]),
+            egg([0, 1 - waist, 0.06 * waist_ratio], [0.021, 0.021, 0.009]),
             GOLD,
             "Spine",
             material="gold",
@@ -357,14 +370,20 @@ def human(d, s=None, look="legacy", real_profile=None):
             weights,
             material="skin",
         )
+        # The palm is pitched forward of the wrist. Follow it through the
+        # open cuff; the old straight bell cut through the heel of the hand.
+        # A narrower bell needs its centre closer to the hand, not more fabric.
+        cuff_z = 0.053
+        if real_profile:
+            cuff_z += 0.013 + max(1 - cuff_ratio, 0) * 0.055
         sleeve = loft(
             [
                 (top - 0.013, a * (shoulder - 0.012), 0, 0.007, 0.013),
                 (top + 0.002, a * (shoulder - 0.002), 0, 0.022, 0.029),
                 (top + 0.023, a * shoulder, 0, 0.028, 0.042),
                 (elbow, a * (shoulder + reach) / 2, 0.016, 0.035, 0.045),
-                (wrist, a * reach, 0.053, 0.042, 0.047),
-                (wrist + 0.026, a * (reach + 0.011), 0.053, 0.045, 0.042),
+                (wrist, a * reach, cuff_z, 0.042 * cuff_ratio, 0.047 * cuff_ratio),
+                (wrist + 0.026, a * (reach + 0.011), cuff_z, 0.045 * cuff_ratio, 0.042 * cuff_ratio),
             ],
             54,
             56,
@@ -430,11 +449,11 @@ def human(d, s=None, look="legacy", real_profile=None):
             "Leg" + side,
             loft(
                 [
-                    (0.427, a * 0.033 * width, 0, 0.03, 0.033),
-                    (0.65, a * 0.034 * width, 0, 0.025, 0.026),
-                    (0.73, a * 0.034 * width, 0, 0.02, 0.023),
-                    (0.814, a * 0.033 * width, 0, 0.024, 0.024),
-                    (0.98, a * 0.028 * width, 0, 0.017, 0.017),
+                    (0.427, a * 0.033 * hip_width, 0, 0.03, 0.033),
+                    (0.65, a * 0.034 * hip_width, 0, 0.025, 0.026),
+                    (0.73, a * 0.034 * hip_width, 0, 0.02, 0.023),
+                    (0.814, a * 0.033 * hip_width, 0, 0.024, 0.024),
+                    (0.98, a * 0.028 * hip_width, 0, 0.017, 0.017),
                 ]
             ),
             cloth,
@@ -442,7 +461,7 @@ def human(d, s=None, look="legacy", real_profile=None):
         )
         ch.surface(
             "Slipper" + side,
-            egg([a * 0.028 * width, 0.019, 0.015], [0.023, 0.019, 0.049]),
+            egg([a * 0.028 * hip_width, 0.019, 0.015], [0.023, 0.019, 0.049]),
             cloth,
             "Foot" + side,
         )

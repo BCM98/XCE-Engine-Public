@@ -14,7 +14,7 @@ from importlib.metadata import distributions
 from pathlib import Path
 from zipfile import BadZipFile
 
-from premium41.master import RIG_BONE_TIERS, ROOT, Edit, Plan, inventory, verify
+from premium41.master import IDENTITY_PRESETS, RIG_BONE_TIERS, ROOT, Edit, Plan, inventory, verify
 from pydantic import ValidationError
 
 from xce.animation_preset import load_preset
@@ -104,12 +104,12 @@ class EditInputError(ValueError):
     """Safe, generic edit-validation message for the CLI."""
 
 
-def resolve_edit(profile, raw, rig_bones=None, animation=None):
+def resolve_edit(profile, raw, rig_bones=None, animation=None, identity=None):
     try:
         edit = Edit.model_validate_json(raw) if raw is not None else Edit(profile=profile)
     except ValidationError as exc:
         raise EditInputError(
-            "Invalid edit JSON. Rig and motion settings must use supported values for the profile."
+            "Invalid edit JSON. Rig, identity and motion must use supported values for the profile."
         ) from exc
     if edit.profile != profile:
         raise EditInputError("Edit JSON profile does not match the selected profile.")
@@ -123,6 +123,13 @@ def resolve_edit(profile, raw, rig_bones=None, animation=None):
             ) from exc
         except ValueError as exc:
             raise EditInputError("--rig-bones must match rig_bones in the edit JSON.") from exc
+    if identity is not None:
+        try:
+            resolved = resolved.with_identity(identity)
+        except ValidationError as exc:
+            raise EditInputError("Choose a supported identity for real-female or real-male.") from exc
+        except ValueError as exc:
+            raise EditInputError("--identity must match identity in the edit JSON.") from exc
     if animation is not None:
         try:
             resolved = resolved.with_animation(animation)
@@ -198,7 +205,9 @@ def execute(a):
         animation = load_preset(animation_path) if animation_path is not None else None
     except (ValueError, OSError) as exc:
         raise EditInputError("Check the local animation preset JSON.") from exc
-    edit, resolved_raw = resolve_edit(a.profile, edit_raw, getattr(a, "rig_bones", None), animation)
+    edit, resolved_raw = resolve_edit(
+        a.profile, edit_raw, getattr(a, "rig_bones", None), animation, getattr(a, "identity", None)
+    )
     female = a.profile == "female"
     licensed_profile = a.profile in ("real-female", "real-male")
     if licensed_profile and a.delivery != "3d":
@@ -401,6 +410,8 @@ def execute(a):
         if record.render["renderer"] != renderer["GL_RENDERER"]:
             raise ValueError("render backend changed")
         tier = {"rig_bones": len(record.skeleton)} if edit.rig_bones is not None else {}
+        if edit.identity is not None:
+            tier["identity"] = record.parameters.identity
         if edit.animation is not None:
             tier["animation"] = record.parameters.animation.model_dump(mode="json")
         if not workbench:
@@ -457,6 +468,7 @@ def make_parser():
         "--rig-bones", type=int, choices=RIG_BONE_TIERS,
         help="override the humanoid rig tier; default rigs remain unchanged",
     )
+    parser.add_argument("--identity", choices=IDENTITY_PRESETS, help="versioned adult character preset")
     parser.add_argument("--animation-preset", type=Path, help="local XCE animation preset JSON")
     parser.add_argument(
         "--delivery",

@@ -27,11 +27,20 @@ canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:
 <div id="stage"><canvas id="view"></canvas></div>
 <div class="row"><button id="play">▶</button><input id="track" aria-label="Frame" type="range" min="0" value="0"><span id="idx"></span></div>
 <label><span data-t="Thu phóng|Zoom"></span><output id="scale">100%</output><input id="zoom" type="range" min="50" max="240" value="100"></label>
-<section id="builtPanel" hidden><h3 data-t="Bản 3D vừa dựng|Last rebuilt 3D result"></h3><p id="builtRigBones" role="status"></p><img id="builtImage" alt="" style="max-width:100%;max-height:260px"><div class="row"><a id="builtView" target="_blank" rel="noopener" data-t="Xem 3D và chuyển động|View live 3D and animation"></a><a id="builtGlb" download="master.glb" data-t="Tải GLB vừa dựng|Download rebuilt GLB"></a><a id="builtHandoff" download="XCE-3D-Handoff.zip" data-t="Tải gói cho Godot / Unity|Download Godot / Unity handoff"></a></div><details><summary data-t="Mã SHA-256 của gói|Package SHA-256"></summary><code id="builtHandoffSha" style="overflow-wrap:anywhere"></code></details></section></article><aside>
+<section id="builtPanel" hidden><h3 data-t="Bản 3D vừa dựng|Last rebuilt 3D result"></h3><p id="builtRigBones" role="status"></p><p id="builtIdentity" hidden></p><img id="builtImage" alt="" style="max-width:100%;max-height:260px"><div class="row"><a id="builtView" target="_blank" rel="noopener" data-t="Xem 3D và chuyển động|View live 3D and animation"></a><a id="builtGlb" download="master.glb" data-t="Tải GLB vừa dựng|Download rebuilt GLB"></a><a id="builtHandoff" download="XCE-3D-Handoff.zip" data-t="Tải gói cho Godot / Unity|Download Godot / Unity handoff"></a></div><details><summary data-t="Mã SHA-256 của gói|Package SHA-256"></summary><code id="builtHandoffSha" style="overflow-wrap:anywhere"></code></details></section></article><aside>
 <h3 data-t="Lớp trước · 2D|Front layers · 2D"></h3><div id="layers"></div>
 <h3 data-t="Thông số dựng lại|Rebuild parameters"></h3>
 <small data-t="Khung trên là ảnh dựng sẵn của mẫu gốc. Dùng Dựng bản 3D để xem kết quả mới; nếu chạy độc lập, lưu JSON rồi dựng bằng Factory.|The upper view shows stock images. Build a 3D variant to see changes; in standalone mode, save the JSON and rebuild in Factory."></small>
 <div id="edits"></div>
+<div id="identityControl" hidden>
+<label for="identityPreset"><span data-identity-key="heading">Kiểu nhân vật trưởng thành</span>
+<select id="identityPreset" aria-describedby="identityHelp">
+<option value="" data-identity-key="default">Mẫu gốc</option>
+<option value="jade-scholar-v1" data-identity-key="jade">Thư sinh Ngọc</option>
+<option value="ember-guard-v1" data-identity-key="ember">Hộ vệ Lửa</option>
+<option value="mist-wanderer-v1" data-identity-key="mist">Lữ khách Sương</option>
+</select></label><small id="identityHelp" data-identity-key="hint">Đổi khuôn mặt, tỷ lệ và mẫu áo khi dựng lại; không cần ảnh chân dung.</small>
+</div>
 <div id="rigControl" hidden>
 <label for="rigBones"><span data-xce-key="studio.rigTier">Rig bones</span>
 <select id="rigBones" aria-describedby="rigHelp">
@@ -67,6 +76,15 @@ let lang=0,name='female',item,undo=[],redo=[],edit,seq=0,clock=null,editRevision
 const tx=s=>{const [vi,en=vi]=s.split('|');return window.xcePhrase?window.xcePhrase(en,vi):(s.split('|')[lang]||vi)};
 const titles={female:'Golden Female 001',male:'Golden Male 001',creature:'Golden Creature 001',variant:'Variant 01'};
 const real={'real-female':'ui.realFemale','real-male':'ui.realMale'};let blankPreview=false;
+const identityOpts=new Map([['jade-scholar-v1','jade'],['ember-guard-v1','ember'],['mist-wanderer-v1','mist']]);
+const identityLabels={heading:'Kiểu nhân vật trưởng thành|Adult character preset',default:'Mẫu gốc|Original',
+ jade:'Thư sinh Ngọc|Jade Scholar',ember:'Hộ vệ Lửa|Ember Guard',mist:'Lữ khách Sương|Mist Wanderer',
+ hint:'Đổi khuôn mặt, tỷ lệ và mẫu áo khi dựng lại; không cần ảnh chân dung.|Changes face, proportions and costume on rebuild. No portrait needed.'};
+function identityText(key){
+ const token='studio.identity'+key[0].toUpperCase()+key.slice(1),value=window.xceT?.(token);
+ return value&&value!==token?value:tx(identityLabels[key])
+}
+function validIdentity(value,profile){return owns(real,profile)&&identityOpts.has(value)}
 const rigProfiles=new Set(['male',...Object.keys(real)]);
 const rigTiers=[20,56,64,96,128,192,256];
 function validRig(value,profile){return rigProfiles.has(profile)&&rigTiers.includes(value)}
@@ -117,7 +135,7 @@ function parseAnimation(value){
 function walkSupported(value){return walkProfiles.has(value.profile)&&!value.motion_from}
 function parseEdit(value,profile){
  if(!record(value)||value.profile!==profile||
-    Object.keys(value).some(k=>!owns(editDefaults,k)&&!['profile','rig_bones','animation'].includes(k)))throw Error();
+    Object.keys(value).some(k=>!owns(editDefaults,k)&&!['profile','rig_bones','animation','identity'].includes(k)))throw Error();
  const result={profile,...editDefaults,...value};
  if(typeof result.color!=='string'||!(/^(#[0-9a-fA-F]{6})?$/).test(result.color)||
     !Number.isFinite(result.anatomy)||result.anatomy<0||result.anatomy>1||
@@ -127,6 +145,8 @@ function parseEdit(value,profile){
  for(const [k,[,min,max]] of Object.entries(ranges)){
   if(!Number.isFinite(result[k])||result[k]<min||result[k]>max||(profile==='creature'&&k!=='wind'&&result[k]!==1))throw Error()
  }
+ if(result.identity==null)delete result.identity;
+ else if(!validIdentity(result.identity,profile))throw Error();
  if(result.rig_bones==null)delete result.rig_bones;
  else if(!validRig(result.rig_bones,profile))throw Error();
  if(result.animation==null)delete result.animation;
@@ -228,11 +248,22 @@ function controls(){
  slider.onchange=()=>replaceEdit({...edit,[k]:+slider.value});
  label.append(out,slider);$('edits').append(label)
  }
+ const identitySupported=owns(real,name);
+ $('identityControl').hidden=!identitySupported;
+ $('identityPreset').disabled=!identitySupported;
+ $('identityPreset').value=edit.identity??'';
  const rigSupported=rigProfiles.has(name);
  $('rigControl').hidden=!rigSupported;
  $('rigBones').disabled=!rigSupported;$('rigBones').value=String(edit.rig_bones??20);
  renderWalk();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
+$('identityPreset').onchange=()=>{
+ const value=$('identityPreset').value,next={...edit};
+ if(!value)delete next.identity;
+ else if(validIdentity(value,name))next.identity=value;
+ else return;
+ replaceEdit(next)
+};
 $('rigBones').onchange=()=>{
  const count=Number($('rigBones').value);
  if(!validRig(count,name))return;
@@ -276,7 +307,7 @@ function paintGitHubSupport(){
  githubSupport.lang=locale;
  githubSupport.textContent=githubSupportFallback[locale]
 }
-function translate(){const value=$('mode').value, frame=$('track').value;window.xceLocalePaint?.();paintGitHubSupport();document.querySelectorAll('[data-t]').forEach(x=>x.textContent=tx(x.dataset.t));document.querySelectorAll('[data-walk-key]').forEach(e=>e.textContent=walkText(e.dataset.walkKey));select(name,false);if(value&&[...$('mode').options].some(x=>x.value===value)){$('mode').value=value;mode();$('track').value=Math.min(+frame,+$('track').max);paint()}}
+function translate(){const value=$('mode').value, frame=$('track').value;window.xceLocalePaint?.();paintGitHubSupport();document.querySelectorAll('[data-t]').forEach(x=>x.textContent=tx(x.dataset.t));document.querySelectorAll('[data-walk-key]').forEach(e=>e.textContent=walkText(e.dataset.walkKey));document.querySelectorAll('[data-identity-key]').forEach(e=>e.textContent=identityText(e.dataset.identityKey));select(name,false);if(value&&[...$('mode').options].some(x=>x.value===value)){$('mode').value=value;mode();$('track').value=Math.min(+frame,+$('track').max);paint()}}
 $('mode').onchange=mode;$('track').oninput=paint;
 
 $('zoom').oninput=()=>{canvas.style.height=$('zoom').value+'%';$('scale').textContent=$('zoom').value+'%'};
@@ -345,6 +376,9 @@ function showBuild(state){
    $('builtHandoffSha').textContent=job.handoff_sha256;
    $('builtRigBones').textContent=Number.isInteger(job.rig_bones)&&job.rig_bones>0?
      (window.xceT?.('studio.verifiedBones',{count:job.rig_bones})||job.rig_bones+tx(' xương đã xác minh| verified bones')):'';
+   const builtIdentity=identityOpts.get(job.identity);
+   $('builtIdentity').hidden=!builtIdentity;
+   $('builtIdentity').textContent=builtIdentity?identityText(builtIdentity):'';
    $('builtPanel').hidden=false;
  }else {
    $('builtPanel').hidden=true;

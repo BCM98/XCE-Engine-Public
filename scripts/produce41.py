@@ -15,7 +15,7 @@ from premium41.creature import fox
 from premium41.fit import Study, read
 from premium41.forms import human
 from premium41.geometry_snapshot import MAX_BYTES, MAX_HEADER, read_character, write_character
-from premium41.master import RECIPE, ROOT, Edit, Master, Plan, inventory, verify
+from premium41.master import IDENTITY_PRESETS, RECIPE, ROOT, Edit, Master, Plan, inventory, verify
 from premium41.mesh import glb
 from premium41.motion import animate, contacts, stress
 from premium41.realhuman import REAL_PROFILES, licensed, shape
@@ -155,14 +155,24 @@ def prepare_geometry(out, edit, reference=None, pin=None, config=None, models=No
         )
     elif any([reference, pin, config, models]):
         raise ValueError("no model or board in procedural mode")
-    dna = edit.apply({**(s.config if s else {}), **spec["dna"]})
+    defaults = {**(s.config if s else {}), **spec["dna"]}
+    if edit.identity is not None:
+        from premium41.identity_body import identity_dna
+
+        defaults = identity_dna(defaults, edit.identity)
+        source["identity_preset"] = edit.identity
+        source["identity_method"] = "authored procedural proportions on pinned adult anatomy"
+    dna = edit.apply(defaults)
     code = producer_code()
     binding = geometry_binding(edit, reference, pin, config, models, code)
     look = "legacy" if s else "studio-soft"
     ch = fox(dna) if profile == "creature" else human(dna, s, look=look, real_profile=(profile if real_asset is not None else None))
     ch.look = look
     if real_asset is not None:
-        shape(ch, profile, real_asset)
+        if edit.identity is None:
+            shape(ch, profile, real_asset)
+        else:
+            shape(ch, profile, real_asset, identity=edit.identity)
     if edit.anatomy:
         refine(ch, edit.anatomy)
     adaptation = None
@@ -412,17 +422,18 @@ if __name__ == "__main__":
     parser.add_argument("--count", type=int, default=32)
     parser.add_argument("--size", type=int, default=512)
     parser.add_argument("--rig-bones", type=int, choices=TIERS)
+    parser.add_argument("--identity", choices=IDENTITY_PRESETS, help="versioned adult character preset")
     parser.add_argument("--animation-preset", type=Path, help="local XCE animation preset JSON")
     a = parser.parse_args()
     edit = Edit.model_validate(read(a.edit)) if a.edit else Edit(profile=a.profile)
     if edit.profile != a.profile:
         parser.error("wrong profile")
     try:
-        edit = edit.with_rig_bones(a.rig_bones)
+        edit = edit.with_rig_bones(a.rig_bones).with_identity(a.identity)
         if a.animation_preset is not None:
             edit = edit.with_animation(load_preset(a.animation_preset))
     except (ValueError, OSError):
-        parser.error("invalid or conflicting rig or animation preset")
+        parser.error("invalid or conflicting rig, identity or animation preset")
     if (a.geometry is None) != (a.geometry_pin is None):
         parser.error("--geometry and --geometry-pin must be supplied together")
     inputs = (a.reference, a.pin, a.config, a.models)

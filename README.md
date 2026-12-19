@@ -63,6 +63,10 @@ and the [reusable Walk preset](docs/v43/ANIMATION_PRESETS.md). The same preset
 can be run independently without sharing a workspace or permissions.
 Run `xce workflow-standard list-gates` for the check IDs by operation.
 
+### Adult character presets (source preview)
+
+See [versioned adult face, body and outfit presets](docs/v43/CHARACTER_IDENTITIES.md) for Studio and CLI use.
+
 ### Rig tiers (preview.6 and source)
 
 Use `--rig-bones 20` (the original rig), `56`, `64`, `96`, `128`, `192` or `256` when building a human preset. Omitting it preserves the original rig: 20 joints for humans and 7 for the creature. The creature does not accept an explicit human tier. These are actual joints in the exported GLB skin, not animation-track or vertex counts. The added joints have skin weights and can be posed in an editor; existing XCE clips keep their original motion. Higher tiers add more joints and can increase file size and playback work. These options are included in Windows and macOS preview.6 and current source. Running Factory requires the optional dependencies above.
