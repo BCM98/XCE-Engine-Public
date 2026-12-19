@@ -89,6 +89,9 @@ elif len(sys.argv) == 1 or sys.argv[1] == "launcher":
 else:
     from xce.cli import main
 
-    if "produce" in sys.argv[1:2] and "FACTORY" not in info["modules"]:
+    command = sys.argv[1:2]
+    if command == ["produce"] and "FACTORY" not in info["modules"]:
         raise SystemExit("3D FACTORY required")
+    if command == ["art-master"] and "FACTORY" not in info["modules"] and not {"-h", "--help"}.intersection(sys.argv[2:]):
+        raise SystemExit("3D FACTORY required: activate XCE Factory first. Art Master does not download dependencies.")
     sys.exit(main())

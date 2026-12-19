@@ -7,6 +7,8 @@ import struct
 import numpy as np
 from PIL import Image
 
+from .surface_maps import validate as validate_surface_maps
+
 
 def normalize(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-10)
@@ -152,8 +154,8 @@ class Character:
         return rows
 
 
-def glb(character, dest):
-    """glTF 2.0, embedded sRGB, indexed primitives, linear blend skin, quaternion clips."""
+def glb(character, dest, *, static=False):
+    """glTF 2.0, preserving exact indexed primitives; static art exports omit all rig data."""
     data = bytearray()
     doc = {
         k: []
@@ -196,29 +198,35 @@ def glb(character, dest):
     inv = []
     nodes = doc["nodes"]
     roots = []
-    for name, (parent, p) in ch.joints.items():
-        d = p.copy()
-        if parent:
-            d -= ch.joints[parent][1]
-            nodes[names.index(parent)].setdefault("children", []).append(len(nodes))
-        else:
-            roots.append(len(nodes))
-        nodes.append({"name": name, "translation": d.tolist()})
-        mat = np.eye(4)
-        mat[3, :3] = -p
-        inv.append(mat)
-    doc["skins"] = [
-        {
-            "joints": list(range(len(names))),
-            "inverseBindMatrices": acc(np.float32(inv), "MAT4"),
-            "skeleton": roots[0],
-        }
-    ]
-    for key, (bone, offset) in ch.sockets.items():
-        nodes[names.index(bone)].setdefault("children", []).append(len(nodes))
-        nodes.append({"name": key, "translation": offset})
+    if static:
+        if ch.clips or ch.sockets or len(names) != 1:
+            raise ValueError("static art export requires an authored one-part coordinate frame, not a posed rig")
+        doc.pop("animations")
+    else:
+        for name, (parent, p) in ch.joints.items():
+            d = p.copy()
+            if parent:
+                d -= ch.joints[parent][1]
+                nodes[names.index(parent)].setdefault("children", []).append(len(nodes))
+            else:
+                roots.append(len(nodes))
+            nodes.append({"name": name, "translation": d.tolist()})
+            mat = np.eye(4)
+            mat[3, :3] = -p
+            inv.append(mat)
+        doc["skins"] = [
+            {
+                "joints": list(range(len(names))),
+                "inverseBindMatrices": acc(np.float32(inv), "MAT4"),
+                "skeleton": roots[0],
+            }
+        ]
+        for key, (bone, offset) in ch.sockets.items():
+            nodes[names.index(bone)].setdefault("children", []).append(len(nodes))
+            nodes.append({"name": key, "translation": offset})
     shared_normals = {}
     for i, m in enumerate(ch.meshes):
+        orm, tangent, strength = validate_surface_maps(m)
         attrs = {
             k: acc(m[n], kind)
             for k, n, kind in [
@@ -228,7 +236,15 @@ def glb(character, dest):
                 ("JOINTS_0", "joints", "VEC4"),
                 ("WEIGHTS_0", "weights", "VEC4"),
             ]
+            if not static or k not in ("JOINTS_0", "WEIGHTS_0")
         }
+        if static:
+            # Do not create skinned accessors for the Art Master GLB.
+            for key in ("JOINTS_0", "WEIGHTS_0"):
+                if key in attrs:
+                    raise ValueError("static mesh selection included skin attributes")
+        if tangent is not None:
+            attrs["TANGENT"] = acc(tangent, "VEC4")
         doc["meshes"].append(
             {
                 "name": m["name"],
@@ -242,7 +258,10 @@ def glb(character, dest):
             }
         )
         roots.append(len(nodes))
-        nodes.append({"name": m["name"], "mesh": i, "skin": 0})
+        node = {"name": m["name"], "mesh": i}
+        if not static:
+            node["skin"] = 0
+        nodes.append(node)
         gold = m["material"] == "gold"
         mat = {
             "metallicFactor": 0.6 if gold else 0,
@@ -271,6 +290,16 @@ def glb(character, dest):
                 texture["sampler"] = 0
             doc["textures"].append(texture)
             doc["images"].append({"bufferView": blob(buf.getvalue()), "mimeType": "image/png"})
+        occlusion = None
+        if orm is not None:
+            buf = io.BytesIO()
+            Image.fromarray(orm).save(buf, format="PNG")
+            slot = len(doc["textures"])
+            doc["textures"].append({"source": len(doc["images"])})
+            doc["images"].append({"bufferView": blob(buf.getvalue()), "mimeType": "image/png"})
+            mat.update(metallicFactor=1., roughnessFactor=1., metallicRoughnessTexture={"index": slot})
+            if np.any(orm[:, :, 0] != 255):
+                occlusion = {"index": slot}
         normal = None
         if m.get("normal_tex") is not None:
             tex = m["normal_tex"]
@@ -281,10 +310,12 @@ def glb(character, dest):
                 shared_normals[normal_key] = len(doc["textures"])
                 doc["textures"].append({"source": len(doc["images"])})
                 doc["images"].append({"bufferView": blob(buf.getvalue()), "mimeType": "image/png"})
-            normal = {"index": shared_normals[normal_key], "scale": 0.17 if m["material"] == "skin" else 0.35}
+            scale = strength if strength is not None else 0.17 if m["material"] == "skin" else 0.35
+            normal = {"index": shared_normals[normal_key], "scale": scale}
         doc["materials"].append(
             {
                 **({"normalTexture": normal} if normal is not None else {}),
+                **({"occlusionTexture": occlusion} if occlusion is not None else {}),
                 "name": m["name"] + "." + m["material"],
                 "doubleSided": True,
                 "pbrMetallicRoughness": mat,
@@ -320,6 +351,10 @@ def glb(character, dest):
         scene=0,
         scenes=[{"nodes": roots}],
     )
+    if static:
+        for key in ("textures", "images"):
+            if not doc[key]:
+                doc.pop(key)
     header = json.dumps(doc, separators=(",", ":"), allow_nan=False).encode()
     header += b" " * (-len(header) % 4)
     with dest.open("xb") as f:

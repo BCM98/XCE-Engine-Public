@@ -1,0 +1,11 @@
+# Art Master High · đầu nữ chi tiết
+
+Mức \`high\` dùng lưới Multires cấp 2 thật của vùng đầu và phần cổ trên, với hai mắt hình học riêng. Đây là đường dựng mỹ thuật **tách riêng**: không thay mẫu mặc định, không giảm đa giác theo dung lượng, không gắn rig cũ hoặc nhận là nhân vật toàn thân. Chưa duyệt mỹ thuật và chưa kiểm trên GPU Windows của người dùng. Dữ liệu trang phục, cơ thể, preset hiện tại không bị thay đổi.
+
+    xce art-master ThuTrongCao --quality high --preview --preview-size 768
+
+Lệnh tạo \`art-master.glb\`, \`art-master.json\` và ba ảnh cùng ánh sáng/góc camera cố định. Bỏ \`--preview\` nếu chỉ cần GLB; kết xuất hình cần OpenGL 3.3 và Factory như những công cụ XCE khác. Lệnh không tải gì từ Internet và không ghi lên một thư mục đã có. Không cần Blender để chạy lệnh xuất GLB; dùng Blender hoặc Godot đã cài để mở kiểm. Lặp lại ở thư mục mới với cùng lựa chọn để đối chiếu mã băm GLB.
+
+**So hai mức:** \`--quality studio\` xuất cấp 1, bản đồ 1.024 px; \`--quality high\` xuất cấp 2, 2.048 px. High giữ 116.044 tam giác đầu/cổ và hai mắt mỗi bên 1.088, tổng 118.220. Bản xuất có thể nhân đôi một số đỉnh đúng trên ranh giới UV/tangent để vật liệu đọc đúng; không đổi hình học hoặc mặt tam giác. Báo cáo ghi số lượng thật, số đo thời gian, kích thước file và nguồn. Đây không phải LOD cho game. Đối chiếu nguồn: cấp 2 giữ chi tiết điêu khắc thật so với chỉ chia lưới; chênh lệch phân vị 95 giữa mặt cấp 3 và cấp 2 khoảng 0,036 mm trong mẫu đo trung tính. Bản hiện tại không quảng cáo cấp 3 như một nâng cấp hình ảnh đã được chứng minh.
+
+**Nguồn và vật liệu:** hình học cơ thể nữ dựng thủ công và hai mắt thuộc [Blender Studio Human Base Meshes 1.4.1 (CC0)](https://www.blender.org/download/demo-files/). XCE chỉ đóng gói vùng đầu/cổ và mắt đã chọn, giữ hình khối và phân bố lưới nguồn, đóng đáy cắt cổ, chuyển trục và xếp UV. Không mang theo đối tượng Rain, rig, ảnh tham chiếu, script, shader độc quyền hoặc dữ liệu cá nhân. Màu da, độ nhám và normal là vật liệu tạo bằng quy trình XCE trên UV thật, không phải màu lấy từ ảnh hoặc scan; AO để trung tính khi chưa bake. GLB tĩnh không chứa skin/animation, sự vừa với áo/rig cũ chưa được chứng nhận. Máy/engine khác có thể dựng hình hơi khác.

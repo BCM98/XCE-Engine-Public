@@ -1,0 +1,28 @@
+{
+  "blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+  "credit": "Blender Studio and community contributors; selected GEO-body_female_realistic and its original L/R eyes only. XCE atlas, neck cap and procedural materials added.",
+  "id": "female-studio-art-head-v1",
+  "levels": {
+    "high": {
+      "face_triangles": 116044,
+      "face_vertices": 74174,
+      "file": "female_CC0_artist_L2.npz",
+      "sha256": "10aaeee37720d0ec02e7f131d94072fd1d2861a01f7e5c2730e8f60aa20103f7",
+      "source_multires_level": 2
+    },
+    "studio": {
+      "face_triangles": 29230,
+      "face_vertices": 22481,
+      "file": "female_CC0_artist_L1.npz",
+      "sha256": "0177c64c6dd58c6b7e2dff0fb6b5cb104d50a5e3b7ed11481554231da5bf9d48",
+      "source_multires_level": 1
+    }
+  },
+  "license": "CC0-1.0",
+  "normalization_height_m": 1.7,
+  "official_asset_page": "https://www.blender.org/download/demo-files/",
+  "schema": "xce.female-art-head/1",
+  "units": "metre_normalized",
+  "version": "1.0",
+  "zip_sha256": "811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515"
+}

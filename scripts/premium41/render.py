@@ -8,6 +8,8 @@ from PIL import Image
 
 from xce.platform42 import graphics_context, policy
 
+from .surface_maps import validate as validate_surface_maps
+
 VS = """#version 330
 in vec3 p,n;
 in vec2 uv;
@@ -29,7 +31,8 @@ void main(){
  tx=uv;
 }"""
 FS = """#version 330
-uniform sampler2D paint;
+uniform sampler2D paint,surfaceORM;
+uniform bool useSurface;
 uniform vec3 tint;
 uniform float id,rough;
 uniform int studio;
@@ -50,15 +53,42 @@ void main(){
    float key=max(0.,dot(N,L));
    float fill=max(0.,dot(N,normalize(vec3(.85,.22,.56))));
    float back=max(0.,dot(N,normalize(vec3(.30,.61,-.72))));
-   float spec=pow(max(0.,dot(N,normalize(L+vec3(0,0,1)))),sheenPower);
+   float exponent=sheenPower,strength=rough,occ=1.;
+   vec3 reflection=vec3(1.,.94,.85);
+   if(useSurface){
+     vec3 detail=texture(surfaceORM,tx).rgb;
+     exponent=mix(72.,6.,detail.g);
+     strength=rough*mix(1.35,.60,detail.g);
+     occ=detail.r;
+     reflection=mix(reflection,base,detail.b);
+   }
+   float spec=pow(max(0.,dot(N,normalize(L+vec3(0,0,1)))),exponent);
    float ambient=studio==1?.60:.48;
-   float body=ambient+(studio==1?.35:.44)*key+.14*fill;
+   float body=ambient*occ+(studio==1?.35:.44)*key+.14*fill;
    vec3 rimlight=vec3(.035,.048,.068)*rim*back;
-   vec3 shaded=base*body+base*key*vec3(.053,.023,0.)+rimlight+spec*rough*vec3(1.,.94,.85);
+   vec3 shaded=base*body+base*key*vec3(.053,.023,0.)+rimlight+spec*strength*reflection;
    rgba=vec4(shaded,1.);
  }
  normalID=vec4(.5*N+.5,id/255.);
 }"""
+
+
+NORMAL_VS = (
+    VS.replace("in vec4 w,j;", "in vec4 w,j,tangent;")
+    .replace("out vec3 norm;", "out vec3 norm;\nout vec4 frameTang;")
+    .replace(" norm=R*mat3(M)*n;", " norm=R*mat3(M)*n;\n frameTang=vec4(R*mat3(M)*tangent.xyz,tangent.w);")
+)
+NORMAL_FS = (
+    FS.replace("uniform bool useSurface;", "uniform bool useSurface,useNormal;\n"
+               "uniform sampler2D surfaceNormal;\nuniform float normalStrength;\nin vec4 frameTang;")
+    .replace(" vec3 N=normalize(norm);", """ vec3 N=normalize(norm);
+ if(useNormal){
+   vec3 T=normalize(frameTang.xyz-N*dot(N,frameTang.xyz));
+   vec3 B=cross(N,T)*frameTang.w;
+   vec3 d=texture(surfaceNormal,tx).rgb*2.-1.;
+   N=normalize(T*d.x*normalStrength+B*d.y*normalStrength+N*max(.001,d.z));
+ }""")
+)
 
 
 class View:
@@ -88,20 +118,27 @@ class View:
         self.aa_samples = 0
         self.preview = None
         self.resolved = None
-        self.shader = program = c.program(vertex_shader=VS, fragment_shader=FS)
+        self.normal_mode = any(m.get("normal_tex") is not None and m.get("tangent") is not None for m in ch.meshes)
+        self.shader = program = c.program(vertex_shader=NORMAL_VS if self.normal_mode else VS,
+                                          fragment_shader=NORMAL_FS if self.normal_mode else FS)
         # OpenGL 3.3 guarantees at least 16 KiB per uniform block.
         block = program["Palette"]
         block.binding = 0
         self.palette = c.buffer(reserve=block.size)
         self.parts = []
+        program["surfaceORM"].value = 1
+        if self.normal_mode:
+            program["surfaceNormal"].value = 2
         for m in ch.meshes:
-            v = c.buffer(
-                np.float32(
-                    np.hstack([m[k] for k in ("position", "normal", "uv", "weights", "joints")])
-                ).tobytes()
-            )
+            orm, tangent, strength = validate_surface_maps(m)
+            columns = [m[k] for k in ("position", "normal", "uv", "weights", "joints")]
+            fmt = "3f 3f 2f 4f 4f"; names = ("p", "n", "uv", "w", "j")
+            if self.normal_mode:
+                columns.append(tangent if tangent is not None else np.zeros((len(m["position"]),4),np.float32))
+                fmt += " 4f"; names += ("tangent",)
+            v = c.buffer(np.float32(np.hstack(columns)).tobytes())
             tri = c.buffer(m["triangles"].tobytes())
-            obj = c.vertex_array(program, [(v, "3f 3f 2f 4f 4f", "p", "n", "uv", "w", "j")], tri)
+            obj = c.vertex_array(program, [(v, fmt, *names)], tri)
             color = m["texture"] if m["texture"] is not None else np.full((2, 2, 3), 255, np.uint8)
             tex = c.texture((color.shape[1], color.shape[0]), 3, color.tobytes())
             tex.repeat_x = False
@@ -109,7 +146,18 @@ class View:
             tex.build_mipmaps()
             if self.look and hasattr(tex, "anisotropy"):
                 tex.anisotropy = min(4, c.max_anisotropy)
-            self.parts.append((obj, tex, m))
+            surface = None
+            if orm is not None:
+                surface = c.texture((orm.shape[1],orm.shape[0]),3,orm.tobytes())
+                surface.repeat_x = surface.repeat_y = False
+                surface.build_mipmaps()
+            detail = None
+            normal = m.get("normal_tex")
+            if tangent is not None and normal is not None:
+                detail = c.texture((normal.shape[1],normal.shape[0]),3,normal.tobytes())
+                detail.repeat_x = detail.repeat_y = False
+                detail.build_mipmaps()
+            self.parts.append((obj, tex, surface, detail, strength, m))
         dim = (size, size)
         self.fb = c.framebuffer([c.texture(dim, 4), c.texture(dim, 4)], c.depth_texture(dim))
         if aa and self.look:
@@ -163,10 +211,18 @@ class View:
                     width / size,
                     height / size,
                 )
-                for i, (obj, tex, m) in enumerate(self.parts, 1):
+                for i, (obj, tex, surface, detail, strength, m) in enumerate(self.parts, 1):
                     if m["material"] in hide:
                         continue
                     tex.use(0)
+                    p["useSurface"].value = surface is not None
+                    if surface is not None:
+                        surface.use(1)
+                    if self.normal_mode:
+                        p["useNormal"].value = detail is not None
+                        if detail is not None:
+                            detail.use(2)
+                            p["normalStrength"].value = .17 if strength is None else strength
                     p["tint"].value = tuple(m["rgb"])
                     specular, gloss = {
                         "gold": (0.16, 34.0),

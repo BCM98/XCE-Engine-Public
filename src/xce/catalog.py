@@ -22,7 +22,8 @@ BINDINGS = {
 }
 DATA = {"agent-real-human"}
 REAL_HUMAN_ASSETS = Path("recipes/real-human/manifest.json")
-FACE_PROFILE_DATA = {Path("recipes/female-face-ref-01.json"), Path("recipes/female-anatomical-study-v1.json")}
+FACE_PROFILE_DATA = {Path("recipes/female-face-ref-01.json"), Path("recipes/female-anatomical-study-v1.json"),
+                     Path("recipes/art-masters/female-studio-art-head-v1.json")}
 
 
 def catalog(root: Path) -> dict[str, Any]:

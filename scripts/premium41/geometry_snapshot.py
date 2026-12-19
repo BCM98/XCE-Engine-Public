@@ -6,6 +6,7 @@ import re
 import numpy as np
 
 from .mesh import Character
+from .surface_maps import validate as validate_surface_maps
 
 MAX_BYTES = 128 * 1024 * 1024
 MAX_HEADER = 8 * 1024 * 1024
@@ -152,6 +153,7 @@ def validate_character(ch):
         array(tri, (len(tri), 3), "u")
         if tri.dtype.str != "<u4" or not len(tri) or int(tri.max()) >= n:
             raise ValueError("invalid snapshot triangles")
+        validate_surface_maps(mesh)
         for tex in (mesh["texture"], mesh.get("normal_tex")):
             if tex is not None:
                 if not isinstance(tex, np.ndarray) or tex.ndim != 3:

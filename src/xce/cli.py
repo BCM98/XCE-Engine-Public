@@ -47,6 +47,11 @@ def main(argv=None):
     handoff.add_argument("bundle", type=Path)
     handoff.add_argument("--receipt", required=True, type=Path)
     sub.add_parser("doctor")
+    art = sub.add_parser("art-master", help="Generate the validated high-detail static female Art Master GLB")
+    art.add_argument("output", type=Path, help="new workspace for GLB, receipt and optional previews")
+    art.add_argument("--quality", choices=("studio", "high"), default="high")
+    art.add_argument("--preview", action="store_true", help="render three angles with XCE; needs local OpenGL")
+    art.add_argument("--preview-size", type=int, default=640)
     blender_review = sub.add_parser("blender-face-review", help="Open a verified XCE master in Blender with the attached measurement table")
     blender_review.add_argument("master", type=Path)
     blender_review.add_argument("--sha256", required=True, help="XCE master inventory SHA-256")
@@ -106,6 +111,11 @@ def main(argv=None):
                 raise ValueError("invalid asset manifest size")
             print(json.dumps(verify_local_asset(args.asset_root, json.loads(data, object_pairs_hook=unique),
                                                 redistribute=args.redistribute)))
+            return 0
+        if args.action == "art-master":
+            from premium41.art_master import build
+
+            print(json.dumps(build(args.output, args.quality, with_preview=args.preview, preview_size=args.preview_size)))
             return 0
         if args.action == "blender-face-review":
             from .blender_face_handoff import blender_face_review
