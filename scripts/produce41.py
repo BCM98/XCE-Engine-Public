@@ -19,7 +19,8 @@ from premium41.master import IDENTITY_PRESETS, RECIPE, ROOT, Edit, Master, Plan,
 from premium41.mesh import glb
 from premium41.motion import animate, contacts, stress
 from premium41.realhuman import REAL_PROFILES, licensed, shape
-from premium41.face_reference import FACE_CHOICES, FACE_REF, RECIPE as FACE_RECIPE, effective_edit, spec as face_spec
+from premium41.face_reference import (FACE_CHOICES, FACE_REF, FACE_TRIAL, RECIPE as FACE_RECIPE,
+                                      TRIAL_RECIPE, effective_edit, spec as face_spec, trial_spec)
 from premium41.proportion_config import load_proportion_recipe
 from premium41.retarget import transfer
 from premium41.rig_tiers import TIERS, expand_rig
@@ -90,7 +91,7 @@ def producer_code():
             Path(__file__).resolve(),
             *sorted((ROOT / "scripts/premium41").glob("*.py")),
             ROOT / "adapters/godot/read_master41.gd",
-            FACE_RECIPE,
+            FACE_RECIPE, TRIAL_RECIPE,
         ]
     }
 
@@ -168,13 +169,19 @@ def prepare_geometry(out, edit, reference=None, pin=None, config=None, models=No
             defaults = identity_dna(defaults, edit.identity)
     anatomy_identity = edit.identity
     ref = None
-    if edit.face_reference == FACE_REF:
+    study = None
+    if edit.face_reference in (FACE_REF, FACE_TRIAL):
         ref, fitted = face_spec()
+        if edit.face_reference == FACE_TRIAL:
+            study = trial_spec()
+            if effective_edit(edit) != edit:
+                raise ValueError("anatomical study must be resolved before geometry production")
         if edit.proportions != fitted:
             raise ValueError("face reference must be resolved to its fitted controls")
         anatomy_identity = ref["face_base_identity"]
-        source["face_reference"] = {"id": FACE_REF, "version": ref["version"],
-                                    "label": ref["label_vi"], "photo_reconstruction": False}
+        descriptor = study or ref
+        source["face_reference"] = {"id": descriptor["id"], "version": descriptor["version"],
+                                    "label": descriptor["label_vi"], "photo_reconstruction": False}
     if edit.identity is not None:
         source["identity_preset"] = edit.identity
         source["identity_method"] = "authored procedural proportions on pinned adult anatomy"
@@ -250,6 +257,13 @@ def prepare_geometry(out, edit, reference=None, pin=None, config=None, models=No
                 "net_root_offset_m": loops["Walk"]["net_root_offset_m"],
                 "absolute_matrix_loop_max": loops["Walk"]["absolute_matrix_loop_max"],
             })
+    anatomical_qa = None
+    if study is not None:
+        from premium41.realism_face import sculpt
+
+        anatomical_qa = sculpt(ch)
+        if anatomical_qa["id"] != study["id"] or not anatomical_qa["vertices_moved_over_tenth_mm"]:
+            raise ValueError("anatomical study did not apply")
     geometry = ch.qa()
     # Keep shape- and animation-only diagnostics with the reusable geometry, not the view pass.
     qa = {
@@ -262,6 +276,7 @@ def prepare_geometry(out, edit, reference=None, pin=None, config=None, models=No
         "topology": {m["name"]: topology(m) for m in ch.meshes},
         "contacts": physics,
         **({"face_target_check": face_target_check(ch, profile, ref)} if ref is not None else {}),
+        **({"anatomical_study": anatomical_qa} if anatomical_qa is not None else {}),
         "scope": "development examples only",
         "windows": "NOT_TESTED",
         "rtx": "NOT_TESTED",

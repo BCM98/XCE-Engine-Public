@@ -141,6 +141,9 @@ class StudioJob:
             **({"face_reference": self.edits["face_reference"], "proportions": self.edits["proportions"],
                 "face_review": self.face_review}
                if self.edits.get("face_reference") == "female-face-ref-01" else {}),
+            **({"face_reference": self.edits["face_reference"], "proportions": self.edits["proportions"],
+                "face_review": self.face_review, "anatomical_study": self.anatomical_study}
+               if self.edits.get("face_reference") == "female-anatomical-study-v1" else {}),
         }
 
     def verify(self):
@@ -180,7 +183,7 @@ class StudioJob:
         self.rig_bones = checked_rig_count(master / "master.glb", opened["master"]["skeleton"])
         if "rig_bones" in self.edits and self.rig_bones != self.edits["rig_bones"]:
             raise ValueError("result rig does not match preset")
-        if self.edits.get("face_reference") == "female-face-ref-01":
+        if self.edits.get("face_reference") in ("female-face-ref-01", "female-anatomical-study-v1"):
             qa = json.loads(safe(master / "qa.json").read_bytes())["face_target_check"]
             if qa["schema"] != "xce.face-target-measurements/1" or qa["unit"] != "mm":
                 raise ValueError("unexpected face reference measurement report")
@@ -192,6 +195,14 @@ class StudioJob:
                           "projected":(qa["measurements"][k].get("projected_outline") or {}).get("value_mm"),
                           "status":qa["measurements"][k]["status"]} for k in allowed],
             }
+        if self.edits.get("face_reference") == "female-anatomical-study-v1":
+            study_id = self.edits["face_reference"]
+            if opened["master"]["source"]["face_reference"]["id"] != study_id:
+                raise ValueError("wrong anatomical study result")
+            proof = json.loads(safe(master / "qa.json").read_bytes())["anatomical_study"]
+            if proof["id"] != study_id or type(proof["vertices_moved_over_tenth_mm"]) is not int or proof["vertices_moved_over_tenth_mm"] < 1:
+                raise ValueError("missing anatomical study receipt")
+            self.anatomical_study = {key: proof[key] for key in ("id", "vertices_moved_over_tenth_mm", "maximum_face_shift_mm")}
         result = {}
         for key, name in ASSETS.items():
             if (

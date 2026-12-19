@@ -40,3 +40,5 @@ Sau khi dựng staging hoàn chỉnh, bộ soát chỉ đọc dưới đây ki�
     python3.12 -B distribution/public43/windows/verify_user_entry.py --nsis FRESH_DIR/xce.nsi --include FRESH_DIR/media.nsh --media FRESH_DIR/media
 
 **Windows N:** OpenCV trong Factory dùng Media Foundation. Nếu bản Windows N thiếu tính năng này, dùng [Media Feature Pack của Microsoft](https://support.microsoft.com/vi-vn/windows/experience/platform-variants/media-feature-pack-for-windows-n). XCE không tự đổi tính năng Windows và Core ngoại tuyến không phụ thuộc gói này.
+
+Nhà đóng gói chuẩn bị thêm thư mục `cpython31216-notices` cạnh archive CPython. Lấy đúng mười `LICENSE*.txt` được khai báo trong `cpython-win-x64.json` từ archive đồng hành đã ghim (đường dẫn thành viên `python/licenses/<tên>`); giữ nguyên byte, không chép file nhị phân từ archive đồng hành. Builder so SHA-256 từng notice trước khi đóng gói.

@@ -46,8 +46,10 @@ canvas{height:60vh;max-width:100%;object-fit:contain}label{display:block;margin:
 <select id="faceReference" aria-describedby="faceReferenceHelp">
 <option value="auto" data-t="Tự động khi không có tỷ lệ riêng|Automatic when no specific settings are entered"></option>
 <option value="female-face-ref-01">Mặt nữ châu Á – tham chiếu 01</option>
+<option value="female-anatomical-study-v1" data-t="Mặt nữ tự nhiên · thử nghiệm 01 (256 xương)|Natural female face · study 01 (256 bones)"></option>
 <option value="legacy" data-t="Giữ mặt gốc hoặc chỉnh riêng|Keep original or custom face"></option>
 </select></label><small id="faceReferenceHelp" data-t="Đây là một mẫu hư cấu. Tùy chọn tự động không thay lựa chọn hoặc tỷ lệ đã cung cấp.|One fictional design. Automatic mode never replaces a chosen identity or custom proportions."></small>
+<small id="faceReferenceError" role="status" hidden></small>
 </div>
 <div id="rigControl" hidden>
 <label for="rigBones"><span data-xce-key="studio.rigTier">Rig bones</span>
@@ -94,6 +96,12 @@ function identityText(key){
 }
 function validIdentity(value,profile){return owns(real,profile)&&identityOpts.has(value)}
 const faceRefId='female-face-ref-01',faceRefLabel='Mặt nữ châu Á – tham chiếu 01';
+const studyFaceId='female-anatomical-study-v1';
+const knownFaceChoices=['auto','legacy',faceRefId,studyFaceId];
+function compatibleStudy(value){
+ return value.profile==='real-female'&&!value.identity&&!value.motion_from&&!value.anatomy&&value.build===1&&
+   (!value.proportions||isBundledFaceSnapshot(value));
+}
 const bundledFaceReference=/*FACE_REFERENCE_SETTINGS*/null;
 const proportionKeys={"face": ["eye_spacing", "eye_elevation", "eye_width", "eye_aperture", "eye_outer_tilt", "brow_height", "nasal_root_depth", "nasal_bridge_depth", "nasal_bridge_width", "nasal_tip_projection", "nasal_tip_height", "nasal_alar_width", "nasal_base_height", "ear_projection", "ear_height", "ear_length", "ear_lobe_length", "mouth_width", "upper_lip_fullness", "lower_lip_fullness", "philtrum_length", "mouth_corner_height", "cheek_width", "cheek_projection", "maxilla_projection", "jaw_width", "chin_projection", "chin_height"], "body": ["shoulder_width", "waist_width", "hip_width", "upper_arm_girth", "leg_girth"]};
 function parseFaceRecipe(recipe) {
@@ -117,10 +125,11 @@ function isBundledFaceSnapshot(value){
 function persistentSettings(value){
  const out={...value};
  const auto=out.profile==='real-female'&&out.face_reference==='auto'&&!out.identity&&!out.proportions;
- if((auto||out.face_reference===faceRefId)&&!out.proportions&&bundledFaceReference){
-  out.face_reference=faceRefId;
+ if((auto||out.face_reference===faceRefId||out.face_reference===studyFaceId)&&!out.proportions&&bundledFaceReference){
+  if(auto)out.face_reference=faceRefId;
   out.proportions=parseFaceRecipe(bundledFaceReference.proportions)
  }
+ if(out.face_reference===studyFaceId)out.rig_bones=256;
  return out
 }
 function freshSettings(value,profile){
@@ -189,7 +198,7 @@ function parseEdit(value,profile){
   if(!Number.isFinite(result[k])||result[k]<min||result[k]>max||(profile==='creature'&&k!=='wind'&&result[k]!==1))throw Error()
  }
  if(result.face_reference==null)delete result.face_reference;
- else if(profile!=='real-female'||!['auto','legacy',faceRefId].includes(result.face_reference))throw Error();
+ else if(profile!=='real-female'||!knownFaceChoices.includes(result.face_reference))throw Error();
  if(result.proportions==null)delete result.proportions;
  else{
   if(!owns(real,profile))throw Error();
@@ -199,6 +208,10 @@ function parseEdit(value,profile){
  else if(!validIdentity(result.identity,profile))throw Error();
  if(result.rig_bones==null)delete result.rig_bones;
  else if(!validRig(result.rig_bones,profile))throw Error();
+ if(result.face_reference===studyFaceId){
+  if(!compatibleStudy(result)||(result.rig_bones!=null&&result.rig_bones!==256))throw Error();
+  result.rig_bones=256;
+ }
  if(result.animation==null)delete result.animation;
  else {
   if(!walkSupported(result))throw Error();
@@ -289,11 +302,13 @@ function mode(){
 }
 function save(url,file){let a=document.createElement('a');a.href=url;a.download=file;a.click()}
 function controls(){
+ const studyActive=edit.face_reference===studyFaceId;
+ $('faceReferenceError').hidden=true;
  $('edits').replaceChildren();
  for(let [k,[title,min,max]] of Object.entries(ranges)){
  if(name==='creature'&&k!=='wind')continue;
  let label=document.createElement('label'),out=document.createElement('output'),slider=document.createElement('input');
- label.textContent=tx(title);out.textContent=edit[k];Object.assign(slider,{id:k,type:'range',min,max,step:.01,value:edit[k]});
+ label.textContent=tx(title);out.textContent=edit[k];Object.assign(slider,{id:k,type:'range',min,max,step:.01,value:edit[k],disabled:studyActive&&k==='build'});
  slider.oninput=()=>out.textContent=slider.value;
  slider.onchange=()=>replaceEdit({...edit,[k]:+slider.value});
  label.append(out,slider);$('edits').append(label)
@@ -303,22 +318,30 @@ function controls(){
  $('faceReference').value=edit.face_reference??'legacy';
  const identitySupported=owns(real,name);
  $('identityControl').hidden=!identitySupported;
- $('identityPreset').disabled=!identitySupported;
+ $('identityPreset').disabled=!identitySupported||studyActive;
  $('identityPreset').value=edit.identity??'';
  const rigSupported=rigProfiles.has(name);
  $('rigControl').hidden=!rigSupported;
- $('rigBones').disabled=!rigSupported;$('rigBones').value=String(edit.rig_bones??20);
+ $('rigBones').disabled=!rigSupported||studyActive;$('rigBones').value=String(edit.rig_bones??20);
  renderWalk();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
 $('faceReference').onchange=()=>{
  if(name!=='real-female')return;
  const value=$('faceReference').value,next={...edit};
- if(!['auto','legacy',faceRefId].includes(value))return;
- if(next.face_reference===faceRefId&&isBundledFaceSnapshot(next))delete next.proportions;
+ if(!knownFaceChoices.includes(value))return;
+ if(value===studyFaceId&&!compatibleStudy(next)){
+  $('faceReference').value=edit.face_reference??'legacy';
+  const note=$('faceReferenceError');note.hidden=false;
+  note.textContent=tx('Mẫu thử dùng dáng gốc, không thay tỷ lệ hoặc kiểu anh đã chọn. Lưu thiết lập hiện tại rồi tạo bản từ mẫu gốc.|This study uses the neutral build and leaves any custom proportions or identity unchanged. Save your current setup, then start from the default profile.');
+  return
+ }
+ if([faceRefId,studyFaceId].includes(next.face_reference)&&isBundledFaceSnapshot(next))delete next.proportions;
  next.face_reference=value;
+ if(value===studyFaceId)next.rig_bones=256;
  replaceEdit(next)
 };
 $('identityPreset').onchange=()=>{
+ if(edit.face_reference===studyFaceId)return;
  const value=$('identityPreset').value,next={...edit};
  if(!value)delete next.identity;
  else if(validIdentity(value,name)){
@@ -333,7 +356,7 @@ $('identityPreset').onchange=()=>{
 };
 $('rigBones').onchange=()=>{
  const count=Number($('rigBones').value);
- if(!validRig(count,name))return;
+ if(edit.face_reference===studyFaceId||!validRig(count,name))return;
  const next={...edit};
  if(count===20){
   delete next.rig_bones;
@@ -446,9 +469,15 @@ function showBuild(state){
    const builtIdentity=identityOpts.get(job.identity);
    $('builtIdentity').hidden=!builtIdentity;
    $('builtIdentity').textContent=builtIdentity?identityText(builtIdentity):'';
-   $('builtFaceReference').hidden=job.face_reference!==faceRefId;
-   $('builtFaceReference').textContent=job.face_reference===faceRefId?tx('Mặt tham chiếu đã áp dụng: |Applied face reference: ')+faceRefLabel:'';
-   const review=job.face_review,readyRef=job.face_reference===faceRefId&&review?.unit==='mm'&&Array.isArray(review.rows);
+   $('builtFaceReference').hidden=![faceRefId,studyFaceId].includes(job.face_reference);
+   $('builtFaceReference').textContent=job.face_reference===studyFaceId?
+     tx('Mặt nữ tự nhiên · bản thử được tạo từ preset. Chưa duyệt mỹ thuật.|Natural female face · generated by the study preset. Art approval still needed.'):
+     job.face_reference===faceRefId?tx('Mặt tham chiếu đã áp dụng: |Applied face reference: ')+faceRefLabel:'';
+   const review=job.face_review,study=job.anatomical_study;
+   const readyRef=[faceRefId,studyFaceId].includes(job.face_reference)&&review?.unit==='mm'&&Array.isArray(review.rows);
+   if(job.face_reference===studyFaceId&&Number.isInteger(study?.vertices_moved_over_tenth_mm)&&Number.isFinite(study?.maximum_face_shift_mm))
+    $('builtFaceReference').textContent+=' '+tx('Số đỉnh dịch trên 0,1 mm: |Vertices moved over 0.1 mm: ')+study.vertices_moved_over_tenth_mm+
+     ' · '+tx('Dịch chuyển lớn nhất: |Maximum displacement: ')+study.maximum_face_shift_mm.toFixed(2)+' mm.';
    $('builtFaceReview').hidden=!readyRef;
    const faceRows={eye_width_mm:'Ngang mắt|Eye width', eye_height_mm:'Cao mắt|Eye height',
     inner_eye_gap_mm:'Hở giữa mắt|Inner-eye gap', nose_width_mm:'Ngang mũi|Nose width', nose_height_mm:'Cao mũi|Nose height',
@@ -458,7 +487,8 @@ function showBuild(state){
    $('builtFaceRows').textContent=readyRef?review.rows.filter(x=>owns(faceRows,x.id)).map(x=>
     tx(faceRows[x.id])+': '+fm.format(x.target)+' / '+(Number.isFinite(x.projected)?fm.format(x.projected):'—')).join('\n'):'';
    $('builtBlenderCommand').textContent=readyRef&&/^[a-f0-9]{64}$/.test(review.inventory)&&typeof review.master==='string'?
-      'xce blender-face-review '+JSON.stringify(review.master)+' --sha256 '+review.inventory+' --output Face-Review.blend':'';
+      'xce blender-face-review '+JSON.stringify(review.master)+' --sha256 '+review.inventory+' --output Face-Review.blend'+
+       (job.face_reference===studyFaceId?' --optics-groom':''):'';
    $('builtPanel').hidden=false;
  }else {
    $('builtPanel').hidden=true;

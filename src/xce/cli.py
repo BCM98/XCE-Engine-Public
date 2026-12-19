@@ -52,6 +52,7 @@ def main(argv=None):
     blender_review.add_argument("--sha256", required=True, help="XCE master inventory SHA-256")
     blender_review.add_argument("--output", required=True, type=Path, help="new .blend path")
     blender_review.add_argument("--blender", type=Path, help="compatible Blender executable already installed")
+    blender_review.add_argument("--optics-groom", action="store_true", help="optional native Blender eyes, skin and groom for the experimental female study; no GLB edit")
     toolchain = sub.add_parser("toolchain", help="Read local tool discovery and compatible setup routes")
     toolchain.add_argument("--select", action="append", metavar="TOOL",
                            help="Repeat to choose workflows/tools; aliases are deduplicated")
@@ -109,7 +110,8 @@ def main(argv=None):
         if args.action == "blender-face-review":
             from .blender_face_handoff import blender_face_review
 
-            print(json.dumps(blender_face_review(args.master, args.sha256, args.output, blender=args.blender), ensure_ascii=False))
+            print(json.dumps(blender_face_review(args.master, args.sha256, args.output, blender=args.blender,
+                                                 optics_groom=args.optics_groom), ensure_ascii=False))
             return 0
         if args.action == "toolchain":
             from .catalog import ROOT

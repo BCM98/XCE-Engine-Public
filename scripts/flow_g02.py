@@ -15,7 +15,7 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 from premium41.master import IDENTITY_PRESETS, RIG_BONE_TIERS, ROOT, Edit, Plan, inventory, verify
-from premium41.face_reference import FACE_CHOICES, FACE_REF, effective_edit
+from premium41.face_reference import FACE_CHOICES, FACE_REF, FACE_TRIAL, effective_edit
 from premium41.proportion_config import load_proportion_recipe
 from pydantic import ValidationError
 
@@ -428,8 +428,16 @@ def execute(a):
         tier = {"rig_bones": len(record.skeleton)} if edit.rig_bones is not None else {}
         if edit.identity is not None:
             tier["identity"] = record.parameters.identity
-        if edit.face_reference == FACE_REF:
+        if edit.face_reference in (FACE_REF, FACE_TRIAL):
             tier["face_reference"] = record.source["face_reference"]
+            if tier["face_reference"]["id"] != edit.face_reference:
+                raise ValueError("face reference does not match requested id")
+        if edit.face_reference == FACE_TRIAL:
+            diagnostic = json.loads((master / "qa.json").read_bytes())["anatomical_study"]
+            if diagnostic["id"] != FACE_TRIAL:
+                raise ValueError("anatomical study receipt did not match requested preset")
+            tier["anatomical_study"] = diagnostic
+            tier["face_measurements"] = json.loads((master / "qa.json").read_bytes())["face_target_check"]
         if edit.proportions is not None:
             tier["proportions"] = record.parameters.proportions.model_dump(mode="json")
         if edit.animation is not None:

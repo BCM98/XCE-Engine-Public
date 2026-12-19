@@ -1,0 +1,10 @@
+{
+  "id": "female-anatomical-study-v1",
+  "version": "1.0",
+  "profile": "real-female",
+  "label_vi": "Mặt nữ tự nhiên · thử nghiệm 01",
+  "base": "female-face-ref-01",
+  "rig_bones": 256,
+  "photo_reconstruction": false,
+  "scope": "Opt-in surface study on XCE's pinned neutral fictional adult. Same source reference controls; not a scan and not a universal standard. Optional Blender optics/groom is a separate authoring step."
+}

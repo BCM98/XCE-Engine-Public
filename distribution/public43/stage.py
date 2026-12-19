@@ -14,7 +14,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1]
 # Public 4.3 application inputs excluding these packaging recipes; refresh after source review.
-INPUT_PIN = "1b65849f34398197ade2a2a3eb4385a0301701cac422a60813bdac3a1e1cab6c"
+INPUT_PIN = "1121d5cc330e30a40a96f8e2b7988c452479145a56c0e188ecf44e2632b33eb6"
 PLATFORMS = ("Windows-x64", "macOS-arm64", "macOS-x64")
 
 

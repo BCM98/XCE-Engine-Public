@@ -15,7 +15,9 @@ TEXT_NAME = "XCE face review · target and projected measurements"
 HELP_NAME = "XCE face review · read me"
 MAX_GLB = 64 * 1024 * 1024
 MAX_REPORT = 96 * 1024
-TARGET_ID = "female-face-ref-01"
+TARGET_IDS = ("female-face-ref-01", "female-anatomical-study-v1")
+TRIAL_ID = TARGET_IDS[1]
+ART_TEXT = "XCE opted-in Blender eyes, skin and groom"
 SCHEMA = "xce.face-review-handoff/1"
 CHECK_SCHEMA = "xce.face-target-measurements/1"
 
@@ -26,13 +28,15 @@ def report_data(path):
     if not 0 < len(report) <= MAX_REPORT:
         raise ValueError("invalid local face review JSON size")
     d = json.loads(report)
-    if (d.get("schema") != SCHEMA or d.get("face_reference", {}).get("id") != TARGET_ID
+    if (d.get("schema") != SCHEMA or d.get("face_reference", {}).get("id") not in TARGET_IDS
             or d["face_reference"].get("version") != "1.0"
             or not re.fullmatch("[0-9a-f]{64}", d.get("glb_sha256", ""))
             or d.get("measurements", {}).get("schema") != CHECK_SCHEMA
             or d["measurements"].get("unit") != "mm"
             or type(d.get("rig_bones")) is not int or not 20 <= d["rig_bones"] <= 256):
         raise ValueError("unsupported XCE face review receipt")
+    if "optics_groom" in d and (d["optics_groom"] is not True or d["face_reference"]["id"] != TRIAL_ID):
+        raise ValueError("unsupported optional Blender art receipt")
     return d
 
 
@@ -59,15 +63,25 @@ def verify_scene(bpy, d, clips):
     armatures = [o for o in scene.objects if o.type == "ARMATURE"]
     assert len(armatures) == 1 and len(armatures[0].data.bones) == d["rig_bones"]
     meshes = [o for o in scene.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]
-    assert meshes and all(o.data.uv_layers for o in meshes)
+    source_meshes = [o for o in meshes if not (d.get("optics_groom") and o.name.startswith("XCE Art "))]
+    assert source_meshes and all(o.data.uv_layers for o in source_meshes)
     actions = [a for a in bpy.data.actions if a.fcurves and a.frame_range[1] > a.frame_range[0]]
     assert all(any(c.lower() in a.name.lower() for a in actions) for c in clips)
     measured = sum(row["projected_outline"] is not None for row in d["measurements"]["measurements"].values())
+    optics = {}
+    if d.get("optics_groom"):
+        evidence = json.loads(bpy.data.texts[ART_TEXT].as_string())
+        assert evidence["schema"] == "xce.blender-optics-groom/1" and scene.render.engine == "CYCLES"
+        assert len(evidence["eyes"]) == 2 and evidence["groom"]["rooted_strands"] > 0
+        assert scene.camera is not None and scene.camera.data.lens == evidence["portrait"]["lens_mm"] == 73
+        assert evidence["portrait"]["resolution"] == [scene.render.resolution_x, scene.render.resolution_y] == [640, 780]
+        assert len([o for o in scene.objects if o.type == "MESH" and o.name.startswith("XCE Art Cornea")]) == 2
+        optics = {"optics_groom": evidence}
     return {"status": "PASS", "face_reference": d["face_reference"]["id"],
             "glb_sha256": d["glb_sha256"], "blender": bpy.app.version_string,
             "rigged_meshes": len(meshes), "bones": d["rig_bones"], "clips": sorted(clips),
             "target_rows": len(d["measurements"]["measurements"]), "projected_rows": measured,
-            "created_landmark_objects": 0}
+            "created_landmark_objects": 0, **optics}
 
 
 def run(args):
@@ -101,8 +115,25 @@ def run(args):
         "Select the target and projected measurements text block. Units are mm.\n"
         "Projected values come from the XCE mesh; missing comparable landmarks stay null.\n"
         "No source photograph, private landmark seed or scan is embedded.\n"
-        "Preserves the source armature, materials, meshes and motions, and adds no rig controls.\n"
+        "The input GLB is not changed. This separate .blend preserves the rig and motions.\n"
+        "If enabled, the optional Cycles pass adds native optics/groom and tint nodes, not GLB features.\n"
     )
+    if d.get("optics_groom"):
+        if bpy.app.version < (4, 3, 0):
+            raise ValueError("The Blender optics study needs Blender 4.3 or newer")
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        try:
+            from xce_optics_and_groom import apply, setup_portrait
+        finally:
+            sys.path.pop(0)
+        for obj in scene.objects:
+            if obj.type == "ARMATURE":
+                obj.data.pose_position = "REST"
+        bpy.context.view_layer.update()
+        setup_portrait()
+        art = apply()
+        art["portrait"] = {"lens_mm": scene.camera.data.lens, "resolution": [scene.render.resolution_x, scene.render.resolution_y], "samples": scene.cycles.samples}
+        bpy.data.texts.new(ART_TEXT).write(json.dumps(art, ensure_ascii=False, indent=2))
     from mathutils import Vector
     for screen in bpy.data.screens:
         for area in screen.areas:
