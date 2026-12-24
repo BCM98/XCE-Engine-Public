@@ -1,0 +1,100 @@
+name: XCE preview.7 Windows candidate QA only
+on: [create]
+permissions:
+  contents: read
+concurrency:
+  group: xce-public-preview7-windows-qa
+  cancel-in-progress: false
+env:
+  # Replace both together with independently authenticated upstream public values.
+  SOURCE_SHA: "017a96dbb29b06d33ab1dfbbe21c2639ee73dee6"
+  SOURCE_TREE: "eae1617a88832479e4af4ae55398117088e35653"
+  CANDIDATE: XCE-4.3.0-preview.7-Windows-x64-Unsigned-Setup.exe
+jobs:
+  build:
+    if: >-
+      github.repository == 'BCM98/XCE-Engine-Public' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/qa/xce-preview7-windows' &&
+      github.event.ref_type == 'branch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.build.outputs.sha }}
+      manifest: ${{ steps.build.outputs.manifest }}
+      bytes: ${{ steps.build.outputs.bytes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: qa
+          sparse-checkout: .ci/xce-preview7-windows
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b87c10a36045aebc2fed6008b8db48f93126f45a
+          path: fixtures
+          sparse-checkout: .ci/xce-preview3/fixtures
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12.10"
+      - id: build
+        name: Build exact public source, verify PE and emit QA-only receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          python -m venv "$RUNNER_TEMP/xce-qa7-venv"
+          VENV="$RUNNER_TEMP/xce-qa7-venv/bin/python"
+          "$VENV" -m pip --isolated --disable-pip-version-check download --require-hashes --no-deps --only-binary=:all: --index-url https://pypi.org/simple --dest "$RUNNER_TEMP/xce-qa7-linux-wheels" -r source/requirements.lock
+          "$VENV" -m pip --isolated --disable-pip-version-check install --no-index --find-links "$RUNNER_TEMP/xce-qa7-linux-wheels" --require-hashes --no-deps --only-binary=:all: -r source/requirements.lock
+          "$VENV" -m pip --isolated --disable-pip-version-check check
+          "$VENV" -I -B qa/.ci/xce-preview7-windows/build.py source fixtures/.ci/xce-preview3/fixtures "$RUNNER_TEMP/xce-qa7"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: XCE-preview7-windows-UNSIGNED-QA-NOT-RELEASE
+          path: ${{ runner.temp }}/xce-qa7/handoff/*
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+  windows:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 14
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: qa
+          sparse-checkout: .ci/xce-preview7-windows
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: XCE-preview7-windows-UNSIGNED-QA-NOT-RELEASE
+          path: ${{ runner.temp }}/xce-qa7
+          digest-mismatch: error
+      - name: Verify exact bytes and prove native refusal or report blocked
+        shell: pwsh
+        env:
+          EXPECTED_SHA: ${{ needs.build.outputs.sha }}
+          EXPECTED_MANIFEST: ${{ needs.build.outputs.manifest }}
+          EXPECTED_BYTES: ${{ needs.build.outputs.bytes }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./qa/.ci/xce-preview7-windows/verify.ps1 -CandidateDir (Join-Path $env:RUNNER_TEMP 'xce-qa7')
+      - name: Refuse automatic promotion without real standard-user UI QA
+        shell: pwsh
+        run: |
+          'Native GUI/lifecycle: BLOCKED until exact candidate is installed in an isolated, owned standard-user interactive Windows desktop.' >> $env:GITHUB_STEP_SUMMARY
+          throw 'Hosted session checks are not visible native GUI/lifecycle acceptance. Do not publish from this workflow.'
+
