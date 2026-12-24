@@ -1,0 +1,157 @@
+name: XCE publish reviewed Preview 7 Windows candidate
+on: [create]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: xce-preview7-windows-release
+  cancel-in-progress: false
+env:
+  SOURCE_SHA: "017a96dbb29b06d33ab1dfbbe21c2639ee73dee6"
+  SOURCE_TREE: "eae1617a88832479e4af4ae55398117088e35653"
+  QA_SHA: "2fbadb3134681af27b0d218512116d1bb9260033"
+  QA_RUN: "51642987408"
+  ARTIFACT_ID: "17791372951"
+  QA_BUILD_JOB: "159629990276"
+  QA_WINDOWS_JOB: "159630365193"
+  ARCHIVE_SHA: "90383e23d5b53514d8f05630bbeaf6241c95b313a92cc793c4016ba3cdd7a126"
+  ARCHIVE_BYTES: "16294270"
+  EXE_SHA: "4e0f0154945e69b39c93e579a46679c2c3b97c4427dc305fa1058f9a58583809"
+  EXE_BYTES: "16292573"
+  MANIFEST_SHA: "740d4f7f6acc64bf73eb6a140f6efc42a82c6088ca8f4a57b38ea01a405e7ccc"
+  CANDIDATE: XCE-4.3.0-preview.7-Windows-x64-Unsigned-Setup.exe
+  TAG: v4.3.0-preview.7
+jobs:
+  release:
+    if: >-
+      github.repository == 'BCM98/XCE-Engine-Public' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/release/publish-xce-preview7-windows' &&
+      github.event.ref_type == 'branch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Inspect exact reviewed source and build artifact only
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reject template placeholders before accessing a release.
+          python -I -B - <<'PY'
+          import os,re
+          for n in ("SOURCE_SHA","SOURCE_TREE","QA_SHA"):
+              assert re.fullmatch(r"[a-f0-9]{40}",os.environ[n])
+          for n in ("ARCHIVE_SHA","EXE_SHA","MANIFEST_SHA"):
+              assert re.fullmatch(r"[a-f0-9]{64}",os.environ[n])
+          for n in ("QA_RUN","ARTIFACT_ID","ARCHIVE_BYTES","EXE_BYTES","QA_BUILD_JOB","QA_WINDOWS_JOB"):
+              assert re.fullmatch(r"[1-9][0-9]{0,12}",os.environ[n])
+          PY
+          api=repos/BCM98/XCE-Engine-Public
+          gh api "$api/git/commits/$SOURCE_SHA" > source.json
+          gh api "$api/actions/runs/$QA_RUN" > run.json
+          gh api "$api/actions/runs/$QA_RUN/jobs" > jobs.json
+          gh api "$api/actions/artifacts/$ARTIFACT_ID" > artifact.json
+          gh api "$api/actions/artifacts/$ARTIFACT_ID/zip" > candidate.zip
+          python -I -B - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          env=os.environ
+          j=lambda p:json.loads(Path(p).read_bytes())
+          src,run,artifact=j("source.json"),j("run.json"),j("artifact.json")
+          assert src["sha"]==env["SOURCE_SHA"] and src["tree"]["sha"]==env["SOURCE_TREE"]
+          assert run["id"]==int(env["QA_RUN"]) and run["head_sha"]==env["QA_SHA"]
+          assert run["head_branch"]=="qa/xce-preview7-windows" and run["status"]=="completed"
+          assert run["path"]==".github/workflows/xce-preview7-windows.yml"
+          jobs={x["name"]:x for x in j("jobs.json")["jobs"]}
+          assert set(jobs)=={"build","windows"}
+          assert jobs["build"]["id"]==int(env["QA_BUILD_JOB"]) and jobs["build"]["conclusion"]=="success"
+          assert jobs["windows"]["id"]==int(env["QA_WINDOWS_JOB"]) and jobs["windows"]["conclusion"]=="failure"
+          windows_steps={x["name"]:x["conclusion"] for x in jobs["windows"]["steps"]}
+          assert windows_steps["Verify exact bytes and prove native refusal or report blocked"]=="success"
+          assert [x for x,status in windows_steps.items() if status=="failure"]==["Refuse automatic promotion without real standard-user UI QA"]
+          assert artifact["id"]==int(env["ARTIFACT_ID"]) and not artifact["expired"]
+          assert artifact["workflow_run"]["id"]==int(env["QA_RUN"])
+          assert artifact["name"]=="XCE-preview7-windows-UNSIGNED-QA-NOT-RELEASE"
+          assert artifact["size_in_bytes"]==int(env["ARCHIVE_BYTES"])
+          assert artifact["digest"]=="sha256:"+env["ARCHIVE_SHA"]
+          raw=Path("candidate.zip").read_bytes()
+          assert len(raw)==int(env["ARCHIVE_BYTES"]) and hashlib.sha256(raw).hexdigest()==env["ARCHIVE_SHA"]
+          asset=env["CANDIDATE"]
+          with zipfile.ZipFile("candidate.zip") as archive:
+              assert sorted(archive.namelist())==[asset,"result.json"]
+              assert archive.getinfo(asset).file_size==int(env["EXE_BYTES"])
+              assert archive.getinfo("result.json").file_size<16384
+              result=json.loads(archive.read("result.json"))
+              assert result["commit"]==env["SOURCE_SHA"] and result["file"]==asset
+              assert result["size"]==int(env["EXE_BYTES"]) and result["sha256"]==env["EXE_SHA"]
+              assert result["manifest"]==env["MANIFEST_SHA"]
+              assert result["native"]=="NOT_RUN" and result["signature"]=="UNSIGNED"
+              assert result["bundled_cpython"] is False and result["bundled_wheels"] is False
+              data=archive.read(asset)
+              assert data[:2]==b"MZ" and hashlib.sha256(data).hexdigest()==env["EXE_SHA"]
+              Path(asset).write_bytes(data)
+              Path("XCE-Preview7-Windows-build-receipt.json").write_bytes(archive.read("result.json"))
+          Path("SHA256SUMS.txt").write_text(env["EXE_SHA"]+"  "+asset+"\n")
+          PY
+      - name: Create only a new draft prerelease, verify assets, then publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          api=repos/BCM98/XCE-Engine-Public
+          cat > release-notes.md <<'EOF'
+          # XCE Public 4.3.0-preview.7 · Windows x64
+
+          - Opt-in six-goal local workflow panel and fixed CLI entry points. Legacy Studio and Factory preserved.
+          - Local plans, pinned provider source/weight preparation, explicit plan hash and consent, refusal for missing hardware, dependencies and rights.
+          - Third-party engines/assets remain separately gated. No private reference, MetaHuman asset, model checkpoint, Python runtime or wheel distributed.
+          - Required: official per-user CPython x64 3.12.10 or newer 3.12 final. Setup checks and asks consent to retrieve missing pinned Core wheels. No driver or PATH changes.
+          - **Unsigned prerelease. Native standard-user installation / UI / uninstall lifecycle NOT RUN.** Do not disable system protection to circumvent a warning. Independent GitHub Windows 2022 checks verified native artifact hash/unsigned status and the refusal guard (exit 51). These checks and bounded launcher tests are not a native lifecycle test.
+          - Preview 6 and its macOS packages are preserved.
+          EOF
+          printf '\nExact source: `%s`\nInstaller SHA-256: `%s` (%s B)\n' "$SOURCE_SHA" "$EXE_SHA" "$EXE_BYTES" >> release-notes.md
+          # A conflicting existing tag/release must fail closed: no overwrite.
+          if gh release view "$TAG" --repo BCM98/XCE-Engine-Public >/dev/null 2>&1; then
+            echo 'Existing release; no overwrite' >&2; exit 2
+          fi
+          if gh api "$api/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo 'Existing tag; no overwrite' >&2; exit 2
+          fi
+          gh release create "$TAG" "$CANDIDATE" SHA256SUMS.txt XCE-Preview7-Windows-build-receipt.json \
+            --repo BCM98/XCE-Engine-Public --target "$SOURCE_SHA" --title "XCE Public 4.3.0-preview.7 · Windows x64" \
+            --draft --prerelease --notes-file release-notes.md
+          gh release view "$TAG" --repo BCM98/XCE-Engine-Public --json isDraft,isPrerelease,tagName,targetCommitish,assets > draft.json
+          python -I -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads(Path("draft.json").read_bytes());e=os.environ
+          assert r["tagName"]==e["TAG"] and r["targetCommitish"]==e["SOURCE_SHA"]
+          assert r["isDraft"] and r["isPrerelease"]
+          a={v["name"]:v for v in r["assets"]}
+          assert set(a)=={e["CANDIDATE"],"SHA256SUMS.txt","XCE-Preview7-Windows-build-receipt.json"}
+          assert a[e["CANDIDATE"]]["size"]==int(e["EXE_BYTES"])
+          PY
+          mkdir reread
+          gh release download "$TAG" --repo BCM98/XCE-Engine-Public --pattern "$CANDIDATE" --dir reread
+          printf '%s  %s\n' "$EXE_SHA" "reread/$CANDIDATE" | sha256sum -c -
+          gh release edit "$TAG" --repo BCM98/XCE-Engine-Public --draft=false
+          gh api "$api/releases/tags/$TAG" > released.json
+          gh api "$api/git/ref/tags/$TAG" > tag.json
+          python -I -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=lambda p:json.loads(Path(p).read_bytes())
+          r,t=j("released.json"),j("tag.json");e=os.environ
+          assert r["tag_name"]==e["TAG"] and r["target_commitish"]==e["SOURCE_SHA"]
+          assert not r["draft"] and r["prerelease"]
+          assert t["object"]["type"]=="commit" and t["object"]["sha"]==e["SOURCE_SHA"]
+          a={v["name"]:v for v in r["assets"]}
+          assert set(a)=={e["CANDIDATE"],"SHA256SUMS.txt","XCE-Preview7-Windows-build-receipt.json"}
+          exe=a[e["CANDIDATE"]]
+          assert exe["state"]=="uploaded" and exe["size"]==int(e["EXE_BYTES"])
+          assert exe["digest"]=="sha256:"+e["EXE_SHA"]
+          print(r["html_url"])
+          PY
+          curl --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 75 \
+            "https://github.com/BCM98/XCE-Engine-Public/releases/download/$TAG/$CANDIDATE" --output public.exe
+          printf '%s  public.exe\n' "$EXE_SHA" | sha256sum -c -
