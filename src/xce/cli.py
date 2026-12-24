@@ -16,6 +16,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="xce")
     p.add_argument("--root", type=Path, default=Path(".xce"))
     sub = p.add_subparsers(dest="action", required=True)
+    from .image3d_tools import add_parsers as add_image3d_parsers, dispatch as dispatch_image3d
+    add_image3d_parsers(sub)
     add = sub.add_parser("import")
     add.add_argument("file", type=Path)
     for name in ["license", "origin"]:
@@ -67,6 +69,9 @@ def main(argv=None):
     if unknown and (args.action not in ("produce", "workflow-standard") or unknown != ["--help"]):
         p.error("unrecognized arguments")
     try:
+        if args.action == "image3d":
+            print(json.dumps(dispatch_image3d(args), ensure_ascii=False))
+            return 0
         if args.action == "workflow-standard":
             from .reproducibility import main as repeatability
 

@@ -22,6 +22,12 @@ BINDINGS = {
 }
 DATA = {"agent-real-human"}
 REAL_HUMAN_ASSETS = Path("recipes/real-human/manifest.json")
+# Provider pin files are metadata; they must not be interpreted as formulas
+# or executable bindings by the existing source registry.
+PROVIDER_DATA = {Path("recipes/image3d-providers/primary-pins.json"),
+                 Path("recipes/image3d-providers/source-archives.json"),
+                 Path("recipes/image3d-comfy/native-graph-spec.json"),
+                 Path("recipes/image3d-comfy/rh-api-profile.json")}
 
 
 def catalog(root: Path) -> dict[str, Any]:
@@ -98,6 +104,9 @@ def catalog(root: Path) -> dict[str, Any]:
         if path.is_symlink():
             raise ValueError("ambiguous recipe")
         raw = json.loads(path.read_bytes())
+        if path.relative_to(root) in PROVIDER_DATA:
+            register(path, {"id": "provider.data." + path.stem}, "data", None)
+            continue
         if path.relative_to(root) == REAL_HUMAN_ASSETS:
             register(path, {"id": "xce.real-human.assets.v1"}, "data", None)
             continue

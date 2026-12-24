@@ -16,6 +16,7 @@ from studio_jobs42 import ASSETS, PROFILES, REAL, StudioJob, settings
 from tools43 import Tools
 from distribution.updates43 import Updates
 from distribution.browser43 import BrowserLaunch
+from xce.public_optimal_session import Session
 
 
 def snapshot(source, dest, expected=None):
@@ -44,6 +45,7 @@ class Workspace:
     def __init__(self, root, info, home):
         self.root, self.info, self.home = root, info, safe(home)
         self.proc = None
+        self.optimal = Session()
         self.studio = None
         self.factory = None
         self.project = home / "projects"
@@ -80,6 +82,13 @@ class Workspace:
         return self.proc
 
     def action(self, key, payload=None):
+        if key in Session.ACTIONS:
+            legacy_busy = self.proc is not None and self.proc.poll() is None
+            if key == "optimal-execute":
+                self.updates.pause()
+            return self.optimal.action(key, payload, legacy_busy=legacy_busy)
+        if self.optimal.busy() and key in {"factory-install","factory","studio-build","tools-install","stop","studio-stop","updates-download","imports","backup","restore"}:
+            raise ValueError("Wait for the active optimal flow")
         if key == "locale-get":
             value = json.loads(self.locale.read_bytes()).get("locale") if self.locale.is_file() else "vi"
             return {"locale": value if value in ("vi", "en", "zh-Hans") else "en"}
@@ -96,7 +105,7 @@ class Workspace:
             if self.proc is not None and self.proc.poll() is None:
                 raise RuntimeError("wait for active build")
             return self.tools.install(payload)
-        busy = self.proc is not None and self.proc.poll() is None
+        busy = (self.proc is not None and self.proc.poll() is None) or self.optimal.busy()
         if key.startswith("updates-"):
             return self.updates.action(key, payload, busy)
         if key == "status":
@@ -318,6 +327,11 @@ def _serve(root, info):
                     return json.dumps(json.loads((module / n).read_bytes()), ensure_ascii=False).replace("<", "\\u003c")
                 injected = ("<script>window.XCE_LOCALES="+embedded("locales43.json")+";window.XCE_LEGACY="+embedded("locale-legacy43.json")+";"+(module / "i18n43.js").read_text(encoding="utf8")+"</script>").encode("utf8")
                 content = content.replace(b"<!--XCE_I18N-->", injected)
+                if name == "launcher.html":
+                    panel = safe(module / "optimal_flow_hub/extension.html").read_bytes()
+                    if content.count(b"</header>") != 1:
+                        raise ValueError("Unexpected launcher layout")
+                    content = content.replace(b"</header>", b"</header>"+panel, 1)
             self.respond(
                 content,
                 {
@@ -348,12 +362,12 @@ def _serve(root, info):
                     self.server.done = True
                     return self.respond(b"{}")
                 payload = None
-                if action in {"studio-build", "factory", "locale-set", "tools-status", "tools-install",
+                if action in Session.ACTIONS or action in {"studio-build", "factory", "locale-set", "tools-status", "tools-install",
                               "updates-auto", "updates-on-quit", "updates-check", "updates-download", "updates-reveal", "browser-ready"}:
                     length = int(self.headers.get("Content-Length", "0"))
                     if (
                         self.headers.get_content_type() != "application/json"
-                        or not 0 < length <= 4096
+                        or not 0 < length <= (65536 if action in Session.ACTIONS else 4096)
                     ):
                         return self.send_error(400)
                     self.connection.settimeout(5)
@@ -369,7 +383,7 @@ def _serve(root, info):
                 RuntimeError,
                 subprocess.SubprocessError,
             ) as exc:
-                self.respond(json.dumps({"error": type(exc).__name__}).encode(), code=400)
+                self.respond(json.dumps({"error": str(exc)[:1800] if action in Session.ACTIONS else type(exc).__name__}).encode(), code=400)
 
     with HTTPServer(("127.0.0.1", 0), Handler) as server:
         server.done = False

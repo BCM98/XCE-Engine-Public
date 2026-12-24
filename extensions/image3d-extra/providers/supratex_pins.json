@@ -1,0 +1,335 @@
+{
+  "external": [
+    {
+      "files": [
+        {
+          "bytes": 707,
+          "git_blob_sha1": "b54f9135e44c1e81047e8d05cb027af8bc039eed",
+          "path": "external/qwen-base/processor/added_tokens.json"
+        },
+        {
+          "bytes": 5292,
+          "git_blob_sha1": "124386803f142761528f710e77ae483f5f8c4fc4",
+          "path": "external/qwen-base/processor/chat_template.jinja"
+        },
+        {
+          "bytes": 1671853,
+          "git_blob_sha1": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+          "path": "external/qwen-base/processor/merges.txt"
+        },
+        {
+          "bytes": 782,
+          "git_blob_sha1": "2fa6553554f69b4e3a6b742a75264ff9dff90ad0",
+          "path": "external/qwen-base/processor/preprocessor_config.json"
+        },
+        {
+          "bytes": 613,
+          "git_blob_sha1": "ac23c0aaa2434523c494330aeb79c58395378103",
+          "path": "external/qwen-base/processor/special_tokens_map.json"
+        },
+        {
+          "bytes": 11422654,
+          "path": "external/qwen-base/processor/tokenizer.json",
+          "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+        },
+        {
+          "bytes": 5445,
+          "git_blob_sha1": "fec7f182135c384a08ea2fc9635566ca79c45afc",
+          "path": "external/qwen-base/processor/tokenizer_config.json"
+        },
+        {
+          "bytes": 817,
+          "git_blob_sha1": "e32b1d90356f74457edbfca27aa1e121dab7cdc7",
+          "path": "external/qwen-base/processor/video_preprocessor_config.json"
+        },
+        {
+          "bytes": 2776833,
+          "git_blob_sha1": "4783fe10ac3adce15ac8f358ef5462739852c569",
+          "path": "external/qwen-base/processor/vocab.json"
+        },
+        {
+          "bytes": 1517,
+          "git_blob_sha1": "581ce4655dde5272e577065dd08b1fda7e97d6e8",
+          "path": "external/qwen-base/text_encoder/config.json"
+        },
+        {
+          "bytes": 213,
+          "git_blob_sha1": "bdb4e0372b04220c80df250f2b3354d1c81c97cb",
+          "path": "external/qwen-base/text_encoder/generation_config.json"
+        },
+        {
+          "bytes": 4998056552,
+          "path": "external/qwen-base/text_encoder/model-00001-of-00004.safetensors",
+          "sha256": "dde00291b5f7fb92013895310a3da0ddba78674df9f10d505d375243dc01fc6f"
+        },
+        {
+          "bytes": 4915962464,
+          "path": "external/qwen-base/text_encoder/model-00002-of-00004.safetensors",
+          "sha256": "9047faccc0a6d98496a52d55f27be1c94a9c259d1e283fbea0128d054a948d42"
+        },
+        {
+          "bytes": 4915962496,
+          "path": "external/qwen-base/text_encoder/model-00003-of-00004.safetensors",
+          "sha256": "8c54187654c0176b73ae73785bf791dc9a14c9df7fb4310083a09d42048cb57e"
+        },
+        {
+          "bytes": 2704357976,
+          "path": "external/qwen-base/text_encoder/model-00004-of-00004.safetensors",
+          "sha256": "5311532aaaeae3259eb6a7b2c600636be1159adf7ded35f53579f7d0e7d43cdd"
+        },
+        {
+          "bytes": 67795,
+          "git_blob_sha1": "6d4d74c934b05b8addb0744305eef3674650cd8b",
+          "path": "external/qwen-base/text_encoder/model.safetensors.index.json"
+        },
+        {
+          "bytes": 370,
+          "git_blob_sha1": "706df60672976086089e99f6595037f917d7602e",
+          "path": "external/qwen-base/transformer/config.json"
+        },
+        {
+          "bytes": 9968332504,
+          "path": "external/qwen-base/transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+          "sha256": "9e6bc2d641e67bf277895ea8777141044a38f3edb7101bc469b2961dd7c36b4b"
+        },
+        {
+          "bytes": 4261951904,
+          "path": "external/qwen-base/transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+          "sha256": "3aaf234dcbe128530479735854a346b5e3e66283b7c11db56f836bbd1c13ebaa"
+        },
+        {
+          "bytes": 30283,
+          "git_blob_sha1": "bd64579cfd093a6a4ea8fb492217790018c53c0d",
+          "path": "external/qwen-base/transformer/diffusion_pytorch_model.safetensors.index.json"
+        },
+        {
+          "bytes": 2079,
+          "git_blob_sha1": "ac6fe795d898a5eff16e4527256c2d039f5b0d4b",
+          "path": "external/qwen-base/vae/config.json"
+        },
+        {
+          "bytes": 1350989512,
+          "path": "external/qwen-base/vae/diffusion_pytorch_model.safetensors",
+          "sha256": "a07a1b7c4ee2966a1b3bdc37de9b4f983d56937e46619f709a80b6e490675417"
+        }
+      ],
+      "gated": false,
+      "id": "qwen-base",
+      "repository": "Qwen/Qwen-Image-2.1",
+      "revision": "d26bb61231c349cf6b7896fa83353113880e1ba3"
+    },
+    {
+      "files": [
+        {
+          "bytes": 678,
+          "git_blob_sha1": "e46164e905de0e68328f5f4b1f128b8dac608d97",
+          "path": "external/geometry/ckpts/shape_dec_next_dc_f16c32_fp16.json"
+        },
+        {
+          "bytes": 948490494,
+          "path": "external/geometry/ckpts/shape_dec_next_dc_f16c32_fp16.safetensors",
+          "sha256": "e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581"
+        },
+        {
+          "bytes": 535,
+          "git_blob_sha1": "3628c8f5d6014a2f06d2b66162040fe84a94cbd9",
+          "path": "external/geometry/ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.json"
+        },
+        {
+          "bytes": 5546764048,
+          "path": "external/geometry/ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.safetensors",
+          "sha256": "3e6d1df0e62bc5bc863320d1d63d6b996235eef4abb8b851e878c88f316369f1"
+        },
+        {
+          "bytes": 535,
+          "git_blob_sha1": "464b1fce1a9b03b3621d31660d93ece908b55a8f",
+          "path": "external/geometry/ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json"
+        },
+        {
+          "bytes": 5546764048,
+          "path": "external/geometry/ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors",
+          "sha256": "63569838c1da93f010e2fa805b202ecf802cc758830230abac202a81b70e5b45"
+        },
+        {
+          "bytes": 245,
+          "git_blob_sha1": "9f3affaf13ab29fe48105229da9fab72ea8de716",
+          "path": "external/geometry/ckpts/ss_dec_conv3d_16l8_fp16.json"
+        },
+        {
+          "bytes": 147591972,
+          "path": "external/geometry/ckpts/ss_dec_conv3d_16l8_fp16.safetensors",
+          "sha256": "1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a"
+        },
+        {
+          "bytes": 503,
+          "git_blob_sha1": "90b55ed8a6febe9b67a0b7f98bfe76f54ae44f46",
+          "path": "external/geometry/ckpts/ss_flow_img_dit_1_3B_64_bf16.json"
+        },
+        {
+          "bytes": 5359822584,
+          "path": "external/geometry/ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors",
+          "sha256": "6d0147bb347eb61fa81c304cc68c7fd69d447e91870357a549b47e1d0fd77242"
+        }
+      ],
+      "gated": false,
+      "id": "geometry",
+      "repository": "TencentARC/Pixal3D",
+      "revision": "b0cb2e1b794cab9aa0ac38a95d794a4d9337437f"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1323815904,
+          "path": "external/moge2/model.pt",
+          "sha256": "280741fd09bc3f403ccff9967784c2a391b52d2c0742ae3efdb21d9f90cc1a01"
+        }
+      ],
+      "gated": false,
+      "id": "moge2",
+      "repository": "Ruicheng/moge-2-vitl-normal",
+      "revision": "cb0e8bbd6b1e243589717c78e750b1ba4c093acf"
+    },
+    {
+      "files": [
+        {
+          "bytes": 745,
+          "git_blob_sha1": "ab2a8b183fd4fd5213e9898a7f499c7c857b1a86",
+          "path": "external/dino/config.json"
+        },
+        {
+          "bytes": 1212559808,
+          "path": "external/dino/model.safetensors",
+          "sha256": "dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179"
+        },
+        {
+          "bytes": 585,
+          "git_blob_sha1": "0126173c1ab7b75bbd9102e37de8a56ffe0a012b",
+          "path": "external/dino/preprocessor_config.json"
+        }
+      ],
+      "gated": true,
+      "id": "dino",
+      "repository": "facebook/dinov3-vitl16-pretrain-lvd1689m",
+      "revision": "ea8dc2863c51be0a264bab82070e3e8836b02d51"
+    },
+    {
+      "files": [
+        {
+          "bytes": 678,
+          "git_blob_sha1": "e46164e905de0e68328f5f4b1f128b8dac608d97",
+          "path": "external/vae/ckpts/shape_dec_next_dc_f16c32_fp16.json"
+        },
+        {
+          "bytes": 948490494,
+          "path": "external/vae/ckpts/shape_dec_next_dc_f16c32_fp16.safetensors",
+          "sha256": "e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581"
+        },
+        {
+          "bytes": 653,
+          "git_blob_sha1": "4f2aed3c7057a7c7155058c9ccdcbd5fb2445e64",
+          "path": "external/vae/ckpts/shape_enc_next_dc_f16c32_fp16.json"
+        },
+        {
+          "bytes": 708797208,
+          "path": "external/vae/ckpts/shape_enc_next_dc_f16c32_fp16.safetensors",
+          "sha256": "f37c5ff5b983b68e9946060000f09bc131f3e84318a2c8b7430a81e4b4636c41"
+        },
+        {
+          "bytes": 705,
+          "git_blob_sha1": "e17107bef522e2aded7b3bc22ef421b57e16e779",
+          "path": "external/vae/ckpts/tex_dec_next_dc_f16c32_fp16.json"
+        },
+        {
+          "bytes": 948458812,
+          "path": "external/vae/ckpts/tex_dec_next_dc_f16c32_fp16.safetensors",
+          "sha256": "97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c"
+        },
+        {
+          "bytes": 676,
+          "git_blob_sha1": "8d25691b034a51fc4bbbf8add93acbee46fbff93",
+          "path": "external/vae/ckpts/tex_enc_next_dc_f16c32_fp16.json"
+        },
+        {
+          "bytes": 708797208,
+          "path": "external/vae/ckpts/tex_enc_next_dc_f16c32_fp16.safetensors",
+          "sha256": "dd109f75f84b90fa411554ed6b0e4a87f430841163156fc0ebda2ebdc4752493"
+        }
+      ],
+      "gated": false,
+      "id": "vae",
+      "repository": "microsoft/TRELLIS.2-4B",
+      "revision": "af44b45f2e35a493886929c6d786e563ec68364d"
+    },
+    {
+      "files": [
+        {
+          "bytes": 2664431,
+          "path": "external/naf/naf_release.pth",
+          "sha256": "c096c1ab2217a5c3ac136365f721685e2201379cb69d509cfb0261183847c98f"
+        }
+      ],
+      "gated": false,
+      "id": "naf",
+      "url": "https://github.com/valeoai/NAF/releases/download/model/naf_release.pth"
+    }
+  ],
+  "project": [
+    {
+      "bytes": 1075,
+      "path": "project/completion/LICENSE",
+      "sha256": "981d10b57074f2c362b972d1bfaba2882f11eac8f741beffe78c92b9fb46ae10",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/completion/LICENSE"
+    },
+    {
+      "bytes": 7397,
+      "path": "project/completion/config.json",
+      "sha256": "e1f22f2a4535667b70b6376ce064a4d9e3add07e48a1967c8ca0317559685186",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/completion/config.json"
+    },
+    {
+      "bytes": 8379854048,
+      "path": "project/completion/denoiser_step0030000.safetensors",
+      "sha256": "655cafd911e32c8e5fd6dae4bb453a381c232d87804208c746320d1671b998e5",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/completion/denoiser_step0030000.safetensors"
+    },
+    {
+      "bytes": 1568,
+      "path": "project/completion/partial_normalization.json",
+      "sha256": "7aad3b23d0d1bb423b51c2b401c90969b6921eb7e06615bc06d28ea61154ace1",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/completion/partial_normalization.json"
+    },
+    {
+      "bytes": 7831,
+      "path": "project/material/LICENSE",
+      "sha256": "8dc973f024ff95966bea25866efa443fd16776dcb1001e681e3d467ea572b28d",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/material/LICENSE"
+    },
+    {
+      "bytes": 486,
+      "path": "project/material/Notice",
+      "sha256": "751edca495c477e6a88e294c4f43720d4a251e56246d4ea34933a6fb88312318",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/material/Notice"
+    },
+    {
+      "bytes": 38207,
+      "path": "project/material/adapter_config.json",
+      "sha256": "09b021999726a1a18f3d6f9c3c0446799b3ecae67b93b91aa3834757895e3c7a",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/material/adapter_config.json"
+    },
+    {
+      "bytes": 134251728,
+      "path": "project/material/adapter_model.safetensors",
+      "sha256": "0c72bdf761df27b6d9f260218c0e78bfefe7e70e71f797a3421a49beaec8ee8e",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/material/adapter_model.safetensors"
+    },
+    {
+      "bytes": 2986,
+      "path": "project/pipeline.json",
+      "sha256": "64e44c4e686b734f68e68d62090ffa0ab5a5bc203725189a928693238715c10f",
+      "url": "https://huggingface.co/supra3d/supra-tex/resolve/1bc02eb969a8ed0f1418c2bbe1e409a8481f834c/pipeline.json"
+    }
+  ],
+  "project_revision": "1bc02eb969a8ed0f1418c2bbe1e409a8481f834c",
+  "schema": "xce.supratex-pins/1",
+  "source_commit": "8d5f93f264c043c8447a25a0634f68a6dd95c5fa"
+}

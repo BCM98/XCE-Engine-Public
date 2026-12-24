@@ -1,0 +1,92 @@
+[
+  {
+    "path": "LICENSE",
+    "bytes": 1125,
+    "sha256": "0fc2acd0176b345d3da59f466861ad09b78698de4200739aeaa2ffc9ae7a6842"
+  },
+  {
+    "path": "NOTICE",
+    "bytes": 1598,
+    "sha256": "22cd4ef46801808450be6e52c4ad9a7629ac9e95f0626a24d496e4e1eb044b7d"
+  },
+  {
+    "path": "triposg/inference_utils.py",
+    "bytes": 9347,
+    "sha256": "ae2d7666cad979fc0673d755b3099a558bbfdafee1db504f9730c2b04d16972f"
+  },
+  {
+    "path": "triposg/models/attention_processor.py",
+    "bytes": 10408,
+    "sha256": "0c4eafb4584ce863834e63f4a05af935476b1a1b925c3ca1fb83a26cfb083ebb"
+  },
+  {
+    "path": "triposg/models/autoencoders/__init__.py",
+    "bytes": 52,
+    "sha256": "9b698430cfcbe6389bc751d743578a87579cc97c8ac4effd5e062726e8e45087"
+  },
+  {
+    "path": "triposg/models/autoencoders/autoencoder_kl_triposg.py",
+    "bytes": 19120,
+    "sha256": "4e1c1f4bd9477fd8ae6c9b0cfcd7f2404c37b53d2e9f98eb0082093d120af045"
+  },
+  {
+    "path": "triposg/models/autoencoders/vae.py",
+    "bytes": 2359,
+    "sha256": "309195e744d71b349e0fd450b17a065172daac693afa43e22865231b25590dab"
+  },
+  {
+    "path": "triposg/models/embeddings.py",
+    "bytes": 3443,
+    "sha256": "fd5ef3792bf1620b0f41a0001e229f39eb91f6d7ea3b4a25a828e5c9e004e343"
+  },
+  {
+    "path": "triposg/models/transformers/__init__.py",
+    "bytes": 2332,
+    "sha256": "0d6648bc1e3d115805f42ff5512b33f793429cc1c84155fb81af496b17de3b4c"
+  },
+  {
+    "path": "triposg/models/transformers/modeling_outputs.py",
+    "bytes": 123,
+    "sha256": "a73a4375f2341af4a3cbfddb67204bae81ebd53e6e8f4f951064879bbc68eee4"
+  },
+  {
+    "path": "triposg/models/transformers/triposg_transformer.py",
+    "bytes": 28173,
+    "sha256": "ddb495c3d89e222364e7c3a4b906847c9109067361b9ee7bdcdaf7923cf2810b"
+  },
+  {
+    "path": "triposg/pipelines/pipeline_triposg.py",
+    "bytes": 12418,
+    "sha256": "d2f978343716fdca98083808e95bf5844fdbcb6eb00702686e83c52150817ae4"
+  },
+  {
+    "path": "triposg/pipelines/pipeline_triposg_output.py",
+    "bytes": 336,
+    "sha256": "d734812a9a87e6901c29c20dbd07201c75666f0e33a39d4dcd0df5d8036f8d54"
+  },
+  {
+    "path": "triposg/pipelines/pipeline_triposg_scribble.py",
+    "bytes": 13365,
+    "sha256": "ec50b1032ddd4a49b12b1a716c0e325ed75a0228187e003d458cd2208e8f456a"
+  },
+  {
+    "path": "triposg/pipelines/pipeline_utils.py",
+    "bytes": 3288,
+    "sha256": "855679afdf32b9ee03e225dca423b379be7b3786b9669df6a20ba0b79a240945"
+  },
+  {
+    "path": "triposg/schedulers/__init__.py",
+    "bytes": 142,
+    "sha256": "5559c9e43858b003dbfc86ac178ae0c84c2c2d834238c5af1f1843a2a64dbdcb"
+  },
+  {
+    "path": "triposg/schedulers/scheduling_rectified_flow.py",
+    "bytes": 12255,
+    "sha256": "6edaa6f5bccbf99d11c2e5ab81fbf9c319dd0dc2f3b89235d3fd43a606a401f7"
+  },
+  {
+    "path": "triposg/utils/typing.py",
+    "bytes": 1840,
+    "sha256": "1590ae0dbc24ca00af594899ce487aeb7df290017fdfd8e17d67086d1ca34625"
+  }
+]

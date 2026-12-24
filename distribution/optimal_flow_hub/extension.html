@@ -1,0 +1,256 @@
+<style>
+#optimalFlow{border:1px solid #527d82;background:linear-gradient(145deg,#18293c,#142234);border-radius:18px;padding:23px;margin-bottom:24px;box-shadow:0 12px 24px #08122080}#optimalFlow [hidden]{display:none!important}#optimalFlow .of-title{display:flex;align-items:center;gap:11px;margin:0 0 12px;flex-wrap:wrap}#optimalFlow .of-kicker{background:#1d4846;border:1px solid #528c88;color:#b6f4e6;font-size:12px;font-weight:700;border-radius:5px;padding:6px 9px;letter-spacing:1px}#optimalFlow h2{margin:0;font-size:25px}#optimalFlow h3{margin:20px 0 10px;font-size:17px}#optimalFlow .of-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#optimalFlow .of-card{display:flex;gap:12px;align-items:flex-start;text-align:left;min-height:101px;background:#101d2d;color:#f0f6fc;border:1px solid #465971;border-radius:10px;padding:14px;cursor:pointer}#optimalFlow .of-card:hover,#optimalFlow .of-card[aria-pressed=true]{background:#1a393e;border-color:#89dfcb;box-shadow:0 0 0 1px #89dfcb}#optimalFlow .of-num{color:#9de0da;font-weight:750;font-size:20px;min-width:27px}#optimalFlow .of-card strong{display:block;font-size:16px;margin-bottom:5px}#optimalFlow .of-card small{font-size:12.5px;display:block;line-height:1.42;color:#afc5d8}#optimalFlow .of-form{margin-top:12px;padding:16px;background:#0e1c2b;border-radius:12px;border:1px solid #3d5066}#optimalFlow .of-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:6px 12px}#optimalFlow .of-fields label{margin-top:8px}#optimalFlow textarea{font:13px ui-monospace,monospace;resize:vertical;width:100%;min-height:70px;border:1px solid #425775;border-radius:8px;background:#101a28;color:#e6eef7;padding:10px}#optimalFlow .of-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0 10px}#optimalFlow .of-actions button:disabled{opacity:.45;cursor:not-allowed}#optimalFlow .of-lvl{margin:12px 0;border:1px solid #39526b;border-radius:10px;padding:11px;background:#132033}#optimalFlow .of-lvl-head{font-weight:700;color:#b7d0e5;margin-bottom:8px;font-size:12px;text-transform:uppercase;letter-spacing:.8px}#optimalFlow .of-stagegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}#optimalFlow .of-stage{background:#0e1725;border:1px solid #47566a;border-left:4px solid #7997b7;border-radius:8px;padding:13px;overflow-wrap:anywhere}#optimalFlow .of-stage.of-ready{border-left-color:#82cfba}#optimalFlow .of-stage.of-blocked{border-left-color:#f0ad77}#optimalFlow .of-stage small{display:block;color:#a1b7c9;margin-top:6px;font-size:12px}#optimalFlow .of-stage .of-badge{margin-bottom:8px}#optimalFlow .of-badge{display:inline-block;border:1px solid #627b8e;border-radius:999px;padding:4px 9px;font-weight:650;font-size:12px;color:#c7d7e5}#optimalFlow .of-badge.of-ready{border-color:#6dad9d;color:#a8ead9}#optimalFlow .of-badge.of-blocked{border-color:#b6754e;color:#ffd5b0}#optimalFlow .of-arrow{text-align:center;color:#91b5cf;font-size:18px}#optimalFlow .of-warning{color:#f4bf90}#optimalFlow #ofStatus{min-height:20px;margin:6px 0;font-size:13px;color:#e9cc93}#optimalFlow pre{max-height:300px}#optimalFlow .of-criteria{font-size:13px;color:#b1c6d7;margin:6px 0 14px}#optimalFlow .of-approval{padding:9px 12px;background:#16332f;border:1px solid #497b67;border-radius:8px}#optimalFlow .of-approval input{margin-right:8px}#optimalFlow input[type=checkbox]{width:auto}
+@media(max-width:820px){#optimalFlow{padding:15px}#optimalFlow .of-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#optimalFlow .of-cards{grid-template-columns:1fr}}
+</style>
+<section id="optimalFlow" aria-labelledby="of-title">
+<div class="of-title"><span class="of-kicker">QUY TRÌNH CÓ KIỂM SOÁT</span><h2 id="of-title">6 luồng tối ưu XCE</h2></div>
+<p class="of-criteria">Chọn đúng mục đích và duy nhất một tuyến xử lý. XCE lập thứ tự các bước, nhóm việc có thể song song và cổng kiểm tra đầu vào, tài nguyên, quyền tài sản trước khi chạy. Không tự tải model hoặc khẳng định kết quả nghệ thuật đã đạt.</p>
+<div id="ofCards" class="of-cards" role="group" aria-label="Chọn một trong sáu luồng"></div>
+<div id="ofForm" class="of-form" hidden>
+  <h3 id="ofChosen">Chọn tuyến xử lý</h3>
+  <label for="ofRoute">Tuyến / backend (chọn một)</label><select id="ofRoute"></select>
+  <p id="ofRouteDescription" class="of-criteria"></p>
+  <div class="of-fields">
+    <div><label for="ofImage">Ảnh nguồn cục bộ (nếu cần)</label><input id="ofImage" placeholder="Đường dẫn PNG/JPEG cục bộ"></div>
+    <div><label for="ofMesh">GLB nguồn cục bộ (nếu cần)</label><input id="ofMesh" placeholder="Đường dẫn GLB"></div>
+    <div><label for="ofOutput">Thư mục kết quả mới</label><input id="ofOutput" placeholder="Đường dẫn chưa tồn tại"></div>
+    <div><label for="ofOrigin">Nguồn / quyền truy cập dữ liệu</label><input id="ofOrigin" placeholder="Ví dụ: ảnh tự tạo hoặc tài sản được cấp quyền"></div>
+    <div><label for="ofLicense">Giấy phép sử dụng nguồn</label><input id="ofLicense" placeholder="Ví dụ: CC0-1.0"></div>
+    <div><label for="ofUseCase">Mục đích</label><select id="ofUseCase"><option value="">Không chỉ định</option><option value="personal">Cá nhân</option><option value="commercial">Thương mại</option><option value="noncommercial-research">Nghiên cứu phi thương mại</option></select></div>
+    <div><label for="ofQuality">Mức chất lượng (nếu tuyến hỗ trợ)</label><select id="ofQuality"><option value="">Theo mặc định tuyến</option><option value="low">Thấp</option><option value="medium">Vừa</option><option value="high">Cao</option><option value="ultra">Siêu cao</option></select></div>
+    <div><label for="ofCache">Cache đã chuẩn bị (nếu cần)</label><input id="ofCache" placeholder="Thư mục cache cục bộ"></div>
+    <div><label for="ofRam">RAM dự kiến (GB, nếu biết)</label><input id="ofRam" type="number" min="0" step="1" placeholder="Chưa biết"></div>
+    <div><label for="ofVram">VRAM dự kiến (GB, nếu biết)</label><input id="ofVram" type="number" min="0" step="1" placeholder="Chưa biết"></div>
+    <div><label for="ofCuda">CUDA</label><select id="ofCuda"><option value="">Chưa kiểm tra</option><option value="true">Có</option><option value="false">Không</option></select></div>
+    <div><label for="ofCpuThreads">Số luồng CPU tối đa</label><input id="ofCpuThreads" type="number" min="1" max="256" step="1" placeholder="Mặc định 1"></div>
+    <div><label for="ofDevice">Thiết bị backend</label><select id="ofDevice"><option value="">Theo đề xuất có điều kiện</option><option value="cpu">CPU</option><option value="cuda">CUDA</option></select></div>
+    <div><label for="ofPlatform">Nền tảng runtime</label><select id="ofPlatform"><option value="">Chưa kiểm tra</option><option value="linux">Linux</option><option value="windows">Windows</option><option value="darwin">macOS</option></select></div>
+  </div>
+  <div id="ofRouteInputs" class="of-fields" aria-label="Đầu vào riêng của tuyến"></div>
+  <div class="of-fields" id="ofPrepFields">
+    <div><label for="ofPreprocess">Tiền xử lý cho ảnh → 3D tùy chọn</label><select id="ofPreprocess"><option value="">Không thêm bước</option><option value="cutout">Tách nền 2D trước khi chạy 3D</option></select></div>
+    <div><label for="ofKey">Màu nền đã biết (không bắt buộc)</label><input id="ofKey" placeholder="#RRGGBB"></div>
+    <div><label for="ofMask">Mask cục bộ cùng kích thước ảnh (nếu có)</label><input id="ofMask" placeholder="/path/mask.png"></div>
+  </div>
+  <p class="of-criteria">Tách nền chỉ dùng alpha có thật, màu nền đã biết hoặc mask rõ ràng; không tự dựng dữ liệu bị khuất. Sau đó XCE kiểm PNG RGBA rồi mới cho backend 3D chạy nếu đủ cổng.</p>
+  <details><summary>Tùy chọn chuyên biệt, quyền và runtime</summary>
+    <p class="of-criteria">Nhập JSON theo tuyến đã chọn: ví dụ {"mask":"/path/mask.png"}, {"recipe":"/path/recipe.json"} hoặc các đường dẫn Python/model/repo. Những trường không hợp lệ sẽ bị trình lập kế hoạch từ chối. Không nhập lệnh shell.</p>
+    <div class="of-fields" id="ofRuntimeFields">
+      <div><label for="ofPython">Python backend riêng</label><input id="ofPython" placeholder="/path/to/python"></div>
+      <div><label for="ofRepo">Checkout source đã ghim</label><input id="ofRepo" placeholder="Chỉ nếu không dùng cache"></div>
+      <div><label for="ofArchive">Source ZIP đã ghim</label><input id="ofArchive" placeholder="Chỉ nếu không dùng repo/cache"></div>
+      <div><label for="ofModel">Model / NPZ cục bộ</label><input id="ofModel" placeholder="Chỉ nếu tuyến yêu cầu"></div>
+      <div><label for="ofBlender">Blender local nếu cần review</label><input id="ofBlender" placeholder="/path/to/blender"></div>
+    </div>
+    <label><input type="checkbox" id="ofReview"> Sau GLB: chạy review Blender nếu tuyến thực sự hỗ trợ</label>
+    <label for="ofAdvanced">Tùy chọn bổ sung (JSON)</label><textarea id="ofAdvanced" spellcheck="false">{}</textarea>
+    <label><input type="checkbox" id="ofPrepared"> Runtime/model đã chuẩn bị (vẫn cần kiểm chứng)</label>
+    <label><input type="checkbox" id="ofAcceptLicense"> Tôi đã xem và chấp thuận điều khoản backend/tài sản</label>
+    <label><input type="checkbox" id="ofAssetTerms"> Tôi xác nhận điều khoản đúng tài sản Humanoit (nếu dùng)</label>
+    <label><input type="checkbox" id="ofSameObject"> Ảnh và GLB là cùng vật thể (chỉ khi refine Hi3D)</label>
+    <label><input type="checkbox" id="ofTrust"> Tôi xác nhận model cục bộ đáng tin cậy</label>
+    <label><input type="checkbox" id="ofIsolated"> Tôi xác nhận môi trường thực thi cục bộ cách ly, theo yêu cầu backend</label>
+    <label><input type="checkbox" id="ofAllowLoss"> Cho phép mất dữ liệu đã được công bố rõ trong kế hoạch (nếu tuyến yêu cầu)</label>
+  </details>
+  <div class="of-actions"><button type="button" class="primary" id="ofPlan">Kiểm tra kế hoạch</button><button type="button" class="secondary" id="ofVerify" disabled>Kiểm lại đúng kế hoạch</button><button type="button" class="secondary" id="ofCopy" disabled>Lưu JSON kế hoạch</button></div>
+  <p id="ofStatus" role="status" aria-live="polite"></p>
+</div>
+<div id="ofResult" hidden>
+  <h3>Trình tự theo cổng kiểm tra <span id="ofPlanState" class="of-badge"></span></h3>
+  <p id="ofPlanIntro" class="of-criteria"></p>
+  <div id="ofStages"></div>
+  <p id="ofBlockSummary" class="of-warning"></p><div id="ofPreparation"></div>
+  <details><summary>Xem kế hoạch JSON (đầu vào và gate)</summary><pre id="ofPlanJson"></pre></details>
+  <div class="of-approval" id="ofRunArea" hidden>
+    <label><input type="checkbox" id="ofApprove"> Tôi chấp thuận chạy chính xác kế hoạch và cổng kiểm tra này.</label>
+    <div class="of-actions"><button type="button" class="primary" id="ofExecute" disabled>Thực thi cục bộ</button></div>
+    <p class="of-criteria">Chỉ tuyến được mã nguồn hỗ trợ và qua kiểm lại được chạy. READY nghĩa là đủ điều kiện chạy, không phải đã có sản phẩm. Đầu ra dùng thư mục mới.</p>
+  </div>
+  <pre id="ofExecution" hidden></pre>
+</div>
+<details id="ofErrors" hidden><summary>Lỗi hoặc giới hạn thực thi</summary><pre id="ofErrorText"></pre></details>
+<p class="of-criteria">Các công cụ, luồng cũ, thiết lập và các preset XCE vẫn ở phần bên dưới. Mở CLI: <code>python XCE.py optimal-flow --help</code></p>
+</section>
+<script>
+(()=>{
+"use strict";
+const el=id=>document.getElementById(id);
+let catalogue=null, selected=null, packet=null, activeJob=null,dynamicFields={};
+const commonFields={image:"ofImage",mesh:"ofMesh",output:"ofOutput",origin:"ofOrigin",license:"ofLicense",use_case:"ofUseCase",tier:"ofQuality",cache:"ofCache",device:"ofDevice",preprocess:"ofPreprocess",key:"ofKey",mask:"ofMask",python:"ofPython",repo:"ofRepo",source_archive:"ofArchive",model:"ofModel",blender:"ofBlender"};
+const booleans={prepared:"ofPrepared",accept_license:"ofAcceptLicense",trust_local_models:"ofTrust",confirm_isolated_runtime:"ofIsolated",allow_loss:"ofAllowLoss",accept_asset_terms:"ofAssetTerms",same_object:"ofSameObject",review:"ofReview"};
+const fields=[...Object.values(commonFields),...Object.values(booleans),"ofRoute","ofAdvanced","ofRam","ofVram","ofCuda","ofPlatform","ofCpuThreads"];
+const node=(parent,tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined&&value!==null)n.textContent=String(value);if(cls)n.className=cls;parent.append(n);return n};
+const format=v=>typeof v==="string"?v:JSON.stringify(v);
+async function api(path,body){
+  const response=await fetch(path,{method:"POST",headers:{"X-XCE":"42","Content-Type":"application/json"},body:JSON.stringify(body??{})});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||"Cổng kiểm tra XCE từ chối");
+  return result;
+}
+function status(msg){el("ofStatus").textContent=msg}
+function error(e){el("ofErrors").hidden=false;el("ofErrorText").textContent=String(e.message||e);status("Chưa hoàn thành: "+String(e.message||e))}
+function resetPlan(){
+  if(activeJob)return;
+  packet=null;el("ofResult").hidden=true;el("ofVerify").disabled=true;el("ofCopy").disabled=true;el("ofApprove").checked=false;el("ofExecute").disabled=true;el("ofRunArea").hidden=true;el("ofExecution").hidden=true;el("ofErrors").hidden=true;status("");
+}
+function currentRoute(){return selected?.routes?.find(r=>r.id===el("ofRoute").value)}
+function routeInputs(){
+  const r=currentRoute(),container=el("ofRouteInputs");container.replaceChildren();dynamicFields={};
+  const labels={recipe:"Công thức recipe cục bộ",source:"Master/source cục bộ",pin:"SHA-256 inventory đã kiểm",preset:"Preset Factory tương thích",views:"Thư mục/file 4 góc theo yêu cầu route",labels:"Nhãn lớp cục bộ (JSON)",r16:"GLB R16 đúng SHA",mask:"Mask cùng kích thước ảnh",outfit:"Nhãn trang phục (JSON)"};
+  for(const k of (Array.isArray(r?.inputs)?r.inputs:[])){
+    if(Object.hasOwn(commonFields,k))continue;
+    const cell=node(container,"div"),id="ofDynamic_"+k;
+    const lab=node(cell,"label",labels[k]||k);lab.htmlFor=id;
+    const inp=node(cell,"input");inp.id=id;inp.placeholder=k==="pin"?"64 ký tự SHA-256":"Đầu vào theo tuyến";
+    dynamicFields[k]=inp;inp.addEventListener("change",resetPlan);
+  }
+  const imageFamily=selected?.id==="image3d"||selected?.id==="character3d"||selected?.id==="rig-animation";
+  const eligible3D=imageFamily&&["extra","primary"].includes(r?.family);
+  const eligible2D=r?.id==="2d-cutout";
+  el("ofPrepFields").hidden=!eligible3D&&!eligible2D;
+  el("ofPreprocess").disabled=!eligible3D;
+  if(!eligible3D)el("ofPreprocess").value="";
+  if(!eligible3D&&!eligible2D){el("ofKey").value="";el("ofMask").value=""}
+  el("ofReview").disabled=!eligible3D;if(!eligible3D)el("ofReview").checked=false;
+}
+function routeDescription(){
+  const r=currentRoute();
+  const detail=r?[
+    r.label||r.title||r.id,
+    r.backend?"Backend: "+format(r.backend):"",
+    r.input?"Đầu vào: "+format(r.input):"",
+    r.output?"Đầu ra: "+format(r.output):"",
+    r.minimum_vram_gb?"VRAM tham chiếu: "+r.minimum_vram_gb+" GB":"",
+    r.requirements?"Yêu cầu: "+format(r.requirements):"",
+    (r.scope||r.limits)?"Giới hạn: "+format(r.scope||r.limits):""
+  ].filter(Boolean).join(" · "):"Chọn một tuyến để xem yêu cầu; mọi lựa chọn được kiểm lại trên máy.";
+  el("ofRouteDescription").textContent=detail;
+}
+function choose(goal,index){
+  if(activeJob)return;
+  selected=goal;resetPlan();
+  for(const c of el("ofCards").children)c.setAttribute("aria-pressed",c.dataset.goal===goal.id?"true":"false");
+  el("ofForm").hidden=false;el("ofChosen").textContent=(index+1)+". "+(goal.label||goal.title||goal.id);
+  const select=el("ofRoute");select.replaceChildren();node(select,"option","Chọn duy nhất một tuyến…").value="";
+  for(const r of goal.routes||[]){node(select,"option",(r.label||r.title||r.id)+(r.backend?" · "+format(r.backend):"")).value=r.id}
+  if((goal.routes||[]).length===1)select.value=goal.routes[0].id;
+  routeDescription();routeInputs();
+}
+function request(){
+  if(!selected||!el("ofRoute").value)throw Error("Chọn mục đích và duy nhất một tuyến trước.");
+  const q={route:el("ofRoute").value};
+  for(const [k,id] of Object.entries(commonFields)){const value=el(id).value.trim();if(value&&!el(id).disabled)q[k]=value}
+  for(const [k,input] of Object.entries(dynamicFields)){if(input.value.trim())q[k]=input.value.trim()}
+  for(const [k,id] of Object.entries(booleans))if(el(id).checked&&!el(id).disabled)q[k]=true;
+  const hw={};
+  for(const [k,id] of [["ram_gb","ofRam"],["vram_gb","ofVram"]])if(el(id).value!==""){const n=Number(el(id).value);if(!Number.isFinite(n)||n<0)throw Error("Tài nguyên dự kiến phải là số dương hoặc 0.");hw[k]=n}
+  if(el("ofCpuThreads").value!==""){const n=Number(el("ofCpuThreads").value);if(!Number.isInteger(n)||n<1||n>256)throw Error("Số luồng CPU phải là số nguyên 1–256.");hw.cpu_threads=n}
+  if(el("ofCuda").value)hw.cuda=el("ofCuda").value==="true";
+  if(el("ofPlatform").value)hw.platform=el("ofPlatform").value;
+  if(Object.keys(hw).length)q.hardware=hw;
+  const advanced=JSON.parse(el("ofAdvanced").value||"{}");
+  if(advanced===null||Array.isArray(advanced)||typeof advanced!=="object")throw Error("Tùy chọn JSON phải là một object.");
+  const protectedFields=new Set(["route","goal","schema","plan_hash","command","commands","argv","shell","script","op","__proto__","prototype","constructor"]);
+  for(const [k,v] of Object.entries(advanced)){
+    if(protectedFields.has(k)||Object.hasOwn(q,k))throw Error("Trường tùy chọn bị trùng hoặc không hợp lệ: "+k);
+    q[k]=v;
+  }
+  return q;
+}
+const gateClass=s=>String(s).toUpperCase()==="READY"||String(s).toUpperCase()==="PASS"?"of-ready":/BLOCK|FAIL|ERROR|MISSING/.test(String(s).toUpperCase())?"of-blocked":"";
+const gateLabel=s=>({READY:"READY · đủ điều kiện, chưa chạy",BLOCKED:"BLOCKED · bị chặn",WAITING:"WAITING · đợi bước trước",PASS:"PASS · kiểm tra đạt",NOT_RUN:"NOT_RUN · chưa chạy",SKIPPED:"SKIPPED · không thực hiện"})[String(s).toUpperCase()]||String(s||"Chưa xác định");
+function stageGroups(stages,batches){
+  // Render the *actual policy scheduler* batches, including RAM/CPU limits.
+  // Do not infer unlimited parallelism from independent dependency edges.
+  const seen=new Set(), byId=new Map(stages.map(s=>[s.id,s])), levels=[];
+  if(!Array.isArray(batches))return [{unknown:true,rows:stages}];
+  for(const batch of batches){
+    if(!Array.isArray(batch)||!batch.length) return [{unknown:true,rows:stages}];
+    const rows=batch.map(id=>byId.get(id));
+    if(rows.some(s=>!s||seen.has(s.id)||(s.depends_on||[]).some(d=>!seen.has(d)))||new Set(batch).size!==batch.length)return [{unknown:true,rows:stages}];
+    levels.push({rows});for(const s of rows)seen.add(s.id);
+  }
+  if(seen.size!==stages.length)return [{unknown:true,rows:stages}];
+  return levels;
+}
+function render(plan){
+  el("ofResult").hidden=false;el("ofPlanJson").textContent=JSON.stringify(plan,null,2);
+  const badge=el("ofPlanState");badge.textContent=gateLabel(plan.status);badge.className="of-badge "+gateClass(plan.status);
+  el("ofPlanIntro").textContent="Mục tiêu: "+format(plan.goal)+" · Tuyến: "+format(plan.route)+" · Nhóm dưới đây lấy từ lịch batches cùng phụ thuộc/gate thật. Chỉ nhóm kiểm tra độc lập được xếp song song theo chính sách và giới hạn tài nguyên. Hash kế hoạch: "+(plan.plan_hash||"không có");
+  const container=el("ofStages");container.replaceChildren();
+  const stages=Array.isArray(plan.stages)?plan.stages:[];
+  const groups=stageGroups(stages,plan.batches);
+  for(const [idx,group] of groups.entries()){
+    if(idx)node(container,"div","↓","of-arrow");
+    const box=node(container,"div",null,"of-lvl");
+    node(box,"div",group.unknown?"CỔNG PHỤ THUỘC CHƯA GIẢI ĐƯỢC":("NHÓM "+(idx+1)+(group.rows.length>1?" · Song song theo kế hoạch":" · Tuần tự")),"of-lvl-head");
+    const grid=node(box,"div",null,"of-stagegrid");
+    for(const s of group.rows){
+      const card=node(grid,"div",null,"of-stage "+gateClass(s.status));
+      node(card,"span",gateLabel(s.status),"of-badge "+gateClass(s.status));
+      node(card,"strong",s.title||s.label||s.id);
+      if(s.kind||s.operation)node(card,"small",[s.kind,s.operation].filter(Boolean).map(format).join(" · "));
+      if(s.resource)node(card,"small","Tài nguyên: "+format(s.resource));
+      if(s.depends_on?.length)node(card,"small","Phụ thuộc: "+s.depends_on.join(", "));
+      if(s.blocks?.length)node(card,"small","Chặn: "+format(s.blocks),"of-warning");
+      if(s.reason)node(card,"small",format(s.reason),"of-warning");
+    }
+  }
+  const blocked=plan.blocked;
+  el("ofBlockSummary").textContent=blocked&&(!Array.isArray(blocked)||blocked.length)?"Cổng đang chặn: "+format(blocked):"";
+  const prep=el("ofPreparation");prep.replaceChildren();
+  if(Array.isArray(plan.warnings)&&plan.warnings.length){node(prep,"strong","Lưu ý");for(const w of plan.warnings)node(prep,"p",format(w),"of-warning")}
+  if(Array.isArray(plan.download_plans)&&plan.download_plans.length){node(prep,"strong","Chuẩn bị được yêu cầu (không tự tải):");for(const w of plan.download_plans)node(prep,"pre",JSON.stringify(w,null,2));node(prep,"p","Mở mục công cụ cũ hoặc CLI prepare-plan/download-plan để kiểm và đồng ý đúng gói. Sau khi có dữ liệu, lập kế hoạch mới.")}
+
+  el("ofVerify").disabled=!packet;el("ofCopy").disabled=!packet;
+  const canRun=String(plan.status).toUpperCase()==="READY"&&!(Array.isArray(plan.blocked)?plan.blocked.length:plan.blocked);
+  el("ofRunArea").hidden=!canRun;el("ofApprove").checked=false;el("ofExecute").disabled=true;
+}
+el("ofPlan").onclick=async()=>{
+  if(activeJob)return;
+  try{resetPlan();status("Đang kiểm tra kế hoạch cục bộ…");const result=await api("optimal-plan",{goal:selected?.id,request:request()});packet=result;render(result.plan);status("Kế hoạch được lập. Chưa tải model hay chạy inference.");}
+  catch(e){error(e)}
+};
+el("ofVerify").onclick=async()=>{
+  if(!packet||activeJob)return;
+  try{const r=await api("optimal-verify",{plan_id:packet.plan_id});packet=r;render(r.plan);status("Đã kiểm lại hash và điều kiện kế hoạch; chưa thực thi.")}
+  catch(e){resetPlan();error(e)}
+};
+el("ofCopy").onclick=()=>{
+  if(!packet)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(packet.plan,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="XCE-optimal-plan.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+el("ofApprove").onchange=()=>{el("ofExecute").disabled=!el("ofApprove").checked||!packet||!!activeJob};
+async function poll(job){
+  try{
+    const r=await api("optimal-status",{job_id:job});
+    el("ofExecution").hidden=false;el("ofExecution").textContent=JSON.stringify(r,null,2);
+    if(r.state==="running"){setTimeout(()=>poll(job),900);return}
+    activeJob=null;for(const id of fields)el(id).disabled=false;for(const n of Object.values(dynamicFields))n.disabled=false;el("ofPlan").disabled=false;el("ofApprove").checked=false;el("ofExecute").disabled=true;
+    status(r.state==="complete"?"Đã nhận biên nhận thực thi; kiểm trạng thái và tệp xuất trong kết quả.":"Thực thi bị chặn hoặc lỗi. Không tuyên bố có sản phẩm.");
+  }catch(e){activeJob=null;for(const id of fields)el(id).disabled=false;for(const n of Object.values(dynamicFields))n.disabled=false;el("ofPlan").disabled=false;error(e)}
+}
+el("ofExecute").onclick=async()=>{
+  if(!packet||!el("ofApprove").checked||activeJob)return;
+  try{
+    const r=await api("optimal-execute",{plan_id:packet.plan_id,approve:packet.plan.plan_hash,confirm:true});activeJob=r.job_id;
+    el("ofExecute").disabled=true;el("ofPlan").disabled=true;for(const id of fields)el(id).disabled=true;for(const n of Object.values(dynamicFields))n.disabled=true;status("Đang chạy tuyến đã được chấp thuận.");poll(activeJob);
+  }catch(e){error(e)}
+};
+for(const id of fields)el(id).addEventListener("change",()=>{resetPlan();routeDescription();if(id==="ofRoute")routeInputs()});
+async function start(){
+  try{
+    catalogue=await api("optimal-catalog");
+    if(!Array.isArray(catalogue.goals))throw Error("Không đọc được danh mục sáu luồng.");
+    for(const [i,g] of catalogue.goals.entries()){
+      const c=node(el("ofCards"),"button",null,"of-card");c.type="button";c.dataset.goal=g.id;c.setAttribute("aria-pressed","false");
+      node(c,"span",String(i+1).padStart(2,"0"),"of-num");const text=node(c,"div");node(text,"strong",g.label||g.title||g.id);node(text,"small",g.description||g.description_vi||"Kiểm tra tuyến, đầu vào và cổng trước khi chạy");
+      c.onclick=()=>choose(g,i);
+    }
+  }catch(e){error(e)}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+</script>

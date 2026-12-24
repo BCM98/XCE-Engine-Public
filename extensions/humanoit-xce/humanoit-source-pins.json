@@ -1,0 +1,132 @@
+{
+  "schema": "xce.humanoit.source-pins/1",
+  "source_commit": "7c9c8984a696cb7cc65d9bc0a5bf421b79cc6da4",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 1099,
+      "sha256": "9383f48cce69ddbcb58f54a24a61bb4b6a9602b239a4b60c7ef98a276a7b7a5e",
+      "scope": "notices"
+    },
+    {
+      "path": "LICENSES.md",
+      "bytes": 7152,
+      "sha256": "7e3fcbb7ed73d1624fc257cf8c80c7f6364fdb1e5ac2b1ae731b620d16baaf21",
+      "scope": "notices"
+    },
+    {
+      "path": "AUTHORS",
+      "bytes": 183,
+      "sha256": "91edb0cdda7aea9cb70eca28704f5d58a9afa494fa043f995e290f6c1b69da20",
+      "scope": "notices"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8507,
+      "sha256": "3ccaa7da08863957e214f1f43d334e99030b7ebdf078f2a50644485273bc6a9c",
+      "scope": "documentation"
+    },
+    {
+      "path": "docs/packages.md",
+      "bytes": 35801,
+      "sha256": "36fe66bdedcb64d969ef3c1356c9c70aa56bf8180e5f21478b772560b8d2a297",
+      "scope": "documentation"
+    },
+    {
+      "path": "docs/editor.md",
+      "bytes": 17410,
+      "sha256": "0ae5153e9f0200ac423b519dcc5f19f0badcc744b1bf6ec485aa813e8b33e892",
+      "scope": "documentation"
+    },
+    {
+      "path": "docs/usage.md",
+      "bytes": 6359,
+      "sha256": "ac457e354b3a0058a08f97b2e5c79fff2b1ed6bb27be797ce61d3f74a501463a",
+      "scope": "documentation"
+    },
+    {
+      "path": "docs/reference-fit.md",
+      "bytes": 11081,
+      "sha256": "4f8bb216308994a50b4f0788c3be2b92454456ec66de19ef6b5a04d029393683",
+      "scope": "documentation"
+    },
+    {
+      "path": "docs/hair.md",
+      "bytes": 11598,
+      "sha256": "ce464b554c332f3e079e5df3429b6072ff1eed6d834131f4018971d58f12934c",
+      "scope": "documentation"
+    },
+    {
+      "path": "src/character/morph.js",
+      "bytes": 680,
+      "sha256": "4383aaadfcf4c7df8fe7ea5ac46e17c8d1d9574e211a92da6ffd7f83ee80247f",
+      "scope": "geometry"
+    },
+    {
+      "path": "src/character/export-surface.js",
+      "bytes": 1101,
+      "sha256": "5d17e6fb31b16bece39746db50cf29d53fdd8366ab51fa12cd44bf6027e36267",
+      "scope": "geometry"
+    },
+    {
+      "path": "src/character/measurement-plan.js",
+      "bytes": 727,
+      "sha256": "f35298bfd6079a4bfa87ed2dd953bcbb808138cbe157453727fdc86fa1f56dee",
+      "scope": "geometry"
+    },
+    {
+      "path": "src/character/centered.js",
+      "bytes": 2144,
+      "sha256": "1b113d3ae5157555fce16ec98abad28275c29e82745aea8ebb12e26e32114888",
+      "scope": "geometry"
+    },
+    {
+      "path": "src/survey/slices.js",
+      "bytes": 5198,
+      "sha256": "e57667f6cd4ceb141baf433268e820ef178c2bbef04d3a743a987b5d318da713",
+      "scope": "geometry"
+    },
+    {
+      "path": "src/math/mesh.js",
+      "bytes": 2556,
+      "sha256": "37a1213f38b542cdb00782f55486c365df691c40e48497109baa30a969afffaf",
+      "scope": "geometry"
+    },
+    {
+      "path": "src/clothing/pattern-weld.js",
+      "bytes": 1331,
+      "sha256": "7428775db6c03f400b7796b120c7bbc283fd2f7b2170e31825f5297b0451b646",
+      "scope": "tools"
+    },
+    {
+      "path": "src/clothing/cloth-bending.js",
+      "bytes": 2149,
+      "sha256": "ee5b3dc44b19de4161a0457c829c0f384aa9cd5132bd1ca15f1ffbd2445fd7c3",
+      "scope": "tools"
+    },
+    {
+      "path": "src/hair-studio/lock-refine.js",
+      "bytes": 4339,
+      "sha256": "8fa483f7d162408e49f3b5f68410a040124275498c0a1c4f23e63def799f3c99",
+      "scope": "tools"
+    },
+    {
+      "path": "src/platform/project-file.js",
+      "bytes": 2883,
+      "sha256": "0658549973a01f65c365ff481d11009d3b5e0a60b51fd9e6693b3fdfd8e46847",
+      "scope": "formats"
+    },
+    {
+      "path": "src/app/measurement-report.js",
+      "bytes": 2107,
+      "sha256": "112c1a9f4edf8882147cf63ba706797f50d6d2c5f63c31f7c19e00dca84d4a21",
+      "scope": "formats"
+    },
+    {
+      "path": "src/app/export.js",
+      "bytes": 7358,
+      "sha256": "2b258972fe4b7dd63cf8391dee85b6122cdc74b876500f95e8288882502d1bdd",
+      "scope": "formats"
+    }
+  ]
+}

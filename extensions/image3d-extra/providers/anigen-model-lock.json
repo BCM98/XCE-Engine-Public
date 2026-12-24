@@ -1,0 +1,641 @@
+{
+  "dsine": {
+    "LICENSE": [
+      11713,
+      "2b677c1a1ec5f491a189df741896bc7207093c8f"
+    ],
+    "hubconf.py": [
+      5844,
+      "0523592da6e75958091843903e793043eedaf493"
+    ],
+    "models/dsine.py": [
+      10875,
+      "2ace18deaec8616bcd28dfb35c977453d54a88e8"
+    ],
+    "models/submodules.py": [
+      7613,
+      "4e3afba293c2aed4b69d88e038e28b1fb6409590"
+    ],
+    "utils/rotation.py": [
+      2776,
+      "8123f900cee404d10dd96e03ce31a681c594e284"
+    ],
+    "utils/utils.py": [
+      3053,
+      "61cd4cca0dd2f1ba05a77d139c90f226fec5af04"
+    ]
+  },
+  "dsine_commit": "a6b7d253d515f57404002da58f0c61e90d0387a3",
+  "model": {
+    "ckpts/anigen/slat_dae/ckpts/decoder_final.pt": [
+      809163070,
+      "26d2f034ddeaacff6859b632d58b3fb4a9372aa0bbc9fd475a187350a338bdfd"
+    ],
+    "ckpts/anigen/slat_dae/config.json": [
+      7233,
+      "876c6ada854e5f72ea8886b975fa5f754e698d74"
+    ],
+    "ckpts/anigen/slat_flow_auto/ckpts/denoiser.pt": [
+      2457468473,
+      "7216110aae8931dfad0e08c8387ad3ebb7cad6861c59432723051de1c628c4c1"
+    ],
+    "ckpts/anigen/slat_flow_auto/config.json": [
+      4987,
+      "c9cade08a72711369c93f83fbe62887c4190364e"
+    ],
+    "ckpts/anigen/ss_dae/ckpts/decoder_final.pt": [
+      678616553,
+      "6963e719ee5050e4279c7a9e894155d64ee1c665c5ea5fba014c0405490b9393"
+    ],
+    "ckpts/anigen/ss_dae/config.json": [
+      4430,
+      "40d80d99d1de8f0ede75e216b6dac382d7608bd6"
+    ],
+    "ckpts/anigen/ss_flow_solo/ckpts/denoiser.pt": [
+      3370123285,
+      "37aba260982695236cf95bd7f15e80696dff82788659327cae64ba137dca1f14"
+    ],
+    "ckpts/anigen/ss_flow_solo/config.json": [
+      2604,
+      "89491094645eb501f96df18a6dd5357fe72e698f"
+    ],
+    "ckpts/dinov2/dinov2/__init__.py": [
+      218,
+      "ae847e46898077fe3d8701b8a181d7b4e3d41cd9"
+    ],
+    "ckpts/dinov2/dinov2/configs/__init__.py": [
+      681,
+      "68e0830c62ea19649b6cd2361995f6df309d7640"
+    ],
+    "ckpts/dinov2/dinov2/data/__init__.py": [
+      441,
+      "2ded47ea63a7b184ff74a040e2c2c514cda273ef"
+    ],
+    "ckpts/dinov2/dinov2/data/adapters.py": [
+      889,
+      "2097bad046fb1052267d5f2bb99c798045f00c92"
+    ],
+    "ckpts/dinov2/dinov2/data/augmentations.py": [
+      3977,
+      "05b1eaa942c14f75b88d9e14732e141e8909b0a1"
+    ],
+    "ckpts/dinov2/dinov2/data/collate.py": [
+      1998,
+      "b3e32f357a76e6f32162cee14cb6ae1665a4827a"
+    ],
+    "ckpts/dinov2/dinov2/data/datasets/__init__.py": [
+      267,
+      "5550fdc5ce16269bc0c28795a389f0182e8bc6c8"
+    ],
+    "ckpts/dinov2/dinov2/data/datasets/decoders.py": [
+      745,
+      "3769f7750d94f7e0f7bce281ef3ff186970fc9cd"
+    ],
+    "ckpts/dinov2/dinov2/data/datasets/extended.py": [
+      1224,
+      "f60b619a3c797823cccfc89e262cdb230f9188f0"
+    ],
+    "ckpts/dinov2/dinov2/data/datasets/image_net.py": [
+      10831,
+      "8d08446147986c58360163e468896e994197c657"
+    ],
+    "ckpts/dinov2/dinov2/data/datasets/image_net_22k.py": [
+      10241,
+      "52b36a2c664a7b72e30173b03b4e2aef1cd2fcd9"
+    ],
+    "ckpts/dinov2/dinov2/data/loaders.py": [
+      6711,
+      "d6a2f0210efa0fa96be764665b5d6792191b1e72"
+    ],
+    "ckpts/dinov2/dinov2/data/masking.py": [
+      2945,
+      "ab12aa7bf138b916b16a9a2ed1a628a2759dbec6"
+    ],
+    "ckpts/dinov2/dinov2/data/samplers.py": [
+      7645,
+      "6562197d94652bb9a75a5fc722fcb2c65ca161be"
+    ],
+    "ckpts/dinov2/dinov2/data/transforms.py": [
+      3056,
+      "eb5f252b50c54d58f160528c9f2b00fad47103c7"
+    ],
+    "ckpts/dinov2/dinov2/distributed/__init__.py": [
+      8576,
+      "23226f4536bf5acf4ffac242e9903d92863b246d"
+    ],
+    "ckpts/dinov2/dinov2/eval/__init__.py": [
+      195,
+      "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/__init__.py": [
+      195,
+      "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/__init__.py": [
+      460,
+      "9a5825181dc2189424b5c58d245b36919cbc5b2e"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/backbones/__init__.py": [
+      250,
+      "520d75bc6e064b9d64487293604ac1bda6e2b6f7"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/backbones/vision_transformer.py": [
+      435,
+      "69bda46fd69eb7dabb8f5b60e6fa459fdc21aeab"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/builder.py": [
+      1420,
+      "c152643435308afcff60b07cd68ea979fe1d90cb"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/decode_heads/__init__.py": [
+      258,
+      "bd0f0754a5b01d7622c1f26bf3f60daea19da4e8"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/decode_heads/decode_head.py": [
+      8653,
+      "f8c867a3ec687090b280d90bb86aee435320acda"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/decode_heads/dpt_head.py": [
+      10434,
+      "c6c6d9470d78e1d944cc505f97865f026a9458d3"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/decode_heads/linear_head.py": [
+      3233,
+      "3da1436f6a3f0bcc389d74ed86d44d455d2f7a87"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/depther/__init__.py": [
+      275,
+      "be99743bf6c773d05f2b74524116e368c0cfcba0"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/depther/base.py": [
+      7697,
+      "e133a825a888167f90d95d67803609d6cac7ff55"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/depther/encoder_decoder.py": [
+      8925,
+      "6b0ec2dd314fdf8ccf4414d81afb95326b7dc0c9"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/losses/__init__.py": [
+      264,
+      "2f86242e342776da2e0acc61150d15a8d58ff1e0"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/losses/gradientloss.py": [
+      2540,
+      "1599878a6b70cdff4f8467e1e875f0d13ea89eca"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/models/losses/sigloss.py": [
+      2286,
+      "e12fad3e6151e4b975dd055193fdaec0206d4a14"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/ops/__init__.py": [
+      225,
+      "78181c29581a281b5f42cf12078636aaeb43b5a5"
+    ],
+    "ckpts/dinov2/dinov2/eval/depth/ops/wrappers.py": [
+      1229,
+      "15880ee0cb7652d4b41c489b927bf6a156b40e5e"
+    ],
+    "ckpts/dinov2/dinov2/eval/knn.py": [
+      14455,
+      "f3a4845da1313a6db6b8345bb9a98230fcd24acf"
+    ],
+    "ckpts/dinov2/dinov2/eval/linear.py": [
+      21426,
+      "1bd4c5de5a041be8a188f007257d1e91b6d6921e"
+    ],
+    "ckpts/dinov2/dinov2/eval/log_regression.py": [
+      15138,
+      "5f36ec134e0ce25697428a0b3f21cdc2f0145645"
+    ],
+    "ckpts/dinov2/dinov2/eval/metrics.py": [
+      3905,
+      "52be81a859dddde82da93c3657c35352d2bb0a48"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/__init__.py": [
+      195,
+      "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/hooks/__init__.py": [
+      237,
+      "738cc2d2069521ea0353acd0cb0a03e3ddf1fa51"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/hooks/optimizer.py": [
+      1415,
+      "f593f26a84475bbf7ebda9607a4d10914b13a443"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/models/__init__.py": [
+      277,
+      "88e4563d4c162d67e7900955a06bd9248d4c9a48"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/models/backbones/__init__.py": [
+      250,
+      "520d75bc6e064b9d64487293604ac1bda6e2b6f7"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/models/backbones/vision_transformer.py": [
+      476,
+      "c3e9753ae92a36be52f100e3004cbeeff777d14a"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/models/decode_heads/__init__.py": [
+      228,
+      "c55317875262dadf8970c2b3882f016b8d4731ac"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/models/decode_heads/linear_head.py": [
+      3292,
+      "d1f39c68fb136f84d1aa5284da5b69581bb177cc"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/utils/__init__.py": [
+      195,
+      "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation/utils/colormaps.py": [
+      7685,
+      "e6ef604b2c75792e95e438abfd51ab03d40de340"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/__init__.py": [
+      299,
+      "6c678fdf8f1dee14d7cf9be70af14e6f9a1441c3"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/__init__.py": [
+      394,
+      "92599806fbd221c1418d179892a0f46dc0b7d4db"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/anchor/__init__.py": [
+      258,
+      "e71ac4d6e01462221ae01aa16d0e1231cda7e2e7"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/anchor/builder.py": [
+      714,
+      "6dba90e22de76d2f23a86d3c057f196d55a99690"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/anchor/point_generator.py": [
+      8814,
+      "574d71939080e22284fe99087fb2e7336657bd97"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/box/__init__.py": [
+      287,
+      "bf35a613f81acd77ecab2dfb75a722fa8e5c0787"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/box/builder.py": [
+      594,
+      "9538c0de3db682c2b111b085a8a1ce321c76a9ff"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/box/samplers/__init__.py": [
+      261,
+      "19c363e3fabc365d92aeaf1e78189d710db279e9"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/box/samplers/base_sampler.py": [
+      3819,
+      "c45cec3ed7af5b49bb54b92d6e6bcf59b06b4c99"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/box/samplers/mask_pseudo_sampler.py": [
+      1647,
+      "3e67ea61ed0fd65cca0addde1893a3c1e176bf15"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/box/samplers/mask_sampling_result.py": [
+      2163,
+      "270ffd35a5f120dd0560a7fea7fe83ef0bab66bb"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/box/samplers/sampling_result.py": [
+      5415,
+      "aaee3fe55aeb8c6da7edefbbd382d94b67b6a6b4"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/utils/__init__.py": [
+      274,
+      "6cdc9e19352f50bc2d5433c412ff71186c5df019"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/utils/dist_utils.py": [
+      519,
+      "7dfed42da821cd94e31b663d86b20b8f09799b30"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/core/utils/misc.py": [
+      1324,
+      "e07579e7b182b62153e81fe637ffd0f3081ef2a3"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/__init__.py": [
+      485,
+      "ed89bb0064d82b4360af020798eab3d2f5a47937"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/backbones/__init__.py": [
+      232,
+      "c4bf73bcbcee710676f81cb6517ae787f4d61cc6"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/backbones/adapter_modules.py": [
+      14983,
+      "26bfdf8f6ae6c107d22d61985cce34d4b5ce275f"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/backbones/drop_path.py": [
+      1145,
+      "864eb8738c44652d12b979fc811503f21cbb00dd"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/backbones/vit.py": [
+      20135,
+      "8a147570451bd2fbd016ddfafbbfa33035cbd4f8"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/backbones/vit_adapter.py": [
+      7938,
+      "ebc4f0f65e04ed764464d141607b3b2073220f6b"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/builder.py": [
+      619,
+      "d7cf7b919f6b0e8e00bde45bc244d9c29a36fed6"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/decode_heads/__init__.py": [
+      242,
+      "01f08b88950750337781fc671adfea2a935ea8fe"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/decode_heads/mask2former_head.py": [
+      25331,
+      "d1705fc444fa8d1583d88fca36d7fe1e060db9e7"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/losses/__init__.py": [
+      410,
+      "229a887817372f4991b32354180592cfb236d728"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/losses/cross_entropy_loss.py": [
+      11292,
+      "0a1f9dd4aa52ebe94cc527db36b1c7fa2f53813e"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/losses/dice_loss.py": [
+      6339,
+      "1bc5ba893c502861032ed531283f225e183eb693"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/losses/match_costs.py": [
+      5348,
+      "4917d2a939c01398dd49c0d90b06f4c37d283ce0"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/plugins/__init__.py": [
+      261,
+      "81a60db4de31238cb38e078683e5ca265839fe60"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/plugins/msdeformattn_pixel_decoder.py": [
+      10706,
+      "db1947175917f73f3f24184cb09c78e092d46ef8"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/segmentors/__init__.py": [
+      263,
+      "adf0062691e4889612e118f28ced853cd0bc33db"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/segmentors/encoder_decoder_mask2former.py": [
+      10632,
+      "cfe572c9d317303bff8d51b85217d144906ebfe7"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/utils/__init__.py": [
+      495,
+      "e7fdc1668b1015c8feea8fa1a4691bc0ebdbd936"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/utils/assigner.py": [
+      6368,
+      "3cb08fc1bb2e36336989b45a1d3850f260c05963"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/utils/point_sample.py": [
+      3889,
+      "9f1134082bafb51432618a9632592db070f87284"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/utils/positional_encoding.py": [
+      6424,
+      "bf5d6fabe946d06fe97cc799da47bae93758b34e"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/models/utils/transformer.py": [
+      41364,
+      "8befe6011a34d5ccecb82c8b17b61e19f732f96b"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/ops/modules/__init__.py": [
+      425,
+      "49aa8fe612fd4c088e294707c5ee16bd1cb5b5e7"
+    ],
+    "ckpts/dinov2/dinov2/eval/segmentation_m2f/ops/modules/ms_deform_attn.py": [
+      8296,
+      "d8b4fa23712e87d1a2682b57e71ee37fe8524cff"
+    ],
+    "ckpts/dinov2/dinov2/eval/setup.py": [
+      2069,
+      "959128c0673cc51036dbf17dcc4ee68a037988fb"
+    ],
+    "ckpts/dinov2/dinov2/eval/utils.py": [
+      5205,
+      "c50576b1940587ee64b7a422e2e96b475d60fd39"
+    ],
+    "ckpts/dinov2/dinov2/fsdp/__init__.py": [
+      5115,
+      "ed454480e0b76e761d657cc40fd097bd339d15a2"
+    ],
+    "ckpts/dinov2/dinov2/hub/__init__.py": [
+      195,
+      "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+    ],
+    "ckpts/dinov2/dinov2/hub/backbones.py": [
+      5238,
+      "fdfbb2d92a7aa4874b9fe369487f8647a2e5aca3"
+    ],
+    "ckpts/dinov2/dinov2/hub/classifiers.py": [
+      8195,
+      "3f0841efa80ab3d564cd320d61da254af182606b"
+    ],
+    "ckpts/dinov2/dinov2/hub/depth/__init__.py": [
+      287,
+      "91716e58ab6158d814df8c653644d9af4c7be65c"
+    ],
+    "ckpts/dinov2/dinov2/hub/depth/decode_heads.py": [
+      29268,
+      "f455accad38fec6ecdd53460233a564c34f434da"
+    ],
+    "ckpts/dinov2/dinov2/hub/depth/encoder_decoder.py": [
+      13909,
+      "eb29ced67957a336e763b0e7c90c0eeaea36fea8"
+    ],
+    "ckpts/dinov2/dinov2/hub/depth/ops.py": [
+      1229,
+      "15880ee0cb7652d4b41c489b927bf6a156b40e5e"
+    ],
+    "ckpts/dinov2/dinov2/hub/depthers.py": [
+      8149,
+      "f88b7e9a41056594e3b3e66107feee98bffab820"
+    ],
+    "ckpts/dinov2/dinov2/hub/dinotxt.py": [
+      2808,
+      "1a5f159cd3b26b2cb77664f5d85a44a93bb32522"
+    ],
+    "ckpts/dinov2/dinov2/hub/text/dinotxt_model.py": [
+      5461,
+      "38d3ccc0ef887f05151202d7f42437601488d446"
+    ],
+    "ckpts/dinov2/dinov2/hub/text/dinov2_wrapper.py": [
+      2404,
+      "31db29696c8e0b0884020a2612998c3870dfe164"
+    ],
+    "ckpts/dinov2/dinov2/hub/text/text_tower.py": [
+      3317,
+      "15297722e9bf1fa57ac8c44a40fe016b6c3efe17"
+    ],
+    "ckpts/dinov2/dinov2/hub/text/text_transformer.py": [
+      2228,
+      "be838de7a8a5b5421b88da5394811330414fc100"
+    ],
+    "ckpts/dinov2/dinov2/hub/text/tokenizer.py": [
+      1466,
+      "5a75026fefafa389e46b9b7c9a7ad2c32fca18a2"
+    ],
+    "ckpts/dinov2/dinov2/hub/text/vision_tower.py": [
+      6648,
+      "27fc310c8a5f6ee15f6653a6b7bbe5c28f9c0af0"
+    ],
+    "ckpts/dinov2/dinov2/hub/utils.py": [
+      1298,
+      "e189b6840072268a27c3251d0bf48f32b9e24923"
+    ],
+    "ckpts/dinov2/dinov2/layers/__init__.py": [
+      498,
+      "d640d145fbfb8993d6e7ceec4eb22b5b0a3e62fa"
+    ],
+    "ckpts/dinov2/dinov2/layers/attention.py": [
+      3298,
+      "f1d3dabf14ffbd5eb68c3c16edc56d0da19b1265"
+    ],
+    "ckpts/dinov2/dinov2/layers/block.py": [
+      11609,
+      "7e83b71ccb428ca099d2d1d49933dc837faeecfa"
+    ],
+    "ckpts/dinov2/dinov2/layers/dino_head.py": [
+      2007,
+      "0ace8ffd6297a1dd480b19db407b662a6ea0f565"
+    ],
+    "ckpts/dinov2/dinov2/layers/drop_path.py": [
+      1157,
+      "1d640e0b969b8dcba96260243473700b4e5b24b5"
+    ],
+    "ckpts/dinov2/dinov2/layers/layer_scale.py": [
+      1097,
+      "0b38971302b3c8fb3d4c05a5f0912fafe0e80816"
+    ],
+    "ckpts/dinov2/dinov2/layers/mlp.py": [
+      1269,
+      "bbf9432aae9258612caeae910a7bde17999e328e"
+    ],
+    "ckpts/dinov2/dinov2/layers/patch_embed.py": [
+      2829,
+      "8b7c0804784a42cf80c0297d110dcc68cc85b339"
+    ],
+    "ckpts/dinov2/dinov2/layers/swiglu_ffn.py": [
+      3200,
+      "340cee356cb4ad7cb3c8bbefa121f39f7c4e5c6f"
+    ],
+    "ckpts/dinov2/dinov2/logging/__init__.py": [
+      3284,
+      "04a7f02204316d4d1ef38bf6080dae3d66241c25"
+    ],
+    "ckpts/dinov2/dinov2/logging/helpers.py": [
+      6220,
+      "c6e70bb15505cbbc4c4732b069ee919bf921a74f"
+    ],
+    "ckpts/dinov2/dinov2/loss/__init__.py": [
+      314,
+      "d6b0115b74edbd74b324c9056a57fade363c58fd"
+    ],
+    "ckpts/dinov2/dinov2/loss/dino_clstoken_loss.py": [
+      3647,
+      "c31808e36e6c38ee6dae13ba0443bf1946242117"
+    ],
+    "ckpts/dinov2/dinov2/loss/ibot_patch_loss.py": [
+      5718,
+      "6732cda0c311c69f193669ebc950fc8665871442"
+    ],
+    "ckpts/dinov2/dinov2/loss/koleo_loss.py": [
+      1608,
+      "b5cbcd91e0fc0b857f477b0910f957f02a6c4335"
+    ],
+    "ckpts/dinov2/dinov2/models/__init__.py": [
+      1486,
+      "3fdff20badbd5244bf79f16bf18dd2cb73982265"
+    ],
+    "ckpts/dinov2/dinov2/models/vision_transformer.py": [
+      14842,
+      "74df767eb3f3e45c8012e2637580d4927febd048"
+    ],
+    "ckpts/dinov2/dinov2/run/__init__.py": [
+      195,
+      "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+    ],
+    "ckpts/dinov2/dinov2/run/eval/knn.py": [
+      1660,
+      "d11918445cdfe415fe58ac8b3ad0bf29702e3457"
+    ],
+    "ckpts/dinov2/dinov2/run/eval/linear.py": [
+      1689,
+      "e1dc3293e88512a5cf885ab775dc08e01aed6724"
+    ],
+    "ckpts/dinov2/dinov2/run/eval/log_regression.py": [
+      1755,
+      "cdf02181122de72cfa463ef38494967219df9cf3"
+    ],
+    "ckpts/dinov2/dinov2/run/submit.py": [
+      3304,
+      "4d1f718e704cf9a48913422404c25a7fcc50e738"
+    ],
+    "ckpts/dinov2/dinov2/run/train/train.py": [
+      1665,
+      "c2366e9bf79765e6abcd70dda6b43f31cb7093eb"
+    ],
+    "ckpts/dinov2/dinov2/thirdparty/CLIP/clip/simple_tokenizer.py": [
+      4704,
+      "0b1a6b1470840ca66638524fbd541d5bdf67b4f8"
+    ],
+    "ckpts/dinov2/dinov2/train/__init__.py": [
+      276,
+      "5f1752922d04fff0112eb7796be28ff6b68c6073"
+    ],
+    "ckpts/dinov2/dinov2/train/ssl_meta_arch.py": [
+      18616,
+      "3ccf15e904ebeb6134dfb4f5c99da4fc8d41b8e4"
+    ],
+    "ckpts/dinov2/dinov2/train/train.py": [
+      10681,
+      "473b8d01473654182de9f91c94a2d8720fe096a5"
+    ],
+    "ckpts/dinov2/dinov2/utils/__init__.py": [
+      195,
+      "b88da6bf80be92af00b72dfdb0a806fa64a7a2d9"
+    ],
+    "ckpts/dinov2/dinov2/utils/cluster.py": [
+      3010,
+      "3df87dc3e1eb4f0f8a280dc3137cfef031886314"
+    ],
+    "ckpts/dinov2/dinov2/utils/config.py": [
+      2211,
+      "c9de578787bbcb376f8bd5a782206d0eb7ec1f52"
+    ],
+    "ckpts/dinov2/dinov2/utils/dtype.py": [
+      1104,
+      "80f4cd74d99faa2731dbe9f8d3a13d71b3f8e3a8"
+    ],
+    "ckpts/dinov2/dinov2/utils/param_groups.py": [
+      3761,
+      "9a5d2ff627cddadc222e5f836864ee39c865208f"
+    ],
+    "ckpts/dinov2/dinov2/utils/utils.py": [
+      3240,
+      "68f8e2c3be5f780bbb7e00359b5ac4fd0ba0785f"
+    ],
+    "ckpts/dinov2/dinov2_vitl14/dinov2_vitl14_reg4_pretrain.pth": [
+      1217607321,
+      "36e4deffbaef061a2576705b0c36f93621e2ae20bf6274694821b0b492551b51"
+    ],
+    "ckpts/dinov2/hubconf.py": [
+      930,
+      "3b08fce7128177fd6949a18f076b289a3768b42d"
+    ],
+    "ckpts/dsine/dsine.pt": [
+      291298581,
+      "629472c66ea9ec83bab6ba7c957ad7d983bb9c91063a54ad74ff5b8229cbf22f"
+    ],
+    "ckpts/dsine/tf_efficientnet_b5_ap-9e82fae8.pth": [
+      122403150,
+      "9e82fae840d76e8d3d64d363b3dca7678a597e1d086b9affdb78eb3f38a3da16"
+    ],
+    "ckpts/vgg/vgg16-397923af.pth": [
+      553433881,
+      "397923af8e79cdbb6a7127f12361acd7a2f83e06b05044ddf496e83de57a5bf0"
+    ]
+  },
+  "model_commit": "53af954e283b42fcd8d3739a43514196f8093d10",
+  "schema": "xce.anigen.local-inference-lock/1"
+}

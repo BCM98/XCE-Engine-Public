@@ -1,0 +1,1268 @@
+{
+  "108": {
+    "class_type": "ModelSamplingSD3",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      }
+    ],
+    "links": {
+      "model": [
+        "125",
+        0
+      ]
+    },
+    "widget_values": [
+      5
+    ]
+  },
+  "117": {
+    "class_type": "VAELoader",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      "trellis_2_shape_vae_bf16.safetensors"
+    ]
+  },
+  "118": {
+    "class_type": "VAELoader",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      "trellis_2_texture_vae_bf16.safetensors"
+    ]
+  },
+  "119": {
+    "class_type": "VaeDecodeStructureTrellis2",
+    "input_sockets": [
+      {
+        "name": "samples",
+        "type": "LATENT"
+      },
+      {
+        "name": "vae",
+        "type": "VAE"
+      }
+    ],
+    "links": {
+      "samples": [
+        "3",
+        0
+      ],
+      "vae": [
+        "117",
+        0
+      ]
+    },
+    "widget_values": [
+      "32"
+    ]
+  },
+  "12": {
+    "class_type": "KSampler",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      },
+      {
+        "name": "positive",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "negative",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "latent_image",
+        "type": "LATENT"
+      }
+    ],
+    "links": {
+      "latent_image": [
+        "98",
+        2
+      ],
+      "model": [
+        "318",
+        0
+      ],
+      "negative": [
+        "98",
+        1
+      ],
+      "positive": [
+        "98",
+        0
+      ]
+    },
+    "widget_values": [
+      43,
+      12,
+      1,
+      "euler",
+      "normal",
+      1
+    ]
+  },
+  "122": {
+    "class_type": "LoadImage",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      "viking_wolf_rune_axe.png"
+    ]
+  },
+  "125": {
+    "class_type": "RescaleCFG",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      }
+    ],
+    "links": {
+      "model": [
+        "199",
+        0
+      ]
+    },
+    "widget_values": [
+      0.7
+    ]
+  },
+  "126": {
+    "class_type": "RescaleCFG",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      }
+    ],
+    "links": {
+      "model": [
+        "279",
+        0
+      ]
+    },
+    "widget_values": [
+      0.5
+    ]
+  },
+  "147": {
+    "class_type": "BakeTextureFromVoxel",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      },
+      {
+        "name": "voxel_colors",
+        "type": "VOXEL"
+      },
+      {
+        "name": "reference_mesh",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "mesh": [
+        "196",
+        0
+      ],
+      "reference_mesh": [
+        "92",
+        0
+      ],
+      "texture_size": [
+        "288",
+        0
+      ],
+      "voxel_colors": [
+        "93",
+        0
+      ]
+    },
+    "widget_values": [
+      2048
+    ]
+  },
+  "15": {
+    "class_type": "CLIPVisionLoader",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      "dino_v3_L_naf_fp32.safetensors"
+    ]
+  },
+  "164": {
+    "class_type": "PreviewImage",
+    "input_sockets": [
+      {
+        "name": "images",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "images": [
+        "147",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "18": {
+    "class_type": "KSampler",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      },
+      {
+        "name": "positive",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "negative",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "latent_image",
+        "type": "LATENT"
+      }
+    ],
+    "links": {
+      "latent_image": [
+        "91",
+        2
+      ],
+      "model": [
+        "126",
+        0
+      ],
+      "negative": [
+        "91",
+        1
+      ],
+      "positive": [
+        "91",
+        0
+      ]
+    },
+    "widget_values": [
+      42,
+      20,
+      7.5,
+      "euler",
+      "normal",
+      1
+    ]
+  },
+  "186": {
+    "class_type": "DecimateMesh",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "mesh": [
+        "241",
+        0
+      ]
+    },
+    "widget_values": [
+      700000,
+      "midpoint"
+    ]
+  },
+  "192": {
+    "class_type": "RemoveBackground",
+    "input_sockets": [
+      {
+        "name": "bg_removal_model",
+        "type": "BACKGROUND_REMOVAL"
+      },
+      {
+        "name": "image",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "bg_removal_model": [
+        "193",
+        0
+      ],
+      "image": [
+        "122",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "193": {
+    "class_type": "LoadBackgroundRemovalModel",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      "birefnet.safetensors"
+    ]
+  },
+  "196": {
+    "class_type": "UnwrapMesh",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "mesh": [
+        "238",
+        0
+      ],
+      "resolution": [
+        "288",
+        0
+      ]
+    },
+    "widget_values": [
+      "pec",
+      2048,
+      1,
+      0.0002
+    ]
+  },
+  "199": {
+    "class_type": "CFGOverride",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      }
+    ],
+    "links": {
+      "model": [
+        "318",
+        0
+      ]
+    },
+    "widget_values": [
+      1,
+      0.667,
+      1
+    ]
+  },
+  "202": {
+    "class_type": "GetMeshInfo",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "mesh": [
+        "92",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "207": {
+    "class_type": "PreviewImage",
+    "input_sockets": [
+      {
+        "name": "images",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "images": [
+        "147",
+        1
+      ]
+    },
+    "widget_values": []
+  },
+  "208": {
+    "class_type": "PreviewImage",
+    "input_sockets": [
+      {
+        "name": "images",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "images": [
+        "147",
+        2
+      ]
+    },
+    "widget_values": []
+  },
+  "210": {
+    "class_type": "ApplyTextureToMesh",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      },
+      {
+        "name": "base_color",
+        "type": "IMAGE"
+      },
+      {
+        "name": "metallic",
+        "type": "IMAGE"
+      },
+      {
+        "name": "roughness",
+        "type": "IMAGE"
+      },
+      {
+        "name": "occlusion",
+        "type": "IMAGE"
+      },
+      {
+        "name": "normal_map",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "base_color": [
+        "164",
+        0
+      ],
+      "mesh": [
+        "196",
+        0
+      ],
+      "metallic": [
+        "207",
+        0
+      ],
+      "normal_map": [
+        "226",
+        0
+      ],
+      "occlusion": [
+        "235",
+        0
+      ],
+      "roughness": [
+        "208",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "224": {
+    "class_type": "BakeNormalMapFromMesh",
+    "input_sockets": [
+      {
+        "name": "low_poly",
+        "type": "MESH"
+      },
+      {
+        "name": "high_poly",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "high_poly": [
+        "241",
+        0
+      ],
+      "low_poly": [
+        "196",
+        0
+      ]
+    },
+    "widget_values": [
+      2048,
+      0.05,
+      true
+    ]
+  },
+  "226": {
+    "class_type": "PreviewImage",
+    "input_sockets": [
+      {
+        "name": "images",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "images": [
+        "224",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "23": {
+    "class_type": "KSampler",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      },
+      {
+        "name": "positive",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "negative",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "latent_image",
+        "type": "LATENT"
+      }
+    ],
+    "links": {
+      "latent_image": [
+        "94",
+        2
+      ],
+      "model": [
+        "126",
+        0
+      ],
+      "negative": [
+        "94",
+        1
+      ],
+      "positive": [
+        "94",
+        0
+      ]
+    },
+    "widget_values": [
+      42,
+      12,
+      7.5,
+      "euler",
+      "simple",
+      1
+    ]
+  },
+  "233": {
+    "class_type": "BakeAmbientOcclusion",
+    "input_sockets": [
+      {
+        "name": "low_poly",
+        "type": "MESH"
+      },
+      {
+        "name": "high_poly",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "high_poly": [
+        "241",
+        0
+      ],
+      "low_poly": [
+        "196",
+        0
+      ]
+    },
+    "widget_values": [
+      1024,
+      64,
+      0.71,
+      1,
+      0.01
+    ]
+  },
+  "235": {
+    "class_type": "PreviewImage",
+    "input_sockets": [
+      {
+        "name": "images",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "images": [
+        "233",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "238": {
+    "class_type": "MeshSmoothNormals",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "mesh": [
+        "186",
+        0
+      ]
+    },
+    "widget_values": [
+      180
+    ]
+  },
+  "241": {
+    "class_type": "RemeshMesh",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "mesh": [
+        "202",
+        0
+      ]
+    },
+    "widget_values": [
+      768,
+      "solid",
+      20,
+      false,
+      1,
+      0,
+      false,
+      20,
+      0.01,
+      20000000
+    ]
+  },
+  "242": {
+    "class_type": "MoGeGeometryToFOV",
+    "input_sockets": [
+      {
+        "name": "moge_geometry",
+        "type": "MOGE_GEOMETRY"
+      }
+    ],
+    "links": {
+      "moge_geometry": [
+        "56",
+        0
+      ]
+    },
+    "widget_values": [
+      "horizontal",
+      "degrees"
+    ]
+  },
+  "248": {
+    "class_type": "ComfySwitchNode",
+    "input_sockets": [
+      {
+        "name": "on_false",
+        "type": "MASK"
+      },
+      {
+        "name": "on_true",
+        "type": "MASK"
+      }
+    ],
+    "links": {
+      "on_false": [
+        "122",
+        1
+      ],
+      "on_true": [
+        "192",
+        0
+      ]
+    },
+    "widget_values": [
+      true
+    ]
+  },
+  "260": {
+    "class_type": "MeshSmoothNormals",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "mesh": [
+        "210",
+        0
+      ]
+    },
+    "widget_values": [
+      180
+    ]
+  },
+  "279": {
+    "class_type": "CFGOverride",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      }
+    ],
+    "links": {
+      "model": [
+        "318",
+        0
+      ]
+    },
+    "widget_values": [
+      1,
+      0.769,
+      1
+    ]
+  },
+  "285": {
+    "class_type": "MeshToFile3D",
+    "input_sockets": [
+      {
+        "name": "mesh",
+        "type": "MESH"
+      }
+    ],
+    "links": {
+      "mesh": [
+        "260",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "288": {
+    "class_type": "PrimitiveInt",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      4096
+    ]
+  },
+  "298": {
+    "class_type": "Pixal3DConditioning",
+    "input_sockets": [
+      {
+        "name": "clip_vision_model",
+        "type": "CLIP_VISION"
+      },
+      {
+        "name": "image",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "camera_angle_x": [
+        "242",
+        0
+      ],
+      "clip_vision_model": [
+        "15",
+        0
+      ],
+      "image": [
+        "302",
+        0
+      ]
+    },
+    "widget_values": [
+      49.13
+    ]
+  },
+  "299": {
+    "class_type": "Trellis2Conditioning",
+    "input_sockets": [
+      {
+        "name": "clip_vision_model",
+        "type": "CLIP_VISION"
+      },
+      {
+        "name": "image",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "clip_vision_model": [
+        "15",
+        0
+      ],
+      "image": [
+        "302",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "3": {
+    "class_type": "KSampler",
+    "input_sockets": [
+      {
+        "name": "model",
+        "type": "MODEL"
+      },
+      {
+        "name": "positive",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "negative",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "latent_image",
+        "type": "LATENT"
+      }
+    ],
+    "links": {
+      "latent_image": [
+        "87",
+        0
+      ],
+      "model": [
+        "108",
+        0
+      ],
+      "negative": [
+        "315",
+        0
+      ],
+      "positive": [
+        "314",
+        0
+      ]
+    },
+    "widget_values": [
+      56,
+      12,
+      7.5,
+      "euler",
+      "normal",
+      1
+    ]
+  },
+  "302": {
+    "class_type": "PreviewImage",
+    "input_sockets": [
+      {
+        "name": "images",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "images": [
+        "312",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "303": {
+    "class_type": "MaskPreview",
+    "input_sockets": [
+      {
+        "name": "mask",
+        "type": "MASK"
+      }
+    ],
+    "links": {
+      "mask": [
+        "248",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "312": {
+    "class_type": "ImageCropToMask",
+    "input_sockets": [
+      {
+        "name": "images",
+        "type": "IMAGE"
+      },
+      {
+        "name": "masks",
+        "type": "MASK"
+      }
+    ],
+    "links": {
+      "images": [
+        "122",
+        0
+      ],
+      "masks": [
+        "303",
+        0
+      ]
+    },
+    "widget_values": [
+      1024,
+      1024,
+      1.1,
+      0,
+      "#000000"
+    ]
+  },
+  "314": {
+    "class_type": "ComfySwitchNode",
+    "input_sockets": [
+      {
+        "name": "on_false",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "on_true",
+        "type": "CONDITIONING"
+      }
+    ],
+    "links": {
+      "on_false": [
+        "298",
+        0
+      ],
+      "on_true": [
+        "299",
+        0
+      ],
+      "switch": [
+        "316",
+        0
+      ]
+    },
+    "widget_values": [
+      false
+    ]
+  },
+  "315": {
+    "class_type": "ComfySwitchNode",
+    "input_sockets": [
+      {
+        "name": "on_false",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "on_true",
+        "type": "CONDITIONING"
+      }
+    ],
+    "links": {
+      "on_false": [
+        "298",
+        1
+      ],
+      "on_true": [
+        "299",
+        1
+      ],
+      "switch": [
+        "316",
+        0
+      ]
+    },
+    "widget_values": [
+      false
+    ]
+  },
+  "316": {
+    "class_type": "PrimitiveBoolean",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      false
+    ]
+  },
+  "318": {
+    "class_type": "ComfySwitchNode",
+    "input_sockets": [
+      {
+        "name": "on_false",
+        "type": "MODEL"
+      },
+      {
+        "name": "on_true",
+        "type": "MODEL"
+      }
+    ],
+    "links": {
+      "on_false": [
+        "319",
+        0
+      ],
+      "on_true": [
+        "40",
+        0
+      ],
+      "switch": [
+        "316",
+        0
+      ]
+    },
+    "widget_values": [
+      false
+    ]
+  },
+  "319": {
+    "class_type": "UNETLoader",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      "pixal3d_int8_convrot.safetensors",
+      "default"
+    ]
+  },
+  "322": {
+    "class_type": "Save3DAdvanced",
+    "input_sockets": [
+      {
+        "name": "model_3d",
+        "type": "FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ,FILE_3D_STL,FILE_3D_USDZ,FILE_3D"
+      },
+      {
+        "name": "model_3d_info",
+        "type": "LOAD3D_MODEL_INFO"
+      },
+      {
+        "name": "camera_info",
+        "type": "LOAD3D_CAMERA"
+      }
+    ],
+    "links": {
+      "model_3d": [
+        "285",
+        0
+      ]
+    },
+    "widget_values": [
+      "3d/ComfyUI",
+      "",
+      1024,
+      1024
+    ]
+  },
+  "40": {
+    "class_type": "UNETLoader",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      "trellis_2_int8_convrot.safetensors",
+      "default"
+    ]
+  },
+  "55": {
+    "class_type": "LoadMoGeModel",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      "moge_2_vitl_normal_fp16.safetensors"
+    ]
+  },
+  "56": {
+    "class_type": "MoGeInference",
+    "input_sockets": [
+      {
+        "name": "moge_model",
+        "type": "MOGE_MODEL"
+      },
+      {
+        "name": "image",
+        "type": "IMAGE"
+      }
+    ],
+    "links": {
+      "image": [
+        "302",
+        0
+      ],
+      "moge_model": [
+        "55",
+        0
+      ]
+    },
+    "widget_values": [
+      9,
+      0,
+      4,
+      true,
+      true,
+      3
+    ]
+  },
+  "87": {
+    "class_type": "EmptyTrellis2LatentStructure",
+    "input_sockets": [],
+    "links": {},
+    "widget_values": [
+      1
+    ]
+  },
+  "91": {
+    "class_type": "Trellis2ShapeStage",
+    "input_sockets": [
+      {
+        "name": "positive",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "negative",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "voxel",
+        "type": "VOXEL"
+      }
+    ],
+    "links": {
+      "negative": [
+        "315",
+        0
+      ],
+      "positive": [
+        "314",
+        0
+      ],
+      "voxel": [
+        "119",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "92": {
+    "class_type": "VaeDecodeShapeTrellis",
+    "input_sockets": [
+      {
+        "name": "samples",
+        "type": "LATENT"
+      },
+      {
+        "name": "vae",
+        "type": "VAE"
+      }
+    ],
+    "links": {
+      "samples": [
+        "23",
+        0
+      ],
+      "vae": [
+        "117",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "93": {
+    "class_type": "VaeDecodeTextureTrellis",
+    "input_sockets": [
+      {
+        "name": "samples",
+        "type": "LATENT"
+      },
+      {
+        "name": "vae",
+        "type": "VAE"
+      },
+      {
+        "name": "shape_subdivides",
+        "type": "SHAPE_SUBDIVIDES"
+      }
+    ],
+    "links": {
+      "samples": [
+        "12",
+        0
+      ],
+      "shape_subdivides": [
+        "92",
+        1
+      ],
+      "vae": [
+        "118",
+        0
+      ]
+    },
+    "widget_values": []
+  },
+  "94": {
+    "class_type": "Trellis2UpsampleStage",
+    "input_sockets": [
+      {
+        "name": "positive",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "negative",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "shape_latent",
+        "type": "LATENT"
+      },
+      {
+        "name": "vae",
+        "type": "VAE"
+      }
+    ],
+    "links": {
+      "negative": [
+        "91",
+        1
+      ],
+      "positive": [
+        "91",
+        0
+      ],
+      "shape_latent": [
+        "18",
+        0
+      ],
+      "vae": [
+        "117",
+        0
+      ]
+    },
+    "widget_values": [
+      1536
+    ]
+  },
+  "98": {
+    "class_type": "Trellis2TextureStage",
+    "input_sockets": [
+      {
+        "name": "positive",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "negative",
+        "type": "CONDITIONING"
+      },
+      {
+        "name": "shape_latent",
+        "type": "LATENT"
+      }
+    ],
+    "links": {
+      "negative": [
+        "94",
+        1
+      ],
+      "positive": [
+        "94",
+        0
+      ],
+      "shape_latent": [
+        "23",
+        0
+      ]
+    },
+    "widget_values": []
+  }
+}

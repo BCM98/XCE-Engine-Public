@@ -1,4 +1,4 @@
-# XCE 4.3.0-preview.6 · build from the public source
+# XCE 4.3.0-preview.7 · build from the public source
 
 These are unsigned preview packaging tools. They do not publish, sign, enable upgrades or grant access to external accounts. Do not disable OS protections.
 

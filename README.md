@@ -13,11 +13,11 @@
 
 *Ảnh trái là minh họa 2D, không phải kết xuất XCE. Ảnh phải chụp XCE thật trên Linux. / Left: 2D concept, not an XCE render. Right: actual XCE screenshot on Linux.*
 
-**Tiếng Việt:** Tạo nhân vật 3D từ hai mẫu nam và nữ trưởng thành dựng sẵn, xuất GLB có xương và bốn chuyển động, rồi kiểm tra trong trình xem Three.js. XCE không dựng nhân vật từ ảnh.
+**Tiếng Việt:** Tạo nhân vật 3D từ hai mẫu nam và nữ trưởng thành dựng sẵn, xuất GLB có xương và bốn chuyển động, rồi kiểm tra trong trình xem Three.js. Luồng tùy chọn ảnh → 3D có điều kiện riêng của từng backend; không đảm bảo giống ảnh.
 
-**English:** Create a rigged GLB with four animation clips from two fictional adult presets and review it locally in Three.js. This preview does not reconstruct people from photos.
+**English:** Create a rigged GLB with four animation clips from two fictional adult presets and review it locally in Three.js. The opt-in image-to-3D route has independent backend prerequisites; it does not guarantee likeness.
 
-**简体中文：** 使用两个虚构的成年人物预设，导出带骨骼和四种动作的 GLB，并在本地 Three.js 查看器中预览。不支持从照片重建人物。
+**简体中文：** 使用两个虚构的成年人物预设，导出带骨骼和四种动作的 GLB，并在本地 Three.js 查看器中预览。可选图像转三维流程需要独立后端和依赖；不保证相似度。
 
 ## Tải XCE · Download
 
@@ -100,3 +100,33 @@ bản mã nguồn này chưa có khóa xác minh nên chưa tải được cập
 
 **简体中文：** Windows x64 安装版内置发行者公钥后，可立即检查或选择自动检查并下载更新。
 可另行选择在退出后自动安装发行者签名的更新。旧版需要手动升级一次，当前源码预览版未配置公钥。
+
+
+## Sáu luồng theo mục đích / Opt-in six workflows (Preview 7 source)
+The local launcher adds an optional workflow panel without replacing Studio or Factory.
+Start from the intended deliverable; inspect the local plan, prerequisites, rights,
+input checks and exact plan hash before approving execution.
+
+1. 2D normalization / known-background cutout / labeled visible layers.
+2. Sprite 2D/2.5D from a compatible Factory master or preset.
+3. Image-to-3D provider selection with exact pinned source/weight preparation plans.
+4. 3D character creation from a supported source/preset or authorized Humanoit handoff.
+5. Existing 3D geometry / editable Blender review.
+6. Rig and animation from compatible Factory presets or review of existing tracks.
+
+Run `python XCE.py optimal-flow catalog` for the available routes and
+`python XCE.py optimal-flow --help` for plan/verify/execute.
+The panel is loopback-only and never installs or starts a provider merely by
+planning. Factory, Blender and third-party runtimes are independent
+requirements, not bundled features. Model source/weights and their own license
+conditions remain separate. External image-to-3D inference is gated to a
+properly isolated Linux runtime with real compatible hardware; native Windows
+GPU inference has not been validated. Private reference boards, MetaHuman
+assets, raw model weights and private fitting recipes are not redistributed.
+Generated geometry is not proof of photorealism or likeness.
+
+Windows setup requires an official x64 Python 3.12.10+ 3.12 final release.
+It verifies the Python runtime and asks for consent before retrieving missing
+pinned Core wheels. It does not install drivers, alter PATH, or redistribute
+Python or model weights. Native Windows standard-user lifecycle remains
+**not tested** until explicitly verified on Windows.

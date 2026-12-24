@@ -1,0 +1,298 @@
+{
+  "providers": {
+    "pixal3d": {
+      "code_commit": "f7cf38429b0bd264f1995f0f8743a88b1c728b94",
+      "code_files": {
+        "inference.py": "77b6d00b4ab7fc9db31ec56671be67a98fc275d829fe70798603b9f02de37185",
+        "inference_mv.py": "875144f73fdf083e92717dcee260035c7391de09fe48f02316ce3ad3bf7aedf9"
+      },
+      "code_license": "MIT",
+      "code_repo": "https://github.com/TencentARC/Pixal3D",
+      "extra_components": [
+        "briaai/RMBG-2.0 (default background-removal model; non-commercial default terms)",
+        "DINOv3 ViT-L (separate DINOv3 license)",
+        "MoGe v2 (single-view automatic FOV only)",
+        "valeoai/NAF (torch.hub uses executable code)",
+        "camenduru DINOv3 mirror requested by Pixal inference.py"
+      ],
+      "files": {
+        "ckpts/shape_dec_next_dc_f16c32_fp16.json": {
+          "bytes": 678,
+          "sha256": "5f1b856dffce79466fb18f5f0eefc08f08c673b24b3c05b20359c0b6d318a209"
+        },
+        "ckpts/shape_dec_next_dc_f16c32_fp16.safetensors": {
+          "bytes": 948490494,
+          "sha256": "e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.json": {
+          "bytes": 535,
+          "sha256": "f47fca56311959a643e8cfd2750229a2c53cbab0027406d8426cd564ce4fb5bc"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.safetensors": {
+          "bytes": 5546764048,
+          "sha256": "3e6d1df0e62bc5bc863320d1d63d6b996235eef4abb8b851e878c88f316369f1"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16_mv.json": {
+          "bytes": 535,
+          "sha256": "f47fca56311959a643e8cfd2750229a2c53cbab0027406d8426cd564ce4fb5bc"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16_mv.safetensors": {
+          "bytes": 5546764048,
+          "sha256": "37b75c8f0f089a7e3e825dec035ac83b9c989efd14d0c8ada6a620d2be561c71"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json": {
+          "bytes": 535,
+          "sha256": "2f7b736e8535aae96e7c41e8d123c24a14ee809fc25bea76eeac72643d21b997"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors": {
+          "bytes": 5546764048,
+          "sha256": "63569838c1da93f010e2fa805b202ecf802cc758830230abac202a81b70e5b45"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16_mv.json": {
+          "bytes": 535,
+          "sha256": "2f7b736e8535aae96e7c41e8d123c24a14ee809fc25bea76eeac72643d21b997"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16_mv.safetensors": {
+          "bytes": 5546764048,
+          "sha256": "043a0d7fc7ee81792fcb22f836c91f5aaf69f4fda15e25c38488db13dd7b77ec"
+        },
+        "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json": {
+          "bytes": 535,
+          "sha256": "f18455729d08d2ce7ef809f947ffa47f6f468b3bcf8a86473e8c326e80128ac2"
+        },
+        "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.safetensors": {
+          "bytes": 5546960656,
+          "sha256": "65df179ad02f9e92bc18335d7861fadd95f268e6249217352468dd83cb79d1d0"
+        },
+        "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16_mv.json": {
+          "bytes": 535,
+          "sha256": "f18455729d08d2ce7ef809f947ffa47f6f468b3bcf8a86473e8c326e80128ac2"
+        },
+        "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16_mv.safetensors": {
+          "bytes": 5546960656,
+          "sha256": "887fed6155fea44afbdab7130858984765d04a5b809b0993db0d3f0195060d86"
+        },
+        "ckpts/ss_dec_conv3d_16l8_fp16.json": {
+          "bytes": 245,
+          "sha256": "646781293f1cda74720de85d1cef50a957fb4aebd9a4bd014e454e32f2330ac5"
+        },
+        "ckpts/ss_dec_conv3d_16l8_fp16.safetensors": {
+          "bytes": 147591972,
+          "sha256": "1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a"
+        },
+        "ckpts/ss_flow_img_dit_1_3B_64_bf16.json": {
+          "bytes": 503,
+          "sha256": "2b3ef4c63b72a3de8adf745bd9d9d36b7960bdd7ba3740a6fa4d18fea6c475dd"
+        },
+        "ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors": {
+          "bytes": 5359822584,
+          "sha256": "6d0147bb347eb61fa81c304cc68c7fd69d447e91870357a549b47e1d0fd77242"
+        },
+        "ckpts/ss_flow_img_dit_1_3B_64_bf16_mv.json": {
+          "bytes": 503,
+          "sha256": "2b3ef4c63b72a3de8adf745bd9d9d36b7960bdd7ba3740a6fa4d18fea6c475dd"
+        },
+        "ckpts/ss_flow_img_dit_1_3B_64_bf16_mv.safetensors": {
+          "bytes": 5359822584,
+          "sha256": "e7ce63050e317cff70ed2c6dfcc549e668cd948c47347f31985fd4996b4ce5a6"
+        },
+        "ckpts/tex_dec_next_dc_f16c32_fp16.json": {
+          "bytes": 705,
+          "sha256": "22074e4ab5b28e2b72d33a3fe61bf416134b89e12d0fc5c729f37da75da0c4d1"
+        },
+        "ckpts/tex_dec_next_dc_f16c32_fp16.safetensors": {
+          "bytes": 948458812,
+          "sha256": "97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c"
+        },
+        "pipeline.json": {
+          "bytes": 4068,
+          "sha256": "1647217de06e32477702d14895e826fea73497d94537b809a53637f13482a237"
+        },
+        "pipeline_mv.json": {
+          "bytes": 6036,
+          "sha256": "3bd8f005301423604aafbfab126639c675d7dc6968b8113271433f6593901715"
+        }
+      },
+      "full_primary_snapshot_bytes": 46045208259,
+      "hardware": {
+        "cuda_nvidia": true,
+        "gpu_success_here": false,
+        "upstream_low_vram_estimate_gb": [
+          10,
+          12
+        ],
+        "upstream_normal_estimate_gb": 18
+      },
+      "model_repo": "https://huggingface.co/TencentARC/Pixal3D",
+      "model_revision": "b0cb2e1b794cab9aa0ac38a95d794a4d9337437f",
+      "primary_model_license": "MIT",
+      "profiles": {
+        "multi": {
+          "config": "pipeline_mv.json",
+          "external_checkpoint": {},
+          "primary_bytes": 24044862386,
+          "primary_files": [
+            "pipeline_mv.json",
+            "ckpts/shape_dec_next_dc_f16c32_fp16.json",
+            "ckpts/shape_dec_next_dc_f16c32_fp16.safetensors",
+            "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16_mv.json",
+            "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16_mv.safetensors",
+            "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16_mv.json",
+            "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16_mv.safetensors",
+            "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16_mv.json",
+            "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16_mv.safetensors",
+            "ckpts/ss_dec_conv3d_16l8_fp16.json",
+            "ckpts/ss_dec_conv3d_16l8_fp16.safetensors",
+            "ckpts/ss_flow_img_dit_1_3B_64_bf16_mv.json",
+            "ckpts/ss_flow_img_dit_1_3B_64_bf16_mv.safetensors",
+            "ckpts/tex_dec_next_dc_f16c32_fp16.json",
+            "ckpts/tex_dec_next_dc_f16c32_fp16.safetensors"
+          ]
+        },
+        "single": {
+          "config": "pipeline.json",
+          "external_checkpoint": {},
+          "primary_bytes": 24044860418,
+          "primary_files": [
+            "pipeline.json",
+            "ckpts/shape_dec_next_dc_f16c32_fp16.json",
+            "ckpts/shape_dec_next_dc_f16c32_fp16.safetensors",
+            "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.json",
+            "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.safetensors",
+            "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json",
+            "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors",
+            "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json",
+            "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.safetensors",
+            "ckpts/ss_dec_conv3d_16l8_fp16.json",
+            "ckpts/ss_dec_conv3d_16l8_fp16.safetensors",
+            "ckpts/ss_flow_img_dit_1_3B_64_bf16.json",
+            "ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors",
+            "ckpts/tex_dec_next_dc_f16c32_fp16.json",
+            "ckpts/tex_dec_next_dc_f16c32_fp16.safetensors"
+          ]
+        }
+      }
+    },
+    "trellis2": {
+      "code_commit": "75fbf0183001ed9876c8dbb35de6b68552ee08bd",
+      "code_files": {
+        "example.py": "e0d9edaa2aff3cf8067a3272f0d68c044db9a7497d6117295c0f89e93c2ed9dc",
+        "trellis2/pipelines/trellis2_image_to_3d.py": "e2addfca672354284b23d1541a8f49228d5a727d49220fcb8512cca2cdd38ce9"
+      },
+      "code_license": "MIT",
+      "code_repo": "https://github.com/microsoft/TRELLIS.2",
+      "extra_components": [
+        "briaai/RMBG-2.0 (default background-removal model; non-commercial default terms)",
+        "DINOv3 ViT-L (separate DINOv3 license)",
+        "microsoft/TRELLIS-image-large (sparse structure decoder)"
+      ],
+      "files": {
+        "ckpts/shape_dec_next_dc_f16c32_fp16.json": {
+          "bytes": 678,
+          "sha256": "5f1b856dffce79466fb18f5f0eefc08f08c673b24b3c05b20359c0b6d318a209"
+        },
+        "ckpts/shape_dec_next_dc_f16c32_fp16.safetensors": {
+          "bytes": 948490494,
+          "sha256": "e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.json": {
+          "bytes": 458,
+          "sha256": "7ebd6d367393f52fee9e92c2b3d727a9026a338549c6a6fa84c7ea122140ffdd"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.safetensors": {
+          "bytes": 2584574424,
+          "sha256": "07cd0596f634c5adc1890023d16023afc5eed02fb84b22bb23aff5bf0030fbbd"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json": {
+          "bytes": 458,
+          "sha256": "ddbd7a1d34ce9a8e7af2f6ef9ae686d9ab49f69e62dacb98d8409b511cdbd5e2"
+        },
+        "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors": {
+          "bytes": 2584574424,
+          "sha256": "ec5e0917ef9b7e25ad51dffc7d19687a42019871f94239f2fa7f86264c55b70f"
+        },
+        "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json": {
+          "bytes": 458,
+          "sha256": "31f4fdad9974930e5e9324ac9dfb6ef7de6b30cea51854ba515ef827a8d353b2"
+        },
+        "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.safetensors": {
+          "bytes": 2584672728,
+          "sha256": "580401269059a339b8318ab9ced459a13ba63391721c83a6c383198c29e77686"
+        },
+        "ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.json": {
+          "bytes": 458,
+          "sha256": "3093796257a62f838d2e5578ac4580ca3b7d88d10b87d348065d3fdfcc4c2077"
+        },
+        "ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.safetensors": {
+          "bytes": 2584672728,
+          "sha256": "8371aa1c5d13be79dcd5ddfd2cf3835e902e204dc34427169a1c702828e1a94d"
+        },
+        "ckpts/ss_flow_img_dit_1_3B_64_bf16.json": {
+          "bytes": 467,
+          "sha256": "6cdfb636854f60ffcadd8c49244169cd449f34c5ccdb55b5ff7c04678f9c399e"
+        },
+        "ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors": {
+          "bytes": 2584426920,
+          "sha256": "ca01377c485bec418076d38ee80166d32dc776d744f2553b835cba1e97a7abf6"
+        },
+        "ckpts/tex_dec_next_dc_f16c32_fp16.json": {
+          "bytes": 705,
+          "sha256": "22074e4ab5b28e2b72d33a3fe61bf416134b89e12d0fc5c729f37da75da0c4d1"
+        },
+        "ckpts/tex_dec_next_dc_f16c32_fp16.safetensors": {
+          "bytes": 948458812,
+          "sha256": "97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c"
+        },
+        "pipeline.json": {
+          "bytes": 4186,
+          "sha256": "222c359ab1ed9bc6735a640a34f95d47f8681b9bc4aaa101bfb80274676253c6"
+        }
+      },
+      "full_primary_snapshot_bytes": 16237485044,
+      "hardware": {
+        "cuda_nvidia": true,
+        "gpu_success_here": false,
+        "recommended_cuda_toolkit": "12.4",
+        "upstream_gpus": [
+          "A100",
+          "H100"
+        ],
+        "upstream_minimum_vram_gb": 24,
+        "upstream_test_os": [
+          "Linux"
+        ]
+      },
+      "model_repo": "https://huggingface.co/microsoft/TRELLIS.2-4B",
+      "model_revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+      "primary_model_license": "MIT",
+      "profiles": {
+        "single": {
+          "config": "pipeline.json",
+          "external_checkpoint": {
+            "sparse_structure_decoder": "microsoft/TRELLIS-image-large/ckpts/ss_dec_conv3d_16l8_fp16"
+          },
+          "primary_bytes": 14819878398,
+          "primary_files": [
+            "pipeline.json",
+            "ckpts/shape_dec_next_dc_f16c32_fp16.json",
+            "ckpts/shape_dec_next_dc_f16c32_fp16.safetensors",
+            "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.json",
+            "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.safetensors",
+            "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json",
+            "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors",
+            "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json",
+            "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.safetensors",
+            "ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.json",
+            "ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.safetensors",
+            "ckpts/ss_flow_img_dit_1_3B_64_bf16.json",
+            "ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors",
+            "ckpts/tex_dec_next_dc_f16c32_fp16.json",
+            "ckpts/tex_dec_next_dc_f16c32_fp16.safetensors"
+          ]
+        }
+      }
+    }
+  },
+  "schema": "xce.image3d-provider-sources/1",
+  "scope": "Primary repository files only; weights are not included; dependencies and GPU execution are separate checks."
+}

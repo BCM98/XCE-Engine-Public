@@ -5,7 +5,7 @@ import sys, shutil, base64, json, argparse, hashlib, re
 from pathlib import Path
 from factory import unpack,digest
 HERE=Path(__file__).resolve().parent
-VERSION="4.3.0-preview.6"
+VERSION="4.3.0-preview.7"
 def edit(f, a, b):
     data=f.read_text(encoding="utf-8")
     if data.count(a)!=1: raise ValueError((f,a))

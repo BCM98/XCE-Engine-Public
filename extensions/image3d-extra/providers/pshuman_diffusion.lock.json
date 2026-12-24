@@ -1,0 +1,80 @@
+{
+  "files": {
+    "feature_extractor/preprocessor_config.json": {
+      "bytes": 466,
+      "sha256": "205d45875859846dc1ca211b9a19f5db72f47e953b396954ee34d48d8e95c3c6"
+    },
+    "image_encoder/config.json": {
+      "bytes": 579,
+      "sha256": "392867d25f417cb7e0997059c85ec26c2f26951e904a1028a0464c5c12028c38"
+    },
+    "image_encoder/model.safetensors": {
+      "bytes": 1264217240,
+      "sha256": "ae616c24393dd1854372b0639e5541666f7521cbe219669255e865cb7f89466a"
+    },
+    "image_noising_scheduler/scheduler_config.json": {
+      "bytes": 508,
+      "sha256": "ccb4cd64076532f84f07fd6bc64ea084fc1e7a83a0b3817d31a9a8701b2ea4ca"
+    },
+    "image_normalizer/config.json": {
+      "bytes": 172,
+      "sha256": "bada483b6d0e80d27516fe081063bdd175434d7e6ec2cd6a36690ebceb647fbb"
+    },
+    "image_normalizer/diffusion_pytorch_model.safetensors": {
+      "bytes": 4272,
+      "sha256": "7772cf09639cea0c65639a3bfc88004a66d42259090d03fa8e15efdc255f240a"
+    },
+    "model_index.json": {
+      "bytes": 740,
+      "sha256": "0856dcc76c083d84aebe9eb7fd6f4cee6cd4cba3368ad4c6abbf994e4ef31612"
+    },
+    "scheduler/scheduler_config.json": {
+      "bytes": 526,
+      "sha256": "b10b3cd4270fdf919eadd1d140e46b2695dff2bb9f6f14cbbadc36b1e5ebabb9"
+    },
+    "text_encoder/config.json": {
+      "bytes": 617,
+      "sha256": "fb50889a487719b6cb637e9a9204b326dfd79e41c9e40ca6712019c34bdcc17c"
+    },
+    "text_encoder/model.safetensors": {
+      "bytes": 680820392,
+      "sha256": "bc1827c465450322616f06dea41596eac7d493f4e95904dcb51f0fc745c4e13f"
+    },
+    "tokenizer/merges.txt": {
+      "bytes": 524619,
+      "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+    },
+    "tokenizer/special_tokens_map.json": {
+      "bytes": 460,
+      "sha256": "f118ab3a983206e4f32583448de6bd6aae4ee21869135cef1f5848a753cdaab6"
+    },
+    "tokenizer/tokenizer_config.json": {
+      "bytes": 855,
+      "sha256": "516314ccab66918d7cb647480ac27abd3520d14e1e5825aac99f50c851c16071"
+    },
+    "tokenizer/vocab.json": {
+      "bytes": 1059962,
+      "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+    },
+    "unet/config.json": {
+      "bytes": 2528,
+      "sha256": "116175fa1354851ae401890ee8acef3ebc31854fd86ac6b7bdf8b21d9d9c2c11"
+    },
+    "unet/diffusion_pytorch_model.safetensors": {
+      "bytes": 1839666696,
+      "sha256": "b485e72064cc2cb2e368bccaa0de8a31c3f77ecf9f402b160e7922361a0ab832"
+    },
+    "vae/config.json": {
+      "bytes": 663,
+      "sha256": "906195822aad398c266d70a4c1cac25bd25c41313274f7a56a22981bc9a3de70"
+    },
+    "vae/diffusion_pytorch_model.safetensors": {
+      "bytes": 167335342,
+      "sha256": "3e4c08995484ee61270175e9e7a072b66a6e4eeb5f0c266667fe1f45b90daf9a"
+    }
+  },
+  "license": "cc-by-4.0",
+  "repository": "pengHTYX/PSHuman_Unclip_768_6views",
+  "revision": "6de033fdfa01489f5283cc1fc27a3754bff9af90",
+  "schema": "xce-pshuman-hf-files/1"
+}
