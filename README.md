@@ -30,18 +30,9 @@ Hai kiểm tra độc lập sau khi tạo kết quả có thể chạy song song
 - CPython 3.12.10+ chính thức x64 cần cài trước, XCE kiểm và hỏi đồng ý tải các wheel Core còn thiếu, không thay PATH/driver. Mac vẫn Preview 6.
 
 
-<table>
-  <tr>
-    <td width="50%"><a href="distribution/public43/readme-media/xce-white-robe-concept.webp"><img src="distribution/public43/readme-media/xce-white-robe-concept.webp" width="540" alt="AI-generated 2D white-robe character concept in an XCE Studio mockup"></a></td>
-    <td width="50%"><a href="distribution/public43/readme-media/xce-viewer-256.webp"><img src="distribution/public43/readme-media/xce-viewer-256.webp" width="540" alt="XCE 3D viewer showing a 256-bone character and animation playback controls"></a></td>
-  </tr>
-  <tr>
-    <td><strong>Mẫu nữ áo trắng</strong> · Minh họa 2D bằng AI / AI concept</td>
-    <td><strong>Trình xem 3D</strong> · Rig 256 xương / 256-bone rig</td>
-  </tr>
-</table>
+[![Mẫu nữ áo trắng – minh họa 2D bằng AI](distribution/public43/readme-media/xce-white-robe-concept.webp)](distribution/public43/readme-media/xce-white-robe-concept.webp)
 
-*Ảnh trái là minh họa 2D, không phải kết xuất XCE. Ảnh phải chụp XCE thật trên Linux. / Left: 2D concept, not an XCE render. Right: actual XCE screenshot on Linux.*
+*Mẫu nữ áo trắng: minh họa 2D bằng AI, không phải kết xuất XCE. / AI concept, not an XCE render.*
 
 **Tiếng Việt:** Tạo nhân vật 3D từ hai mẫu nam và nữ trưởng thành dựng sẵn, xuất GLB có xương và bốn chuyển động, rồi kiểm tra trong trình xem Three.js. Luồng tùy chọn ảnh → 3D có điều kiện riêng của từng backend; không đảm bảo giống ảnh.
 
